@@ -34,6 +34,7 @@ GAMES = {"dkong": "DKONG.PRG", "1942": "1942.PRG", "galaga": "GALAGA.PRG", "blkt
          "rtype": "RTYPE.PRG", "ddragon": "DDRAGON.PRG", "timeplt": "TIMEPLT.PRG",
          "dkongjr": "DKONGJR.PRG", "pacman": "PACMAN.PRG", "trackfld": "TRACKFLD.PRG",
          "hyperspt": "HYPERSPT.PRG", "pooyan": "POOYAN.PRG", "mrdo": "MRDO.PRG",
+         "ladybug": "LADYBUG.PRG",
          "mpatrol": "MPATROL.PRG", "mario": "MARIO.PRG", "mikie": "MIKIE.PRG", "yiear": "YIEAR.PRG", "sbasketb": "SBASKETB.PRG", "jailbrek": "JAILBREK.PRG", "digdug": "DIGDUG.PRG", "dkong3": "DKONG3.PRG", "junofrst": "JUNOFRST.PRG", "xevious": "XEVIOUS.PRG", "rocnrope": "ROCNROPE.PRG", "rthunder": "RTHUNDER.PRG"}
 EXTRACTED = ROOT / "assets" / "roms" / "extracted"
 
@@ -70,6 +71,8 @@ COVER = {
     "mrdo": [("ref/cover.py", list(range(1, 13)), 20000),        # 1-3 play, 4-6 lives (6 fire held), 7 two players,
                                                                 # 8-9 DIPs, 10 rack test, 11-12 later scenes
              ("ref/pens.py", [7, 10, 11, 12], 8000)],            # the pens' counts for the palette fit (tools/assets.py)
+    "ladybug": [("ref/cover.py", list(range(1, 14)), 20000)],   # 1-3 play, 4-6 lives, 7 two players, 8-9 DIPs (8: coin 2),
+                                                                # 10 rack test, 11 levels by cheat, 12 letters, 13 high score
     "pacman": [("ref/cover.py", list(range(1, 13)), 20000)],    # 1-3 play, 4-6 lives + levels, 7 two players, 8-9 DIPs,
                                                                 # 10 rack test, 11-12 levels 20+ / 250+ (split screen)
     "dkongjr": [("ref/cover.py", [1, 2, 3, 11, 12, 13, 14, 15, 16, 21, 22, 23], 40000),   # play, stages by $6227, name entry
@@ -202,6 +205,14 @@ TESTS = {
              ("tools/render_test.py", ["3000", "--seed", "4", "--start", "1600", "--every", "3"], None),   # play
              ("tools/sprite_test.py", [], None),                  # edges, 16 shifts, flips, holes, 64 KB crossings
              ("tools/sound_test.py", ["3000"], None)],            # the SN76489s' registers and the YM against sound.py
+    "ladybug": [("tools/prepare.py", [], None),
+                ("tools/build.py", ["--sim"], None),
+                ("tools/logic_test.py", ["{n}"], 3000),
+                ("tools/logic_test.py", ["6000", "--seed", "11", "--quiet"], None),   # the later levels (cheat)
+                ("tools/render_test.py", ["3000", "--seed", "4", "--start", "1000", "--every", "3"], None),   # play
+                ("tools/render_test.py", ["4500", "--seed", "11", "--start", "1400", "--every", "5"], None),  # levels
+                ("tools/sprite_test.py", [], None),               # edges, 16 shifts, flips, holes, 8 x 8, 64 KB crossings
+                ("tools/sound_test.py", ["3000"], None)],         # the SN76489s' registers, the YM against sound.py
     "pacman": [("tools/prepare.py", [], None),
                ("tools/build.py", ["--sim"], None),
                ("tools/logic_test.py", ["{n}"], 3000),

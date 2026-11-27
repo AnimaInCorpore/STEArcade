@@ -306,6 +306,7 @@ not been re-measured in Hatari since).
 | Pac-Man | 100% / 49.8 attract | n/a | 16 + rst + jumps | n/a | - | cells | kept |
 | Pooyan | ~100% / 43.5 with sound | n/a | 16 | n/a | - | cells | kept |
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
+| Lady Bug | ~100% / 44-49 play (2026-11-27; the path search: 40 steps a frame, 43% of the Z80 instructions) | n/a | 16 | n/a | - | cells | n/a (polls of the blank as hooks) |
 | Time Pilot | 100% / 32.5 play | n/a | 16 | n/a | clouds, checksums | cells | kept |
 | Bubble Bobble | 45% / 12.2 | sites | 48 | n/a | 3 + the MCU | VRAM pages | n/a (VBL-locked) |
 | 1942 | 98% / 35.7 autoplay | 97 sites | 32 | n/a | `scan_native` | bg / fg | kept |
@@ -343,6 +344,7 @@ not been re-measured in Hatari since).
 | Donkey Kong, DK Junior | - | per-line generated code (`sprite_codegen`) | slot records, redrawn when cells touched | tiles | merged PROM set |
 | Galaga | - (stars plotted) | the same | rectangles; a clear over blank cells | CPU masked bytes (`chars_over`) | explicit set |
 | Pac-Man, Pooyan, Mr. Do!, Time Pilot | - | `sprite_programs` | rectangles (Pac-Man), drawn lines (the rest), from a clean screen | tiles | PROM exact (Pac-Man), default fitter flat |
+| Lady Bug | - (per-row scroll registers 0) | `sprite_programs` (8 x 8 sprites: the row path) | drawn lines, from a clean screen | tiles | default fitter flat |
 | Bubble Bobble | - (static columns) | cached unshifted, a row loop (151 cycles a row) | 16 x 4 blocks from the static image | tiles | fitted per scenario |
 | 1942 | V (768-line ring) | `spritegen` | rectangles from the clean ring | CPU 16-pixel chunks | per bank |
 | 1943 | V (twin lines, back layer) | `spritegen` | twin lines; front layer redrawn as damage | `movep` | fitted |
