@@ -475,6 +475,42 @@ bj_sound:
 	move	(sp)+,ccr
 	rts
 
+; The natives (gen.py NATIVES): $0982 and $0996, the copies of 8-byte sprite entries into the sprite RAM ($0958's
+; loop).  Z80 registers (z80x.FAST): d1 BC (C in the high byte), d3 HL, d4 IX, a2 IY (its low word), a5 SP; d5, d7,
+; a0, a1, a3 scratch.  The flags are dead after them (gen.py).  Each ends with the Z80 ret.
+bj_n0982:				; dec b; (HL) -> (IX) 8 bytes; HL + 8; IX - 8
+	subq.b	#1,d1
+	lea	(a6,d3.w),a0
+	lea	(a6,d4.w),a1
+	rept	8
+	move.b	(a0)+,(a1)+
+	endr
+	addq.w	#8,d3
+	subq.w	#8,d4
+	bra.s	bj_ret
+bj_n0996:				; inc c; dec b; (HL) -> (IY) 8 bytes; HL + 8; IY + 8
+	add.w	#$100,d1
+	subq.b	#1,d1
+	lea	(a6,d3.w),a0
+	move.w	a2,d7
+	lea	(a6,d7.w),a1
+	rept	8
+	move.b	(a0)+,(a1)+
+	endr
+	addq.w	#8,d3
+	addq.w	#8,a2			; (as the translation's `add iy,de`: adda)
+	bra.s	bj_ret
+bj_n18c7:				; HL = |HL|
+	tst.w	d3
+	bpl.s	bj_ret
+	neg.w	d3
+bj_ret:					; the Z80 ret
+	moveq	#0,d7
+	move.w	(a5)+,d7
+	lsl.l	#2,d7
+	move.l	0(a4,d7.l),a3
+	jmp	(a3)
+
 ; The video and colour RAM's stores (gen.py tile_marks): the cell (address & $3FF: code $9000-$93FF and colour
 ; $9400-$97FF share it) listed once in cell_list (cell_dirty: its flag) for the renderer.  Keep everything but d7 and
 ; a0 (the translator's scratch registers), the flags too.

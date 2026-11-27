@@ -306,7 +306,7 @@ not been re-measured in Hatari since).
 | Pac-Man | 100% / 49.8 attract | n/a | 16 + rst + jumps | n/a | - | cells | kept |
 | Pooyan | ~100% / 43.5 with sound | n/a | 16 | n/a | - | cells | kept |
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
-| Bomb Jack | 86% / 22.4 over 6,000 VBLs of autoplay with sound (play: median 95% / 16.5), 2026-11-27 | n/a (flat) | 16 | n/a | - | cells, palette flag | kept (the task kernel's wait loops are the hooks) |
+| Bomb Jack | 90% / 30.5 over 6,000 VBLs of autoplay with sound (play: median 100% / 34.5), 2026-11-27 | n/a (flat) | 16 | n/a | 3 + 2 guards (sprite entry copies, abs(HL), an object routine's early exits, a multiply loop), sound: out loop, division | cells, palette flag | kept (the task kernel's wait loops are the hooks) |
 | Time Pilot | 100% / 32.5 play | n/a | 16 | n/a | clouds, checksums | cells | kept |
 | Bubble Bobble | 45% / 12.2 | sites | 48 | n/a | 3 + the MCU | VRAM pages | n/a (VBL-locked) |
 | 1942 | 98% / 35.7 autoplay | 97 sites | 32 | n/a | `scan_native` | bg / fg | kept |

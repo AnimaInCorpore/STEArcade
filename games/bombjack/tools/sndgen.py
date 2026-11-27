@@ -25,6 +25,11 @@ from paths import build_dir, require_coverage
 
 ROM_END = 0x2000
 GAME = 'bombjack'
+# Natives (src/sound.s; each ends with the Z80 ret): $04E6, the register writes of a chip (16 x two outs: nothing on the
+# STE) -> B = 0, A = the image's last byte, HL + 16 (C unchanged; the flags are dead: `ret`, then $0094 `ld hl,$4390;
+# bit 0,(hl)`); $03F8, the 16-bit division HL / DE -> HL the quotient, DE the remainder (by 0: HL = $FFFF, DE = HL),
+# BC and AF kept (the routine pushes and pops them)
+NATIVES = {0x04E6: 'snd_n04e6', 0x03F8: 'snd_n03f8'}
 
 
 def image():
@@ -78,7 +83,7 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    em = compile_code(code, joins, cfg, {WAIT}, emitter=SEmitter, ijmp_flags=True, flags_at=set())
+    em = compile_code(code, joins, cfg, {WAIT}, emitter=SEmitter, ijmp_flags=True, flags_at=set(), natives=NATIVES)
     out = ['; generated: Bomb Jack sound Z80 -> 68000 (games/bombjack/tools/sndgen.py)', '\tsection text,code']
     out += [l.replace('z80_hook', 'snd_hook').replace('z80_badpc', 'snd_badpc').replace('z80_unsupported', 'snd_badpc')
             for l in em.lines]

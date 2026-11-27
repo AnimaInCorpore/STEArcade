@@ -9,11 +9,9 @@ Tehkan's 1984 platform game in which Jack leaps around five stage pictures colle
 * The game's logic, picture and sound match the arcade model exactly in the tests; the colours are the 16 the STE
   can show at once, chosen for each stage picture.
 * The music and effects play (the three sound chips' nine voices folded onto the STE's three).
-* In play it runs at about 95% of the arcade's speed (median; 80% at the slowest tenth) and draws about 16 pictures a
-  second (Hatari, 2026-11-27); stage changes and the title take longer.  The game's own program takes most of the
-  time and has not been tuned yet.
-* Still to do: more pictures a second, the cocktail-table screen flip, a check of a complete game, listening to the
-  sound.
+* In play it runs at the arcade's full speed (median; 82% at the slowest tenth) and draws about 34 pictures a second
+  (17 at the slowest tenth; Hatari, 2026-11-27); stage changes and the title take longer.
+* Still to do: the cocktail-table screen flip, a check of a complete game, listening to the sound.
 
 ## Build and run
 
@@ -51,7 +49,7 @@ switches: MAME's defaults (3 lives, upright, demo sounds on; bird speed and enem
   $8000-$8FFF with the five task stacks' live parts, video and colour RAM, sprite and palette RAM, the latches, the
   NMI enable, the sound commands; every video RAM change marked, every palette change flagged): seeds 1, 4, 5, 9, 10,
   12 and 14 for 8,000 frames each (attract, coin, play, every stage by cheats, two players, the DIP switches): 56,000
-  frames.
+  frames, with the natives and guards below.
 * **Picture** (`tools/render_test.py`, 2026-11-27): exact in the shown STE indices, the side bands black: seed 1 540
   pictures (every 5th of frames 300-3000: attract, title, play), seed 4 600 (every 9th of frames 600-6000: every
   stage).  Seed 1's average a picture 84k CPU + 10k Blitter cycles (Musashi), a play picture ~65k + ~10k; a stage
@@ -115,6 +113,15 @@ and their rets go through the dispatch table.
 
 ### Schedule
 
+**Natives** (`gen.py` NATIVES, `src/bombjack.s`; each checked by the lock-step test, the flags after each shown dead
+by its callers' code): `$0982` / `$0996` copy 8-byte sprite entries; `$18C7` is |HL|.  **Guards** (`gen.py` GUARDS,
+lines put at an instruction's start): `$6590` returns at once on its three early exits instead of saving and
+restoring six registers; `$0684` adds 16 x A to IY at once instead of a loop of `add iy,de`.  The sound driver's
+natives (`sndgen.py`): `$04E6`, its 16 register writes of a chip (nothing on the STE), and `$03F8`, a 16-bit
+division (`divu`).
+
+### Schedule
+
 `src/bombjack.s` (Pooyan's runtime): `z80_hook` looks the pc up in `bj_hooks`; a loop that spins draws the picture when
 due, waits for an arcade frame (59.19 a second from the VBL in 16.16 fixed point), runs the sound board's frame and
 jumps to the NMI with a fresh 68000 stack.  Inputs: keyboard, joysticks and Jaguar pads as Pooyan's, the arcade's
@@ -164,11 +171,24 @@ command a frame (the main CPU queues them at $8700 and sends one per NMI).  No e
 
 | measured | setup | logic | pictures | Musashi |
 |---|---|---|---|---|
-| 2026-11-27 | Hatari, `hatari.ps1 -Frames 6000 -Avi 0` (DEBUG + AUTOPLAY, with sound; boot, attract, coin, play) | 50.7 /s over the run (86%); play windows (2 s) median 56 (95%), 10th percentile 47 | 22.4 /s over the run; play median 16.5, 10th percentile 12.5 | logic 80-118k cycles an arcade frame (seeds' play, with sound: the sound ~10k), a play picture ~65k + 10k Blitter |
+| 2026-11-27 | Hatari, `hatari.ps1 -Frames 6000 -Avi 0` (DEBUG + AUTOPLAY, with sound; boot, attract, coin, play), the natives | 53.3 /s over the run (90%); play windows (2 s) median 59 (100%), 10th percentile 48.5 | 30.5 /s over the run; play median 34.5, 10th percentile 17 | logic 56-96k cycles an arcade frame (8,000 frames of each seed, with sound), a play picture ~65k + 10k Blitter |
+| 2026-11-27 | the same before the natives | 50.7 /s (86%); play median 56, 10th percentile 47 | 22.4 /s; play median 16.5, 10th percentile 12.5 | logic 72-118k |
 
-The logic is the limit: the translated program costs ~95k 68000 cycles (Musashi) for an arcade frame whose Z80 work
-averages ~27k cycles (0.4 of a frame), so the pictures get what is left.  Its profile is flat (no routine over ~4%:
-push / pop-heavy code, short `ldir`s).
+The logic decides the picture rate: the pictures get what it leaves.  It costs ~75k 68000 cycles (Musashi) for an
+arcade frame whose Z80 work averages ~27k cycles (0.4 of a frame); the rest of its profile is flat (push / pop-heavy
+object routines, short `ldir`s, the kernel's NMI handler).
+
+What made the logic faster (2026-11-27; `logic_test.py`, Musashi, the average of 8,000 frames: seed 1 94.3k -> 74.7k,
+4 98.8k -> 78.7k, 5 104.8k -> 83.6k, 9 118.4k -> 95.9k, 10 92.2k -> 73.1k, 12 80.1k -> 63.3k, 14 71.6k -> 55.8k):
+
+* **The sound driver's register writes** (`$04E6`, 48 rounds of `out` a frame that write nothing on the STE) as a
+  native, its division `$03F8` with `divu`, `snd_ym` skipped when the images did not change (a third of the frames):
+  ~20k -> ~13k a frame.
+* **`$6590`'s early exits** before its six pushes (~9k -> ~1.5k a frame), the sprite entry copies `$0982` / `$0996`,
+  the multiply loop `$0684`, `|HL|` `$18C7`.
+* Not worth it: larger inline leaves (`BJ_INLINE` 32 or 64: 85.1k -> 84.8k).
+
+What made the picture fast (Musashi, seed 1's play, frames 1000-3000):
 
 What made the picture fast (Musashi, seed 1's play, frames 1000-3000):
 
@@ -182,8 +202,8 @@ What made the picture fast (Musashi, seed 1's play, frames 1000-3000):
 * **Generated sprite code** (`-D REN_GEN=0` builds the row path alone): seed 1 82.2k + 10.7k -> 76.4k + 8.9k a
   picture, seed 4 98.2k + 7.8k -> 94.3k + 6.6k (frames 1000-1600, exact both): kept.
 
-Techniques other ports use that may apply: natives for the kernel's hottest routines, leaner hooks
-([speed.md](../../docs/speed.md#techniques-that-look-applicable-elsewhere-2026-11-07)).
+Techniques other ports use that may apply: more natives (the object routines `$062F`, `$2205`, `$20C0`; the
+translator could specialise `ldir` with a constant count, `$6129`), leaner hooks ([speed.md](../../docs/speed.md#techniques-that-look-applicable-elsewhere-2026-11-07)).
 
 ## Tests and tools
 

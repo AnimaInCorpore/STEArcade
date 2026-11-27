@@ -29,7 +29,22 @@ BUILD = build_dir('bombjack')
 SEEDS = [int(x) for x in os.environ.get('BJ_SEEDS', '').split(',') if x] or range(1, 16)
 IN_BASE = 0xB100
 SOUND_LATCH = 0xB800
-NATIVES = {}
+# Natives (src/bombjack.s; each ends with the Z80 ret): the 8-byte sprite entry copies of $0958's loop ($0982: (HL) ->
+# (IX), IX - 8; $0996: (HL) -> (IY), IY + 8; B - 1, C + 1 for $0996, HL + 8; the callers' `jr $0967` reaches
+# `ld a,b; cp a,$00`: the flags are dead), their destinations the sprite RAM (no cell marks)
+# $18C7, HL = |HL| (DE kept; $8000 stays): its two callers ($19AC, $19E8) store HL, then `add hl,bc` and `or a,a` set
+# every flag before one is read
+NATIVES = {0x0982: 'bj_n0982', 0x0996: 'bj_n0996', 0x18C7: 'bj_n18c7'}
+# Guards: lines put at the start of an instruction (after its label).  $6590 (an object routine entered by `call
+# $602D`, its only caller $22BC: `jp $6590`) saves AF BC DE HL IX IY, then leaves through $6622 (the same registers
+# restored, F too) unless bit 6 of (IX+0) is set, (IX+3) is 0 and (IX+4) is not: those exits return at once (the
+# pushed bytes below SP are dead).
+GUARDS = {0x6590: ['btst #6,(a6,d4.w)', 'beq.s Lg6590_ret', 'tst.b 3(a6,d4.w)', 'bne.s Lg6590_ret',
+                   'tst.b 4(a6,d4.w)', 'bne.s Lg6590_go', 'Lg6590_ret:', 'moveq #0,d7', 'move.w (a5)+,d7',
+                   'lsl.l #2,d7', 'move.l 0(a4,d7.l),a3', 'jmp (a3)', 'Lg6590_go:'],
+          # $0684-$068B: IY + 16 for each count of A (`cp a,$00; jr z; add iy,de; dec a; jr $0684`, DE = $10 from
+          # $067C): done at once, A = 0, so the original `cp` leaves the loop with its own flags
+          0x0684: ['moveq #0,d7', 'move.b d0,d7', 'lsl.w #4,d7', 'adda.w d7,a2', 'clr.b d0']}
 # the text printers read 3 inline bytes after their call ($0B8A takes them through the stacked return address and
 # returns past them): the code goes on at the call + 6; their rets go through the dispatch table (joins: no return
 # points assumed for the flag liveness)
@@ -84,7 +99,12 @@ class BEmitter(z80x.Emitter):
         raise z80x.Unsupported('out ' + ins.text)
 
     def emit_ins(self, pc, live_out_override=None, with_label=True):
+        start = len(self.lines)
         super().emit_ins(pc, live_out_override, with_label)
+        if pc in GUARDS:
+            lab = '%s%04X:' % (self.cfg.prefix, pc)
+            k = next(i for i in range(start, len(self.lines)) if self.lines[i].startswith(lab))
+            self.lines[k + 1:k + 1] = [l if l.endswith(':') else '	' + l for l in GUARDS[pc]]
         mark = self.tile_sites.get(pc)
         if mark:
             self.e(mark)                      # (the marks keep the flags)

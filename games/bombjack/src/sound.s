@@ -21,6 +21,10 @@ G_SND = snd_g+$8000
 
 snd_init:
 	movem.l	d0-d7/a0-a6,-(sp)
+	lea	snd_prev,a0		; (no images seen: the first frame mixes)
+	moveq	#11,d0
+.pv:	move.l	#-1,(a0)+
+	dbf	d0,.pv
 	lea	snd_ym_cache,a0
 	moveq	#16-1,d0
 .y:	move.b	#$FF,(a0)+
@@ -56,6 +60,31 @@ snd_back:
 snd_token_ret:				; the NMI handler returned: on at the wait it interrupted
 	addq.l	#2,a5
 	jmp	X0097
+
+; The natives (tools/sndgen.py NATIVES), each ending with the Z80 ret.  d1 BC (C in the high byte), d2 DE, d3 HL.
+snd_n04e6:				; 16 registers of a chip written: B = 0, A = the last image byte, HL + 16
+	move.b	15(a6,d3.w),d0
+	add.w	#16,d3
+	clr.b	d1
+	bra.s	snd_ret
+snd_n03f8:				; HL = HL / DE, DE = HL mod DE (unsigned); by 0: HL = $FFFF, DE = HL
+	moveq	#0,d7
+	move.w	d3,d7
+	tst.w	d2
+	beq.s	.z
+	divu	d2,d7
+	move.w	d7,d3
+	swap	d7
+	move.w	d7,d2
+	bra.s	snd_ret
+.z:	move.w	d3,d2
+	move.w	#$FFFF,d3
+snd_ret:				; the Z80 ret
+	moveq	#0,d7
+	move.w	(a5)+,d7
+	lsl.l	#2,d7
+	move.l	0(a4,d7.l),a3
+	jmp	(a3)
 
 snd_badpc:
 	move	#$2700,sr
@@ -144,6 +173,20 @@ SND_YMW	macro				; \1 a YM register: written if it changed
 	endm
 
 snd_ym:
+	lea	G_SND+$4360,a0		; (the images as the last call saw them and no envelope chosen: nothing changes)
+	tst.b	snd_envon
+	bne.s	.diff
+	lea	snd_prev,a1
+	moveq	#11,d0
+.cmp:	cmpm.l	(a0)+,(a1)+
+	dbne	d0,.cmp
+	bne.s	.diff
+	rts
+.diff:	lea	G_SND+$4360,a0
+	lea	snd_prev,a1
+	moveq	#11,d0
+.cpy:	move.l	(a0)+,(a1)+
+	dbf	d0,.cpy
 	lea	G_SND+$4360,a0
 	moveq	#0,d2
 	moveq	#0,d3
@@ -289,7 +332,10 @@ snd_ym:
 	moveq	#15,d2
 	and.b	13(a0,d5.w),d2
 	move.b	d2,13(a2)
-.ne2:	; write the registers that changed; the shape every frame while an envelope is chosen
+.ne2:	tst.w	d5
+	smi	snd_envon
+	not.b	snd_envon		; (an envelope chosen: compare nothing next time)
+	; write the registers that changed; the shape every frame while an envelope is chosen
 	lea	snd_ym_cache,a1
 	SND_YMW	0
 	SND_YMW	1
@@ -365,4 +411,6 @@ snd_ym_writes:	ds.w	1
 snd_pick:	ds.b	4
 snd_ym_new:	ds.b	16
 snd_ym_cache:	ds.b	16
+snd_envon:	ds.b	1		; an envelope was chosen last frame
 	even
+snd_prev:	ds.l	12		; the chips' images snd_ym saw last
