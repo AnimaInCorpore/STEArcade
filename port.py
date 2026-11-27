@@ -34,11 +34,13 @@ GAMES = {"dkong": "DKONG.PRG", "1942": "1942.PRG", "galaga": "GALAGA.PRG", "blkt
          "rtype": "RTYPE.PRG", "ddragon": "DDRAGON.PRG", "timeplt": "TIMEPLT.PRG",
          "dkongjr": "DKONGJR.PRG", "pacman": "PACMAN.PRG", "trackfld": "TRACKFLD.PRG",
          "hyperspt": "HYPERSPT.PRG", "pooyan": "POOYAN.PRG", "mrdo": "MRDO.PRG",
-         "mpatrol": "MPATROL.PRG", "mario": "MARIO.PRG", "mikie": "MIKIE.PRG", "yiear": "YIEAR.PRG", "sbasketb": "SBASKETB.PRG", "jailbrek": "JAILBREK.PRG", "digdug": "DIGDUG.PRG", "dkong3": "DKONG3.PRG", "junofrst": "JUNOFRST.PRG", "xevious": "XEVIOUS.PRG", "rocnrope": "ROCNROPE.PRG", "rthunder": "RTHUNDER.PRG"}
+         "mpatrol": "MPATROL.PRG", "mario": "MARIO.PRG", "mikie": "MIKIE.PRG", "yiear": "YIEAR.PRG", "sbasketb": "SBASKETB.PRG", "jailbrek": "JAILBREK.PRG", "digdug": "DIGDUG.PRG", "dkong3": "DKONG3.PRG", "junofrst": "JUNOFRST.PRG", "xevious": "XEVIOUS.PRG", "rocnrope": "ROCNROPE.PRG", "rthunder": "RTHUNDER.PRG",
+         "galaxian": "GALAXIAN.PRG"}
 EXTRACTED = ROOT / "assets" / "roms" / "extracted"
 
 # coverage: (script, seeds, frames) groups; the pickles land in build/<game>/
 COVER = {
+    "galaxian": [("ref/cover.py", list(range(1, 16)), 20000)],   # 1-3 play, 4-8 lives + waves ended by cheat, 9-10 two players, 11-12 DIPs, 13 attract, 14-15 fast input
     "mikie": [("ref/cover.py", list(range(1, 10)), 30000),        # 1-3 play, 4-6 lives kept, 7-8 two players, 9 DIPs
               ("ref/cover.py", [10, 11, 12], 30000),              # 10-12 the rooms 0-6 started by hand in turn (ref/cover.py cheats)
               ("ref/cover_sound.py", list(range(1, 13)) + [101, 102, 103], 20000)],   # the sound Z80: the game's commands (seeds 1-9), random commands
@@ -113,6 +115,14 @@ COVER = {
 }
 # tests: command lines (relative to games/<game>), {n} = the frames argument
 TESTS = {
+    "galaxian": [("tools/prepare.py", [], None),
+                 ("tools/build.py", ["--sim"], None),
+                 ("tools/logic_test.py", ["{n}"], 3000),
+                 ("tools/logic_test.py", ["6000", "--seed", "5", "--quiet"], None),    # waves ended by cheat
+                 ("tools/render_test.py", ["3000", "--start", "300", "--every", "7"], None),
+                 ("tools/render_test.py", ["3000", "--seed", "9", "--start", "300", "--every", "11"], None),   # two players
+                 ("tools/sprite_test.py", [], None),            # edges, 16 shifts, top clip, guards, 64 KB, scrolled bands, bullets
+                 ("tools/sound_test.py", ["3000"], None)],      # the YM player against the discrete sound model
     "yiear": [("tools/prepare.py", [], None),
               ("tools/build.py", ["--sim"], None),
               ("tools/logic_test.py", ["{n}"], 3000),

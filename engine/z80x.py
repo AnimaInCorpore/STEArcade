@@ -1941,7 +1941,11 @@ class Emitter:
         self.e("subq.b #1,d1")
         self.lines.append(l + ":")
 
-    def x_cpir(self, ins):
+    def x_cpdr(self, ins):
+        """cpdr: cpir going down (Galaxian $1383); P/V (BC != 0) is read by a later `ret po` (branch)"""
+        self.x_cpir(ins, step="subq.w #1,d3")
+
+    def x_cpir(self, ins, step="addq.w #1,d3"):
         loop = self.new_label()
         end = self.new_label()
         self.e("move.w d1,d5")
@@ -1949,7 +1953,7 @@ class Emitter:
         self.lines.append(loop + ":")
         self.e("cmp.b %s,d0" % self.ind("d3"))
         self.e("move sr,d7")
-        self.e("addq.w #1,d3")
+        self.e(step)
         self.e("subq.w #1,d5")
         self.e("beq.s %s" % end)
         self.e("btst #2,d7")
@@ -2085,13 +2089,20 @@ class Emitter:
                         self._static_targets.add(op[1])
         entered = self._static_targets | getattr(self, "joins", set())
         hops = [pc]
-        while prev is not None and self.code[prev].mn in ("inc", "dec") and \
-                self.code[prev].ops in ([("r16", "hl")], [("r16", "de")], [("r16", "ix")], [("r16", "iy")]):
+        while prev is not None and (self.code[prev].mn in ("inc", "dec") and self.code[prev].ops in (
+                [("r16", "hl")], [("r16", "de")], [("r16", "ix")], [("r16", "iy")]) or self.flag_neutral_cc(prev)):
             hops.append(prev)
             prev = self.ends.get(prev)
-        if prev is None or self.code[prev].mn not in ("ldi", "ldd", "cpi", "cpd") or entered & set(hops):
+        if prev is None or self.code[prev].mn not in ("ldi", "ldd", "cpi", "cpd", "cpir", "cpdr") or \
+                entered & set(hops):
             return self.ends.get(pc)
         return prev
+
+    def flag_neutral_cc(self, pc):
+        """a conditional ret / jr / jp on Z or C (no flag, no BC change: Galaxian's `cpdr; ret nz; ret po` at $1383)"""
+        ins = self.code[pc]
+        return ins.mn in ("ret", "jr", "jp") and bool(ins.ops) and ins.ops[0][0] == "cc" and \
+            ins.ops[0][1] in ("z", "nz", "c", "nc")
 
     def branch(self, cc, label, inv=False):
         """branch to label if the Z80 condition cc holds (or does not, inv).  P/V is not
@@ -2100,7 +2111,7 @@ class Emitter:
             prev = self.ends.get(self.cur.pc)
             taken = (cc == "pe") != inv
             prev = self.pv_block_before(prev, self.cur.pc)
-            if prev is not None and self.code[prev].mn in ("ldi", "ldd", "cpi", "cpd"):
+            if prev is not None and self.code[prev].mn in ("ldi", "ldd", "cpi", "cpd", "cpir", "cpdr"):
                 self.e("tst.w d1")
                 self.e("b%s %s" % ("ne" if taken else "eq", label))
                 return
