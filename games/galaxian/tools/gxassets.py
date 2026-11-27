@@ -17,6 +17,8 @@ The picture is turned as MAME's ROT90 turns it: picture pixel (X, Y), X 0-223, Y
   (per shape the opaque rows grouped by mask, 16 bytes), gx_sstream.bin (the end mask streams).
 * gx_stars.bin (Galaxian): the period's stars in the generator's order: the step (long), the colour's STE index * 4
   (word); no two are on consecutive steps (the pixel would show the second clock's: checked).
+* gx_stars2.bin (Scramble): per blink state (gx_s2_offs) the count and the pixels of the stars (the star field does
+  not move): 4 x (picture line Y = raw x), 4 x (raw line y - 16: st_col's entry), 4 x the STE index.
 * gx_penmap.bin: the reference's pens (gxboard: 0-31 PROM, 32-95 stars, the bullets and backgrounds) -> STE index.
 
 Colours (docs/colours.md, "exact where it fits"): the PROM's 32 pens hold 10-14 colours; with the backgrounds and the
@@ -30,7 +32,7 @@ import pickle
 import sys
 import numpy as np
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[3] / 'engine')]
-from gxboard import Video, star_list, P_STAR, P_WHITE, P_YELLOW, P_BLACK, P_SCRBLUE, P_FROGBLUE, NPENS
+from gxboard import Video, VideoState, star_list, P_STAR, P_WHITE, P_YELLOW, P_BLACK, P_SCRBLUE, P_FROGBLUE, NPENS
 from paths import build_dir
 import sprite_programs as sp
 import palette_quantize as PQ
@@ -202,6 +204,23 @@ def build(game):
             out += k.to_bytes(4, 'big') + (4 * int(pmap[P_STAR + c])).to_bytes(2, 'big')
         (build / 'gx_stars.bin').write_bytes(bytes(out))
         print('stars:', len(sl), 'pairs', sum(1 for k, _ in sl if k + 1 in ks))
+    if game == 'scramble':
+        out, offs = bytearray(), []
+        for blink in range(4):
+            st = VideoState()
+            st.stars_on, st.blink = 1, blink
+            ys, xs, clk, pen = v.star_field(st)
+            pix = {}
+            for i in sorted(range(len(ys)), key=lambda i: clk[i]):      # (the second clock's star wins)
+                pix[(int(ys[i]), int(xs[i]))] = int(pen[i])
+            offs.append(len(out))
+            out += len(pix).to_bytes(2, 'big')
+            for (y, x), pn in sorted(pix.items()):
+                out += (4 * x).to_bytes(2, 'big') + (4 * (y - 16)).to_bytes(2, 'big') + (4 * int(pmap[pn])).to_bytes(2, 'big')
+        (build / 'gx_stars2.bin').write_bytes(bytes(out))
+        with (build / 'gx_assets.s').open('a') as fa:
+            fa.write('gx_s2_offs:\tdc.w %s\n' % ','.join(str(o) for o in offs))
+        print('blinking stars: %s pixels a state' % [int.from_bytes(out[o:o + 2], 'big') for o in offs])
     print('palette (as shown):', cols[:16], 'opaque black', oblack)
 
 

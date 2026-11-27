@@ -122,6 +122,13 @@ GAMES = [
 "
      "  (the stars too), the turned 224 x 256 picture; the discrete sound board modelled on the YM",
      "fire: Space, Control, Z, joystick fire, pad A/B/C.  Left / right move the ship.  coins: 5 / 6, start: 1 / 2."),
+    ("scramble", "SCRAMBLE.PRG", "Scramble (Konami 1981)",
+     "work in progress: ~71% of the arcade's speed, ~21 pictures a second (Hatari); exact logic and picture
+"
+     "  (the blinking stars too), the turned 224 x 256 picture; the sound board's Z80 translated, its two AYs on the YM",
+     "laser: Space, Z, pad A.  bomb: Control, X, pad B.  joystick fire: both.  The arrows / joystick fly.
+"
+     "  coins: 5 / 6, start: 1 / 2."),
     ("mrdo", "MRDO.PRG", "Mr. Do! (Universal 1982)",
      "the arcade's full speed in most of play, 44-50 pictures a second (Hatari); exact logic and picture, the\n"
      "  turned 192 x 240 picture in 15 fitted colours; the two SN76489s' tones on the YM",

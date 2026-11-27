@@ -35,11 +35,13 @@ GAMES = {"dkong": "DKONG.PRG", "1942": "1942.PRG", "galaga": "GALAGA.PRG", "blkt
          "dkongjr": "DKONGJR.PRG", "pacman": "PACMAN.PRG", "trackfld": "TRACKFLD.PRG",
          "hyperspt": "HYPERSPT.PRG", "pooyan": "POOYAN.PRG", "mrdo": "MRDO.PRG",
          "mpatrol": "MPATROL.PRG", "mario": "MARIO.PRG", "mikie": "MIKIE.PRG", "yiear": "YIEAR.PRG", "sbasketb": "SBASKETB.PRG", "jailbrek": "JAILBREK.PRG", "digdug": "DIGDUG.PRG", "dkong3": "DKONG3.PRG", "junofrst": "JUNOFRST.PRG", "xevious": "XEVIOUS.PRG", "rocnrope": "ROCNROPE.PRG", "rthunder": "RTHUNDER.PRG",
-         "galaxian": "GALAXIAN.PRG"}
+         "galaxian": "GALAXIAN.PRG", "scramble": "SCRAMBLE.PRG"}
 EXTRACTED = ROOT / "assets" / "roms" / "extracted"
 
 # coverage: (script, seeds, frames) groups; the pickles land in build/<game>/
 COVER = {
+    "scramble": [("ref/cover.py", list(range(1, 17)), 20000),   # 1-3 play, 4-8 lives + fuel (5-8 stages 1-4 by cheat), 9-10 two players, 11 DIPs, 12 attract, 13-14 fast input, 15-16 long play
+                 ("shared:games/scramble/ref/cover_sound.py", [0, 1, 2, 3], 20000)],   # the sound Z80: 0 the game's commands, 1-3 random ones
     "galaxian": [("ref/cover.py", list(range(1, 16)), 20000)],   # 1-3 play, 4-8 lives + waves ended by cheat, 9-10 two players, 11-12 DIPs, 13 attract, 14-15 fast input
     "mikie": [("ref/cover.py", list(range(1, 10)), 30000),        # 1-3 play, 4-6 lives kept, 7-8 two players, 9 DIPs
               ("ref/cover.py", [10, 11, 12], 30000),              # 10-12 the rooms 0-6 started by hand in turn (ref/cover.py cheats)
@@ -115,6 +117,13 @@ COVER = {
 }
 # tests: command lines (relative to games/<game>), {n} = the frames argument
 TESTS = {
+    "scramble": [("tools/prepare.py", [], None),
+                 ("tools/build.py", ["--sim"], None),
+                 ("tools/logic_test.py", ["{n}"], 3000),
+                 ("tools/logic_test.py", ["6000", "--seed", "5", "--quiet"], None),    # stage 1 by cheat
+                 ("../galaxian/tools/render_test.py", ["3000", "--game", "scramble", "--seed", "5", "--start", "300", "--every", "7"], None),
+                 ("../galaxian/tools/sprite_test.py", ["--game", "scramble"], None),   # edges, shifts, top clip, guards, 64 KB, scrolls, shells
+                 ("tools/sound_test.py", ["3000"], None)],     # the translated driver, AYs and YM against ksound.py
     "galaxian": [("tools/prepare.py", [], None),
                  ("tools/build.py", ["--sim"], None),
                  ("tools/logic_test.py", ["{n}"], 3000),

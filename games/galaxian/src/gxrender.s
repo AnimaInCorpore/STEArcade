@@ -5,7 +5,7 @@
 ; The game defines GX_OBJ / GX_VRAM (the object and video RAM's 68000 addresses), GX_FROG (1: Frogger's nibble-swapped
 ; scroll and sprite y), GX_STARS (0 none, 1 Galaxian's scrolling stars: gx_stars_on, gx_star_org), GX_BULLETS (1
 ; Galaxian's 4-pixel shells and missile, 2 Scramble's 2-pixel yellow shells), GX_SCRBG (1: the blue background's
-; enable is the byte GX_BGEN, bit 0), isr_count, cell_list / cell_dirty / cell_ptr / tiles_all (gx_mark_*).
+; enable is the byte GX_BGEN, bit 0; Scramble's blinking stars, GX_STARS 2: gx_stars_on, gx_blink), isr_count, cell_list / cell_dirty / cell_ptr / tiles_all (gx_mark_*).
 ;
 ; The arcade's screen is turned as MAME's ROT90 turns it: the picture is 224 x 256, picture pixel (X, Y) the raw pixel
 ; (x = Y, y = 239 - X), centred in the 320-pixel screen: black side bands of 48 pixels (three 16-pixel groups: the
@@ -245,7 +245,7 @@ render_frame:
 	bsr	gx_redo_bands
 	bsr	gx_restore
 	bsr	gx_compose
-	if GX_STARS=1
+	if GX_STARS
 	bsr	gx_draw_stars
 	endc
 	bsr	draw_sprites
@@ -837,6 +837,95 @@ gx_draw_stars:
 .lst:	move.l	a1,(a2)+		; listed: the word, the mask
 	move.w	d4,(a2)+
 	addq.l	#2,a0
+	dbf	d7,.st
+.end:	move.l	a2,d0
+	sub.l	(sp)+,d0
+	divu	#6,d0
+	move.w	draw_idx,d1
+	add.w	d1,d1
+	lea	star_n,a0
+	move.w	d0,(a0,d1.w)
+.out:	rts
+	endc
+
+	if GX_STARS=2
+; ----------------------------------------------------------------------------------------------------------------------
+; gx_draw_stars (Scramble): the stars do not move; per blink state (gx_blink & 3) their pixels are listed
+; (gxassets.py: gx_stars2, gx_s2_offs: 4 x the picture line, 4 x the raw line - 16 for st_col, 4 x the STE index).
+; One is drawn where the pixel is background (index 0, or the blue's when GX_BGEN bit 0 is set), listed for the
+; restore (gx_star_bg: the background's index).
+; ----------------------------------------------------------------------------------------------------------------------
+gx_draw_stars:
+	moveq	#0,d0
+	btst	#0,GX_BGEN
+	beq.s	.b0
+	move.b	gx_bgidx+1,d0
+.b0:	move.b	d0,gx_star_bg
+	tst.b	gx_stars_on
+	beq	.out
+	moveq	#0,d5			; the background's plane fills: planes 0-1 in d5, 2-3 in d6
+	moveq	#0,d6
+	lsr.b	#1,d0
+	bcc.s	.f0
+	move.l	#$FFFF0000,d5
+.f0:	lsr.b	#1,d0
+	bcc.s	.f1
+	move.w	#$FFFF,d5
+.f1:	lsr.b	#1,d0
+	bcc.s	.f2
+	move.l	#$FFFF0000,d6
+.f2:	lsr.b	#1,d0
+	bcc.s	.f3
+	move.w	#$FFFF,d6
+.f3:	move.w	draw_idx,d0
+	mulu	#STAR_MAX*6,d0
+	lea	star_list,a2
+	add.l	d0,a2
+	move.l	a2,-(sp)
+	move.l	draw_base,a3
+	lea	st_col,a4
+	lea	line_off,a5
+	moveq	#3,d0
+	and.b	gx_blink,d0
+	add.w	d0,d0
+	lea	gx_s2_offs,a0
+	move.w	(a0,d0.w),d0
+	lea	gx_stars2,a0
+	add.w	d0,a0
+	move.w	(a0)+,d7
+	subq.w	#1,d7
+	bmi.s	.end
+.st:	move.w	(a0)+,d2
+	move.l	(a5,d2.w),a1		; picture line Y = x
+	move.w	(a0)+,d0
+	move.l	(a4,d0.w),d3		; X = 239 - y: its group's byte << 16 | its mask
+	move.w	d3,d4
+	swap	d3
+	add.w	d3,a1
+	add.l	a3,a1
+	move.l	(a1),d1			; background?
+	eor.l	d5,d1
+	move.l	4(a1),d0
+	eor.l	d6,d0
+	or.l	d0,d1
+	move.w	d1,d0
+	swap	d1
+	or.w	d0,d1
+	and.w	d4,d1
+	bne.s	.no
+	move.l	a1,(a2)+		; listed: the word, the mask
+	move.w	d4,(a2)+
+	move.w	(a0)+,d0
+	lsr.w	#2,d0			; the STE index
+	move.w	d4,d3
+	not.w	d3
+	PIXPUT	d0,d4,d3,a1
+	PIXPUT	d0,d4,d3,a1
+	PIXPUT	d0,d4,d3,a1
+	PIXPUT	d0,d4,d3,a1
+	dbf	d7,.st
+	bra.s	.end
+.no:	addq.l	#2,a0
 	dbf	d7,.st
 .end:	move.l	a2,d0
 	sub.l	(sp)+,d0
@@ -1531,6 +1620,9 @@ gx_order:	incbin	"gx_order.bin"
 gx_sstream:	incbin	"gx_sstream.bin"
 	if GX_STARS=1
 gx_stars:	incbin	"gx_stars.bin"
+	endc
+	if GX_STARS=2
+gx_stars2:	incbin	"gx_stars2.bin"
 	endc
 	even
 
