@@ -75,6 +75,7 @@ palettes. Dragon Spirit and Splatterhouse were not part of the rollout.
 | Pac-Mania | no STE colour path yet |
 | Mikie, Mario Bros., Donkey Kong 3, Yie Ar Kung-Fu, Super Basketball, Jail Break, Roc'n Rope, Dig Dug, Super Xevious (ports made after the rollout) | one flat 16-colour palette fitted offline (the default fitter or, for Yie Ar Kung-Fu, a bounded flat fit; the details in each README) |
 | Juno First | 16 fixed pens (the arcade's bitmap has 16 colours) |
+| Zaxxon | two 16-colour palettes switched with the background colour bank ($FFFA): one index per background pixmap value, sprite pen and character pen for both banks; a weighted k-means in Oklab (the default fitter's count power and chroma bonus, sprites 8x) over (bank 0, bank 1) colour pairs, 8 slots for the background's pairs and 7 for the sprites and text, black fixed (`games/zaxxon/tools/assets.py`) |
 
 Cold conversions in the checker ports do more CPU work: the rollout was a colour change, not a speed-up. The bus
 audit of the rollout also found Commando's shifted-tile pass could reach 320 bus cycles; it now uses two eight-line

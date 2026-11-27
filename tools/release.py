@@ -171,6 +171,11 @@ GAMES = [
      "  translated, two AYs); later stages not reached",
      "left / right / up / down: the arrows, joystick, pad.  Button 1 (Space, Z, fire, pad A / C), button 2\n"
      "  (Control, X, pad B).  1/2 start, 5/6 coins."),
+    ("zaxxon", "ZAXXON.PRG", "Zaxxon (Sega 1982)",
+     "work in progress: exact logic and picture (224 x 256, the screen turned as the arcade's), two 16-colour\n"
+     "  palettes (the background's colour banks); no sound (the arcade's discrete circuits); speed: the game's README",
+     "steer: the arrows, joystick, pad D-pad (up dives, down climbs).  fire: Space, Control, Z, joystick fire,\n"
+     "  pad A / B / C.  coins: 5 / 6, start: 1 / 2."),
 ]
 # registered ports left out of the release: R-Type needs more than 4 MB while it is developed (all eight stages'
 # sprites pre-coloured); the user took it out on 2026-11-01 until it fits again
