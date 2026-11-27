@@ -11,8 +11,8 @@ Zaxxon.
   the shown colours (two sets of 16 colours, one for each of the arcade's background colour banks).
 * There is no sound: the arcade makes its sounds with analogue circuits, and the samples MAME uses are not part of the
   ROM set.
-* Speed (measured 2026-11-27 in Hatari, 4 MB STE): about 93% of the arcade's speed in play (56 of 60 arcade frames a
-  second) at about 16 pictures a second (never fewer than 12); the attract mode runs faster.
+* Speed (measured 2026-11-27 in Hatari, 4 MB STE): about 96% of the arcade's speed in play (57 of 60 arcade frames a
+  second) at about 21 pictures a second (16 or more nine times in ten); the attract mode runs faster.
 * Not done: sound, the cocktail-table (two players facing each other) screen flip, the other sets (Super Zaxxon,
   Future Spy and the Zaxxon clones).
 
@@ -112,7 +112,9 @@ arcade's, so the port cannot follow a recording.  Six arcade frames to five VBLs
   background, checked against MAME's formula) and each picture copies it into the character layer's transparent runs
   only: per picture line a list of runs (made again for the lines of changed characters; pixel-exact, so the diagonal
   edges need nothing more), a Blitter pass a run (HOP 2, OP 3, end masks at the run's ends, the skew of the window's
-  x; skew, FXSR / NFSR and the source steps from per-shift tables).  Never FXSR with NFSR: Hatari's NFSR skips the last
+  x; skew, FXSR / NFSR and the source steps from per-shift tables).  The runs are generated code (`gen_runs`: per run
+  its immediates, the Blitter registers written only where they differ from the run before), made again once the
+  runs stayed unchanged for a picture; while they change, a loop interprets them.  Never FXSR with NFSR: Hatari's NFSR skips the last
   read and its shift, so the last word would take the word before (found by the render test: a one-pixel run).
 * **The characters** are composed into an image of their own (F: black where transparent) when the video RAM changes
   them, with an opacity mask per line; each buffer gets the changed cells from F (movep.l).
@@ -137,22 +139,26 @@ compared in lock-step), ready for a player of synthesized effects.
 
 | Date | Setup | Logic | Pictures | Musashi cycles |
 |---|---|---|---|---|
-| 2026-11-27 | Hatari, `tools/hatari.ps1 -Frames 6000 -Avi 0` (AUTOPLAY: coin, start, scripted play), DEBUG build, 4 MB | play: 93%, median 56 arcade frames a second (2-s windows), min 41; 53.5 over the whole run | play: median 16 a second, 10th percentile 14, min 12; 20.7 over the run | logic ~48k an arcade frame in play (`logic_test.py`); a picture in play ~185k CPU + ~95k Blitter bus (`render_test.py --prof`) |
+| 2026-11-27 | Hatari, `tools/hatari.ps1 -Frames 6000 -Avi 0` (AUTOPLAY: coin, start, scripted play), DEBUG build, 4 MB | play: 96%, median 57.5 arcade frames a second (2-s windows), min 35; 53.5 over the whole run | play: median 21 a second, 10th percentile 16, min 9; 24.4 over the run | logic ~48k an arcade frame in play (`logic_test.py`); a picture in play ~146k CPU + ~101k Blitter bus (`render_test.py --prof`) |
+| 2026-11-27 | the same, `-D REN_RUNCODE=0` (the runs interpreted) | play: 92%, median 55, min 31; 52.1 over the run | play: median 17.5, 10th percentile 13, min 10.5; 21.1 over the run | a picture in play ~187k CPU + ~101k Blitter bus |
 
-Where a picture's time goes (seed 1's play, Musashi, `render_test.py --prof`): the background copy ~75k CPU (the per-run
-setup) and ~75k Blitter bus cycles (the copy itself: the floor of this method), the characters' priority restore over
-the sprites ~36k, the per-sprite-half setup ~33k, the generated sprite code ~15k, the damage restore ~9k.  What made it
-faster: per-shift tables for the skew and the source steps and stepped line pointers in the background copy (101k ->
-75k CPU), the priority restore inline with band skips.  Proposals not done (they keep the gameplay): a per-line
-generated run program (immediate end masks: est. -30k CPU), the sprite setup with held registers (est. -15k), and the
-hardware ring estimated above (it would drop most of the background's bus cycles, at the cost of the band and twin
-maintenance).  The logic: ~2,100 Z80 instructions a frame in play, ~23 68000 cycles each.
+Where a picture's time goes (seed 1's play, Musashi, `render_test.py --prof`): the characters' priority restore over
+the sprites ~37k CPU, the background's run code ~29k CPU and ~75k Blitter bus cycles (the copy itself: the floor of
+this method), the per-sprite-half setup ~33k, the generated sprite code ~15k, the damage restore ~9k.  What made it
+faster, newest first: the runs as generated code (`gen_runs`, 2026-11-27: the background 75k -> 29k CPU a picture in
+play; seeds 1 / 4 / 7 / 13 169k / 208k / 225k / 201k -> 127k / 159k / 163k / 166k CPU a picture; Hatari play median 17.5
+-> 21 pictures a second in an A/B of the same tree); per-shift tables for the skew and the source steps and stepped
+line pointers in the interpreted copy (101k -> 75k); the priority restore inline with band skips.  The worst 2-second
+windows (a heavy stretch of play: 31-35 arcade frames, 9-10.5 pictures a second in both builds) are logic as much as
+picture.  Proposals not done (they keep the gameplay): the sprite setup with held registers (est. -15k), a cheaper
+priority restore (per sprite, only the lines whose band has opaque words in its columns), and the hardware ring
+estimated above (it would drop most of the background's bus cycles, at the cost of the band and twin maintenance).  The logic: ~2,100 Z80 instructions a frame in play, ~23 68000 cycles each.
 
 ## Tests and tools
 
 * `tools/logic_test.py N --seed S`: lock-step against the reference (the compared state: State).
 * `tools/render_test.py N --start F [--seed S] [--every K] [--prof] [--shots DIR]`: the STE picture against the
-  reference; `--prof` the cycles of a picture by routine.
+  reference; `--prof` the cycles of a picture by routine.  `tools/build.py --sim -D REN_RUNCODE=0`: the interpreted runs.
 * `tools/sprite_test.py`: made-up pictures (edges, 16 shifts, holes, flips, MAME's wrap, characters over sprites, 64 KB).
 * `tools/hatari.ps1`: Hatari (hidden), counters and stills (`-Avi 0`: no recording, for long runs).
 * `ref/cover.py SEED [FRAMES]`: coverage; `ref/mame_cmp_zaxxon.py [frame ...]`: the reference against MAME.

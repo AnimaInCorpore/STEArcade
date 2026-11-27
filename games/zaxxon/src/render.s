@@ -36,6 +36,9 @@
 ; a side edge the clipped variants draw only the inner word (AGENTS.md: the edges are group-aligned); other shapes and
 ; 64 KB crossings take the row path (a pass a row).  Top and bottom: whole into the guard lines.
 
+	ifnd REN_RUNCODE
+REN_RUNCODE = 1				; 1: the background's runs as generated code (gen_runs); 0: interpreted (A/B)
+	endc
 	ifnd REN_GEN
 REN_GEN = 1				; 1: the generated shape code and per-shift streams (tools/assets.py sprite_programs)
 	endc
@@ -97,6 +100,8 @@ init_render:
 	clr.w	shown_idx
 	move.w	#-1,prev_idx
 	clr.b	frame_ready
+	sf	gen_ok
+	sf	gen_pending
 	st	tiles_full
 	move.l	#cell_list,cell_ptr
 	clr.b	tiles_all
@@ -471,8 +476,18 @@ band_mask:
 ; ----------------------------------------------------------------------------------------------------------------------
 make_runs:
 	tst.b	runs_dirty
+	bne.s	.work
+	tst.b	gen_pending		; (the runs unchanged for a picture: their code made now)
 	beq	.out
-	sf	runs_dirty
+	sf	gen_pending
+	if REN_RUNCODE
+	bra	gen_runs
+	else
+	rts
+	endc
+.work:	sf	runs_dirty
+	sf	gen_ok			; (changing: the interpreted loop until they stay)
+	st	gen_pending
 	lea	line_dirty,a3
 	lea	omask,a4
 	lea	runs,a5
@@ -663,9 +678,14 @@ background:
 	move.w	#8,$20(a2)		; SXI
 	move.w	#8,$2e(a2)		; DXI
 	move.w	#$FFFF,$2a(a2)		; END2
-	move.l	#runs,d6
 	move.l	draw_base,a3
 	add.l	#PIC0,a3		; line Y's start
+	tst.b	gen_ok			; the runs' generated code (gen_runs): a3 the line, a4 its source, a5 / a6 the
+	beq.s	.loop			; tables of k, d2 the start, d3 the source's bytes a line, d4 the strip's, d5 the wrap
+	moveq	#-$40,d2
+	move.l	#256*STRIP_LB,d4
+	jmp	run_code		; (its rts returns from background)
+.loop:	move.l	#runs,d6
 	moveq	#0,d7			; Y
 .line:	move.l	d6,a1
 	move.w	(a1),d4			; the runs
@@ -729,6 +749,228 @@ background:
 	cmp.w	#256,d7
 	blo	.line
 .out:	rts
+
+; ----------------------------------------------------------------------------------------------------------------------
+; gen_runs: the runs of every line as 68000 code in run_code (made when the runs stayed unchanged for a picture;
+; make_runs): per run the immediates of its entry (the destination and source group offsets, END1 / END3, the X and Y
+; counts, DYI) and the k tables' entry by its index; END1, END3, DYI, X count, and SYI / the skew byte (by table index
+; and DYI) written only when they differ from the run before (a Blitter pass keeps them; the Y count is written every
+; pass).  Between lines with runs the destination line advances (lea) and the source line (add.l d3,a4 a line, then the
+; wrap).  An overflowing line calls opaque_words as the loop does.  Run by background with its registers; when the
+; code would not fit run_code (RC_SIZE), gen_ok stays clear and background interprets the runs.  The templates
+; (gt_*: never run) give the opcodes.
+; ----------------------------------------------------------------------------------------------------------------------
+RC_SIZE = 32768
+RC_LINE = 4200				; (the most a line can emit: 32 runs and the advance)
+gen_runs:
+	movem.l	d0-d7/a0-a6,-(sp)
+	sf	gen_ok
+	lea	run_code,a0
+	lea	runs,a1
+	moveq	#0,d7			; Y
+	moveq	#0,d6			; the lines to advance (since the last line emitted)
+	clr.w	gk_xc			; (the Blitter's values unknown: 0 is never a run's)
+	clr.w	gk_dyi
+	clr.w	gk_e1
+	clr.w	gk_e3
+	clr.l	gk_sync
+.line:	move.w	(a1),d4			; the runs
+	beq	.next
+	cmp.l	#run_code+RC_SIZE-RC_LINE,a0
+	bhs	.full
+	tst.w	d6			; the advance: lea n * LB(a3),a3 (in steps of 204 lines), n x add.l d3,a4, the wrap
+	beq.s	.adv0
+	move.w	d6,d0
+.lea:	move.w	d0,d1
+	cmp.w	#204,d1
+	bls.s	.lea1
+	move.w	#204,d1
+.lea1:	sub.w	d1,d0
+	mulu	#LB,d1
+	move.w	gt_lea,(a0)+
+	move.w	d1,(a0)+
+	tst.w	d0
+	bne.s	.lea
+	move.w	gt_add,d0
+	move.w	d6,d1
+	subq.w	#1,d1
+.add:	move.w	d0,(a0)+
+	dbf	d1,.add
+	move.l	gt_wrap,(a0)+
+	move.w	gt_wrap+4,(a0)+
+	moveq	#0,d6
+.adv0:	lea	4(a1),a2		; the runs
+	subq.w	#1,d4
+.run:	move.w	gt_dst,(a0)+		; lea dst(a3),a0; move.l a0,DST
+	move.w	(a2),(a0)+
+	move.l	gt_dst+4,(a0)+
+	move.w	gt_src,(a0)+		; move.l tidx(a6),d0; lea srcgrp(a4),a0; swap; adda.w d0,a0; swap; move.l a0,SRC
+	move.w	12(a2),(a0)+
+	move.w	gt_src+4,(a0)+
+	move.w	2(a2),(a0)+
+	move.l	gt_src+8,(a0)+
+	move.l	gt_src+12,(a0)+
+	move.w	gt_src+16,(a0)+
+	move.w	10(a2),d0		; DYI
+	cmp.w	gk_dyi,d0
+	beq.s	.dyi
+	move.w	d0,gk_dyi
+	move.w	gt_dyi,(a0)+
+	move.w	d0,(a0)+
+	move.w	gt_dyi+4,(a0)+
+.dyi:	move.w	12(a2),d1		; SYI and the skew byte: by the table index and DYI
+	swap	d1
+	move.w	d0,d1
+	cmp.l	gk_sync,d1
+	beq.s	.sync
+	move.l	d1,gk_sync
+	move.w	gt_syi,(a0)+		; add.w #DYI,d0; move.w d0,SYI
+	move.w	d0,(a0)+
+	move.w	gt_syi+4,(a0)+
+	move.w	gt_syi+6,(a0)+
+	move.w	gt_ctl,(a0)+		; move.b tidx / 4(a5),SKEW
+	move.w	12(a2),d1
+	lsr.w	#2,d1
+	move.w	d1,(a0)+
+	move.w	gt_ctl+4,(a0)+
+.sync:	move.w	4(a2),d0		; END1
+	cmp.w	gk_e1,d0
+	beq.s	.e1
+	move.w	d0,gk_e1
+	move.w	gt_e1,(a0)+
+	move.w	d0,(a0)+
+	move.w	gt_e1+4,(a0)+
+.e1:	move.w	6(a2),d0		; END3
+	cmp.w	gk_e3,d0
+	beq.s	.e3
+	move.w	d0,gk_e3
+	move.w	gt_e3,(a0)+
+	move.w	d0,(a0)+
+	move.w	gt_e3+4,(a0)+
+.e3:	moveq	#4,d1			; the Y count of a pass: 4 >> passes - 1 (four passes: 1)
+	move.w	14(a2),d3
+	lsr.w	d3,d1
+	cmp.w	#3,d3
+	bne.s	.yc
+	moveq	#1,d1
+.yc:	move.w	8(a2),d0		; the X count (with the Y count: one long when it changed)
+	cmp.w	gk_xc,d0
+	beq.s	.xc
+	move.w	d0,gk_xc
+	move.w	gt_xcyc,(a0)+
+	move.w	d0,(a0)+
+	move.w	d1,(a0)+
+	move.w	gt_xcyc+6,(a0)+
+	bra.s	.go
+.xc:	move.w	gt_yc,(a0)+
+	move.w	d1,(a0)+
+	move.w	gt_yc+4,(a0)+
+.go:	move.l	gt_go,(a0)+
+	subq.w	#1,d3			; the further passes (the addresses run on)
+	bmi.s	.nr
+.pass:	move.w	gt_yc,(a0)+
+	move.w	d1,(a0)+
+	move.w	gt_yc+4,(a0)+
+	move.l	gt_go,(a0)+
+	dbf	d3,.pass
+.nr:	lea	RUN_SZ(a2),a2
+	dbf	d4,.run
+	tst.w	2(a1)			; (overflow: F's opaque pixels again, as the loop does; the Blitter's values unknown)
+	beq.s	.next
+	lea	gt_fix,a3
+	move.w	#(gt_fix_end-gt_fix)/2-1,d0
+.cf:	move.w	(a3)+,(a0)+
+	dbf	d0,.cf
+	move.w	d7,-(gt_fix_end-gt_fix)+6(a0)
+	clr.w	gk_xc
+	clr.w	gk_dyi
+	clr.w	gk_e1
+	clr.w	gk_e3
+	clr.l	gk_sync
+.next:	addq.w	#1,d6
+	lea	RUNLINE(a1),a1
+	addq.w	#1,d7
+	cmp.w	#256,d7
+	blo	.line
+	move.w	#$4E75,(a0)+		; rts
+	st	gen_ok
+.full:	movem.l	(sp)+,d0-d7/a0-a6
+	rts
+
+; the templates of gen_runs (never run; the immediates are placeholders)
+gt_dst:	lea	$7FF0(a3),a0
+	move.l	a0,$32(a2)
+gt_src:	move.l	$7FF0(a6),d0
+	lea	$7FF0(a4),a0
+	swap	d0
+	adda.w	d0,a0
+	swap	d0
+	move.l	a0,$24(a2)
+gt_syi:	add.w	#$7FF0,d0
+	move.w	d0,$22(a2)
+gt_dyi:	move.w	#$7FF0,$30(a2)
+gt_e1:	move.w	#$7FF0,$28(a2)
+gt_e3:	move.w	#$7FF0,$2c(a2)
+gt_ctl:	move.b	$7FF0(a5),$3d(a2)
+gt_xcyc:	move.l	#$7FF07FF0,$36(a2)
+gt_yc:	move.w	#$7FF0,$38(a2)
+gt_go:	move.b	d2,$3c(a2)
+gt_lea:	lea	$7FF0(a3),a3
+gt_add:	add.l	d3,a4
+gt_wrap:	cmp.l	a4,d5
+	bhi.s	.w
+	sub.l	d4,a4
+.w:
+gt_fix:	movem.l	d0-d7/a0-a6,-(sp)
+	move.w	#$7FF0,d5
+	moveq	#0,d3
+	moveq	#13,d4
+	jsr	opaque_words
+	movem.l	(sp)+,d0-d7/a0-a6
+	move.w	#$0203,$3a(a2)
+	move.w	#8,$20(a2)
+	move.w	#8,$2e(a2)
+	move.w	#$FFFF,$2a(a2)
+gt_fix_end:
+	ifne	gt_src-gt_dst-8
+	fail	"gen_runs: gt_dst changed size (an assembler optimization?)"
+	endc
+	ifne	gt_syi-gt_src-18
+	fail	"gen_runs: gt_src changed size (an assembler optimization?)"
+	endc
+	ifne	gt_dyi-gt_syi-8
+	fail	"gen_runs: gt_syi changed size (an assembler optimization?)"
+	endc
+	ifne	gt_e1-gt_dyi-6
+	fail	"gen_runs: gt_dyi changed size (an assembler optimization?)"
+	endc
+	ifne	gt_e3-gt_e1-6
+	fail	"gen_runs: gt_e1 changed size (an assembler optimization?)"
+	endc
+	ifne	gt_ctl-gt_e3-6
+	fail	"gen_runs: gt_e3 changed size (an assembler optimization?)"
+	endc
+	ifne	gt_xcyc-gt_ctl-6
+	fail	"gen_runs: gt_ctl changed size (an assembler optimization?)"
+	endc
+	ifne	gt_yc-gt_xcyc-8
+	fail	"gen_runs: gt_xcyc changed size (an assembler optimization?)"
+	endc
+	ifne	gt_go-gt_yc-6
+	fail	"gen_runs: gt_yc changed size (an assembler optimization?)"
+	endc
+	ifne	gt_lea-gt_go-4
+	fail	"gen_runs: gt_go changed size (an assembler optimization?)"
+	endc
+	ifne	gt_add-gt_lea-4
+	fail	"gen_runs: gt_lea changed size (an assembler optimization?)"
+	endc
+	ifne	gt_wrap-gt_add-2
+	fail	"gen_runs: gt_add changed size (an assembler optimization?)"
+	endc
+	ifne	gt_fix-gt_wrap-6
+	fail	"gen_runs: gt_wrap changed size (an assembler optimization?)"
+	endc
 
 ; opaque_words: d5.w = picture line Y (0-255), d3 / d4 = the first and last omask word (0-13): F's opaque pixels of
 ; those words copied into the buffer being drawn (one masked pass a word, the four planes).  d0-d4 a0-a2 used.
@@ -1592,6 +1834,8 @@ band_black:	ds.b	4
 frame_ready:	ds.b	1
 tiles_full:	ds.b	1
 runs_dirty:	ds.b	1
+gen_ok:		ds.b	1		; run_code holds the runs' code (gen_runs)
+gen_pending:	ds.b	1		; the runs changed: their code to be made when they stay
 fg_seen:	ds.b	1
 	even
 dmg_list:	ds.b	NBUF*DMG_MAX*8		; per buffer: (offset.l, words a line.w, lines.w) a sprite half
@@ -1604,6 +1848,12 @@ dl_flag:	ds.b	NBUF*1024
 dl_list:	ds.w	NBUF*1024
 bake_rows:	ds.w	32*5
 runs:		ds.b	256*RUNLINE
+gk_sync:	ds.l	1		; (gen_runs: the Blitter's values the code before left)
+gk_xc:		ds.w	1
+gk_dyi:		ds.w	1
+gk_e1:		ds.w	1
+gk_e3:		ds.w	1
+run_code:	ds.b	RC_SIZE
 sc_index:	ds.l	16384			; per key: its slot (0: not baked)
 sc_data:	ds.b	SC_SLOTS*SC_SIZE
 	cnop	0,256
