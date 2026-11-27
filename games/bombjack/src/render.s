@@ -1556,6 +1556,9 @@ sc_index:	ds.l	SC_KEYS			; per key: its slot (0: not baked)
 sc_data:	ds.b	SC_SLOTS*SC_SIZE
 chr_ok:		ds.b	CHR_KEYS		; per character key: the colour's epoch it was baked with (0: never)
 chr_bake:	ds.b	CHR_KEYS*64		; per key: 8 rows of the keep mask and the 4 plane bytes
+	ifd BUF_PAD
+	ds.b	BUF_PAD			; (-D BUF_PAD=n: the buffers n bytes further, to compare builds at one layout)
+	endc
 	cnop	0,256
 buffers:	ds.b	(NBUF+2)*BUFSZ
 	section text,code

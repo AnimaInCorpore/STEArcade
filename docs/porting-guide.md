@@ -270,6 +270,8 @@ runtime have to keep:
   address from `read8(op, io_read=False)`: a gen that guards in `read8` also guards stores unless it tells them apart
   (`GSEmitter.storing`; fixed in Black Tiger's and Bubble Bobble's gens too).  1942's and 1943's gens still match
   `(a6,dN.w)` only (2026-11-07): an `(iy+d)` read at one of their window sites is not guarded.
+* **Opt-in forms**: `Config.ldir_const` (an `ldir` whose count every path sets with `ld bc,nn`: unrolled; Bomb
+  Jack) changes the emitted code only where a port turns it on; `engine/xbench.py --ldir N` checks it.
 * **Which window sites to guard**: only the coverage's, kept in the port's `docs/window-sites.json` and audited
   (`logic_test.py --audit`); see `speed.md`, "Logic".
 * **A frame-exact replay needs the Z80's time**: delivering the frame interrupt only when the task kernel idles runs

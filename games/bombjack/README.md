@@ -9,8 +9,8 @@ Tehkan's 1984 platform game in which Jack leaps around five stage pictures colle
 * The game's logic, picture and sound match the arcade model exactly in the tests; the colours are the 16 the STE
   can show at once, chosen for each stage picture.
 * The music and effects play (the three sound chips' nine voices folded onto the STE's three).
-* In play it runs at the arcade's full speed (median; 82% at the slowest tenth) and draws about 34 pictures a second
-  (17 at the slowest tenth; Hatari, 2026-11-27); stage changes and the title take longer.
+* In play it runs at the arcade's full speed (median; 82% at the slowest tenth) and draws about 30-35 pictures a
+  second (Hatari, 2026-11-27); stage changes and the title take longer.
 * Still to do: the cocktail-table screen flip, a check of a complete game, listening to the sound.
 
 ## Build and run
@@ -172,6 +172,7 @@ command a frame (the main CPU queues them at $8700 and sends one per NMI).  No e
 | measured | setup | logic | pictures | Musashi |
 |---|---|---|---|---|
 | 2026-11-27 | Hatari, `hatari.ps1 -Frames 6000 -Avi 0` (DEBUG + AUTOPLAY, with sound; boot, attract, coin, play), the natives | 53.3 /s over the run (90%); play windows (2 s) median 59 (100%), 10th percentile 48.5 | 30.5 /s over the run; play median 34.5, 10th percentile 17 | logic 56-96k cycles an arcade frame (8,000 frames of each seed, with sound), a play picture ~65k + 10k Blitter |
+| 2026-11-27 | Hatari, `hatari.ps1 -Frames 9000 -Avi 0 -Extra -D,PLAYBACK=1` (the recorded play of `tools/play_inputs.py`: seed 1's 6,000 arcade frames of coin, start, play; with sound) | 6,000 frames in 5,647 VBLs: 53.1 /s (90%) | 31.2 /s (30.2 without `ldir_const`) | |
 | 2026-11-27 | the same before the natives | 50.7 /s (86%); play median 56, 10th percentile 47 | 22.4 /s; play median 16.5, 10th percentile 12.5 | logic 72-118k |
 
 The logic decides the picture rate: the pictures get what it leaves.  It costs ~75k 68000 cycles (Musashi) for an
@@ -186,7 +187,15 @@ What made the logic faster (2026-11-27; `logic_test.py`, Musashi, the average of
   ~20k -> ~13k a frame.
 * **`$6590`'s early exits** before its six pushes (~9k -> ~1.5k a frame), the sprite entry copies `$0982` / `$0996`,
   the multiply loop `$0684`, `|HL|` `$18C7`.
+* **`ldir` of a known count** (`engine/z80x.py` `Config.ldir_const`, on here; `BJ_LDIR_CONST=0` builds without):
+  the `ldir`s whose count every path sets with `ld bc,nn` copy unrolled (34 of them): logic -2.1..-2.4% on every seed
+  (seed 1 74.7k -> 73.1k, 9 95.9k -> 94.0k); the recorded play in Hatari 5,688 -> 5,647 VBLs, 30.2 -> 31.2 pictures a
+  second (with the buffers moved by `-D BUF_PAD=$D00`: 30.3 -> 31.0).
 * Not worth it: larger inline leaves (`BJ_INLINE` 32 or 64: 85.1k -> 84.8k).
+
+**Benches**: the AUTOPLAY script writes its inputs from the VBL, so a build of another speed plays another game: one
+build moved by 3 KB gave 30.5 or 24.1 pictures a second.  Compare builds with the recorded play (`PLAYBACK`,
+`tools/play_inputs.py`): its inputs go to each arcade frame, the game is the same.
 
 What made the picture fast (Musashi, seed 1's play, frames 1000-3000):
 
@@ -202,8 +211,8 @@ What made the picture fast (Musashi, seed 1's play, frames 1000-3000):
 * **Generated sprite code** (`-D REN_GEN=0` builds the row path alone): seed 1 82.2k + 10.7k -> 76.4k + 8.9k a
   picture, seed 4 98.2k + 7.8k -> 94.3k + 6.6k (frames 1000-1600, exact both): kept.
 
-Techniques other ports use that may apply: more natives (the object routines `$062F`, `$2205`, `$20C0`; the
-translator could specialise `ldir` with a constant count, `$6129`), leaner hooks ([speed.md](../../docs/speed.md#techniques-that-look-applicable-elsewhere-2026-11-07)).
+Techniques other ports use that may apply: more natives (the object routines `$062F`, `$2205`, `$20C0`), leaner
+hooks ([speed.md](../../docs/speed.md#techniques-that-look-applicable-elsewhere-2026-11-07)).
 
 ## Tests and tools
 
@@ -212,6 +221,7 @@ python games/bombjack/tools/logic_test.py 8000 --seed 4   # the translation in l
 python games/bombjack/tools/render_test.py 3000 --start 300 --every 5 [--prof] [--shots DIR]
 python games/bombjack/tools/sprite_test.py                # made-up pictures: both edges at every shift, 32x32, 64 KB
 python games/bombjack/tools/sound_test.py 3000            # the sound driver and YM mix against sound.py
+python games/bombjack/tools/play_inputs.py 6000          # build/bombjack/play_inputs.bin: the recorded play for PLAYBACK
 python games/bombjack/ref/mame_cmp_bombjack.py [frame ...] [--keep DIR]   # the reference against MAME
 python games/bombjack/ref/cover.py <seed> 20000           # coverage (OPENBLAS_NUM_THREADS=1 when many run at once)
 python games/bombjack/ref/cover_sound.py <seed> 20000

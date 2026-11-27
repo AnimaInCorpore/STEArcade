@@ -51,6 +51,7 @@ GUARDS = {0x6590: ['btst #6,(a6,d4.w)', 'beq.s Lg6590_ret', 'tst.b 3(a6,d4.w)', 
 CALL_DATA = {0x00CF: 3, 0x00D8: 3}
 PRINTERS = {0x00CF, 0x0B1D, 0x00D8, 0x09FD}
 INLINE = int(os.environ.get('BJ_INLINE', '16'))
+LDIR_CONST = os.environ.get('BJ_LDIR_CONST', '1') != '0'     # (engine/z80x.py Config.ldir_const; 0: the general ldir, to compare)
 
 
 def in_rom(pc):
@@ -205,7 +206,8 @@ def generate():
     cfg = z80x.Config(mode='signed', block=0x10000, table_entries=0x10000, iyaddr=0xB1F0, fshadow=0xB1F2, iaddr=0xB1F4,
                       io_read_redirect=io_in, write_hooks=[(SOUND_LATCH, SOUND_LATCH, 'bj_sound', None)],
                       nmi_token=0xB000, token_sym='z80_badpc', rst28_tables=False, hl_tables=True, bit_s=True,
-                      inline_leaves=INLINE, inline_limit=0x8000, inline_rst=True, inline_jumps=True, **z80x.FAST)
+                      inline_leaves=INLINE, inline_limit=0x8000, inline_rst=True, inline_jumps=True, ldir_const=LDIR_CONST,
+                      **z80x.FAST)
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)

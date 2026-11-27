@@ -7,7 +7,9 @@ Single instructions: every opcode (operand bytes random), every useful subset of
 the next pc and the live flags must match.  --seq N: N random sequences of 2-12 instructions (forward jumps
 inside), compiled by translate.compile_code like a whole program (flag analysis, the block pass), ending with
 `push af` so the flags land in memory.  Where the alternate registers, IY and F' are kept is asked from the
-emitter (Emitter.regmap), so the bench follows the register map.
+emitter (Emitter.regmap), so the bench follows the register map.  --ldir N: N pieces `ld bc,n` (an instruction
+between, sometimes a second path), `ldir`, `push af` with Config.ldir_const (the unrolled form of a known count; the
+random states put HL / DE in overlap and across the block's ends).
 """
 import argparse
 import os
@@ -37,6 +39,7 @@ PTR_HI, SP_LO = 0x6C00, 0x6E40       # pointers below PTR_HI, the stack above SP
                                      # the stack words a push wrote (the merge pass does not write them: dead)
 IYADDR, FSHADOW = 0x4FF0, 0x4FF2     # the block words of IY and F' (old register map), away from the tested ranges
 IADDR = 0x4FF4                       # the block byte of I (Config.iaddr: ld i,a / ld a,i)
+CFG_EXTRA = {}                       # more Config options (--ldir: ldir_const)
 
 HELPERS = open(str(RT_INCLUDE / "rtlib.s")).read() + """
 z80_unsupported:\tbra.s z80_unsupported
@@ -173,7 +176,8 @@ class Case:
         self.geo = layout.rstrip("+")
         # (sequences with BIT: the exact S of Config.bit_s, as F can be seen through push af / pop rr)
         bit_s = seq and any(i.mn == "bit" for i in code.values())
-        cfg = z80x.Config(io_read_redirect={}, write_hooks=(), iyaddr=IYADDR, fshadow=FSHADOW, iaddr=IADDR, bit_s=bit_s, **LAYOUTS[layout])
+        cfg = z80x.Config(io_read_redirect={}, write_hooks=(), iyaddr=IYADDR, fshadow=FSHADOW, iaddr=IADDR, bit_s=bit_s, **LAYOUTS[layout],
+                          **CFG_EXTRA)
         if seq:
             em = translate.compile_code(code, {entry}, cfg)
         else:
@@ -529,6 +533,51 @@ def sequences(layout, rnd, count, nvec, verbose):
     return bad
 
 
+def ldir_cases(layout, rnd, count, nvec, verbose):
+    """ld bc,n (1-40: 33-40 must keep the general form), maybe an instruction between (or two paths through a jr, both after the ld), ldir,
+    push af: compiled with Config.ldir_const; the unrolled form must be the one used for n 1-32"""
+    fillers = [bytes([op]) for op in (0x00, 0x13, 0x23, 0x7E, 0xAF, 0x3C, 0x1B)]  # nop, inc de, inc hl, ld a,(hl), xor a, inc a, dec de
+    bad = used = 0
+    CFG_EXTRA["ldir_const"] = True
+    try:
+        for k in range(count):
+            n = rnd.randrange(1, 41)
+            encs = [bytes([0x01, n & 255, n >> 8])]
+            shape = rnd.randrange(3)
+            if shape >= 1:
+                encs.append(rnd.choice(fillers))
+            if shape == 2:                              # jr nz over a filler: two paths, both from the ld
+                encs.append(bytes([0x20, 0x01]))
+                encs.append(rnd.choice(fillers))
+            encs += [bytes([0xED, 0xB0]), bytes([0xF5])]          # ldir, push af
+            pcs, pc = [], BASE
+            for e in encs:
+                pcs.append(pc)
+                pc += len(e)
+            buf = bytearray(0x10000)
+            for p, e in zip(pcs, encs):
+                buf[p:p + len(e)] = e
+            code = {p: decode(bytes(buf), p) for p in pcs}
+            c = Case(layout, code, dict(zip(pcs, encs)), BASE, pc, seq=True)
+            unrolled = not any("move.w d1,d5" in l for l in c.em.lines)
+            if unrolled != (1 <= n <= 32):
+                bad += 1
+                print("FAIL ldir %s: n %d, unrolled %s" % (layout, n, unrolled))
+                continue
+            used += unrolled
+            errs = c.run(rnd, nvec, check_flags=False)
+            if errs:
+                bad += 1
+                print("FAIL ldir %s: %s / %s" % (layout, " / ".join(i.text for _, i in sorted(code.items())),
+                                                 "; ".join(errs[:4])))
+                if verbose:
+                    print(chr(10).join(c.em.lines))
+    finally:
+        CFG_EXTRA.pop("ldir_const", None)
+    print("%s: %d ldir pieces (%d unrolled), %d failed" % (layout, count, used, bad))
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--layout", default="all")
@@ -538,6 +587,7 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("-v", action="store_true")
     ap.add_argument("--noflat", action="store_true", help="sequences only")
+    ap.add_argument("--ldir", type=int, default=0, help="N pieces with a known ldir count (Config.ldir_const)")
     a = ap.parse_args()
     rnd = random.Random(a.seed)
     bad = 0
@@ -546,6 +596,8 @@ def main():
             bad += single(lay, rnd, a.n, a.k, a.v)
         if a.seq:
             bad += sequences(lay, rnd, a.seq, a.n, a.v)
+        if a.ldir:
+            bad += ldir_cases(lay, rnd, a.ldir, a.n, a.v)
     return 1 if bad else 0
 
 
