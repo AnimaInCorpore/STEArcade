@@ -18,7 +18,7 @@ MAX_SKIP = 3				; arcade frames in a row that are not drawn while the game is be
 FRAMES = 0
 	endc
 	ifnd BUDGET_STEPS
-BUDGET_STEPS = 40			; the path search's checks a frame (machine.LadyBugPort.BUDGET_STEPS)
+BUDGET_STEPS = 30			; the path search's checks a frame (machine.LadyBugPort.BUDGET_STEPS; build.py passes it)
 	endc
 
 KEY_ESC = $01

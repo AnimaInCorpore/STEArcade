@@ -306,7 +306,7 @@ not been re-measured in Hatari since).
 | Pac-Man | 100% / 49.8 attract | n/a | 16 + rst + jumps | n/a | - | cells | kept |
 | Pooyan | ~100% / 43.5 with sound | n/a | 16 | n/a | - | cells | kept |
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
-| Lady Bug | ~100% / 44-49 play (2026-11-27; the path search: 40 steps a frame, 43% of the Z80 instructions) | n/a | 16 | n/a | - | cells | n/a (polls of the blank as hooks) |
+| Lady Bug | ~100% / 48-50 play (2026-11-27; the path search's budget 40 -> 30 steps a frame: 46.3 -> 49.7 pictures, the enemies' paths at ~60% of the arcade's pace) | n/a | 16 | n/a | - | cells | n/a (polls of the blank as hooks) |
 | Time Pilot | 100% / 32.5 play | n/a | 16 | n/a | clouds, checksums | cells | kept |
 | Bubble Bobble | 45% / 12.2 | sites | 48 | n/a | 3 + the MCU | VRAM pages | n/a (VBL-locked) |
 | 1942 | 98% / 35.7 autoplay | 97 sites | 32 | n/a | `scan_native` | bg / fg | kept |

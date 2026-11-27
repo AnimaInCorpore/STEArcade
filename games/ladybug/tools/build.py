@@ -40,6 +40,8 @@ def main():
     print('main:', {k: v for k, v in report.items() if k not in ('unsupported', 'tables', 'io')},
           len(report['unsupported']), 'unsupported')
     defs = list(args.defines)
+    if not any(d.startswith('BUDGET_STEPS=') for d in defs):     # (the reference's: machine.LadyBugPort)
+        defs.append('BUDGET_STEPS=%d' % gen.LadyBugPort.BUDGET_STEPS)
     tag = args.tag or ('ladybug_sim' if args.sim else "ladybug")
     out = ROOT / 'run' / tag / 'LADYBUG.PRG'
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -280,7 +280,8 @@ class LadyBugPort(LadyBug):
              draws the picture and waits for the next arcade frame), then the blank begins;
       END    (0532, 213C, 1CAA) wait for its end: the active display begins;
       BUDGET (4524, 459C) the enemies' path search (447D) runs until the blank begins and saves its place: here it
-             gets BUDGET_STEPS checks a frame (the arcade's attract mode does 34-60 when it is busy), then the frame ends.
+             gets BUDGET_STEPS checks a frame (the arcade's attract mode does 34-60 when it is busy; 30 here: README, Speed),
+             then the frame ends.
     Everything else takes no time: IN1 reads the blank (bit 7 high, bit 6 low) from the hooks' phase; `ld a,r` (the
     program's random numbers: the refresh register) reads a 16-bit LFSR (rnd).  The program's stack starts at the odd
     $67FF, where the translation's word pushes would take an address error: both start it at $67FE (SP_FIX; nothing
@@ -293,7 +294,7 @@ class LadyBugPort(LadyBug):
     BUDGET = (0x4524, 0x459C)
     HOOKS = START + END + BUDGET
     TOKEN = 0xFFFE              # (no code there: the dispatch maps it to the runtime's return)
-    BUDGET_STEPS = 40
+    BUDGET_STEPS = 30
     SP_FIX = {0x0100: 0x67FE, 0x011B: 0x67FE}   # `ld sp,$67FF` (the boot, the restart): the 68000 pushes words to
                                                 # even addresses only; the stack is one byte lower (gen.py the same)
 

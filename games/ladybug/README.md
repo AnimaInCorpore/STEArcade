@@ -8,8 +8,9 @@ Universal's 1981 maze game, where the lady bug eats dots, flips the turnstile do
 SPECIAL while the insects chase her.  The game's logic and picture match the reference exactly in tests, and the
 reference matches the arcade's picture in MAME; the colours are close (the arcade shows 17 different colours in play,
 the STE 16 at once: a pale yellow becomes yellow).  Music and effects play, not yet compared with the arcade's sound.
-It runs at the arcade's full speed in play with 44 to 49 pictures a second (2026-11-27, Hatari); the start of a level
-dips to 51-56 arcade frames a second for a few seconds.  A complete playthrough is still to be checked.
+It runs at the arcade's full speed in play with 48 to 50 pictures a second (2026-11-27, Hatari); the start of a level
+dips to 51-56 arcade frames a second for a few seconds.  To get there the enemies plan their paths a little less
+often than on the arcade (Schedule).  A complete playthrough is still to be checked.
 
 ## Build and run
 
@@ -122,10 +123,12 @@ for the blank's end (`$213C`).  Other screens wait the same way (`$052E` / `$053
 `machine.LadyBugPort` (the reference) and `src/ladybug.s` (the runtime) make those polls hooks (gen.py `HOOKS`): a
 wait for the blank ends the arcade frame when the active display is on (the runtime draws the picture when due, waits
 for the next frame, copies the inputs into the block, delivers a new coin's NMI / IRQ with TOKEN as the return
-address) and the blank begins; a wait for its end begins the active display; the search gets `BUDGET_STEPS` = 40
+address) and the blank begins; a wait for its end begins the active display; the search gets `BUDGET_STEPS` = 30
 checks a frame, then the frame ends there.  Everything else takes no time; IN1's blank bits come from the hooks.  The
-arcade's attract mode does 34-60 search steps a frame when busy (the timed reference: median 34); with 40 the enemies'
-paths come at about the arcade's pace, though not frame for frame.  `ld a,r` reads a 16-bit LFSR in both
+arcade's attract mode does 34-60 search steps a frame when busy (the timed reference: median 34).  The searches the
+arcade finishes, seed 4's 4000 frames of play (a new search started at `$449A`): the timed reference 1792, the
+port's schedule 1315 with 40 steps, 1122 with 30, 930 with 24, 740 with 16; so the enemies' paths come later than on
+the arcade, with 30 at about 60% of its pace.  30 since 2026-11-27 (was 40; see Speed).  `ld a,r` reads a 16-bit LFSR in both
 (`rnd`, `z80_rnd`).  The program's stack starts at the odd `$67FF`, where the 68000's word pushes take an address
 error: both start it at `$67FE` (`SP_FIX`; nothing addresses the stack but through SP).
 
@@ -180,12 +183,22 @@ then puts the eight voices (six tones, two noises) on the YM:
 
 | measured | setup | logic | pictures | Musashi |
 |---|---|---|---|---|
-| 2026-11-27 | Hatari, `tools/hatari.ps1 -Frames 4000` (AUTOPLAY; Hatari's sound off, the player runs) | 60 /s (100%) in 34 of 39 two-second windows (the first is the boot); 51-56 in four at the first level's start | 44-49 /s in play | logic 60-67k cycles an arcade frame |
+| 2026-11-27 | Hatari, `tools/hatari.ps1 -Frames 6000` (AUTOPLAY; Hatari's sound off, the player runs), `BUDGET_STEPS` 30 | 60 /s (100%) in 54 of 58 two-second windows; 51-56 in four at the first level's start | 49.7 /s in play (48-50) | logic 59.5k cycles an arcade frame (seed 4, 4000 frames) |
 | 2026-11-27 | Musashi, `render_test.py 4000 --seed 4 --start 1000 --every 3` | | | a picture 14.8k CPU + 6.1k Blitter |
 
-The logic is the biggest cost: 43% of its Z80 instructions are the path search's 40 steps a frame (the arcade spends
-its spare time on it).  A smaller `BUDGET_STEPS` would save up to that share but slows the enemies' path updates
-(gameplay): not changed without the user's decision.  Techniques other ports use that may apply:
+The path search's budget (the arcade gives it its spare time; 43% of the Z80 instructions at 40 steps a frame),
+measured 2026-11-27, every build exact in lock-step with its reference (`logic_test.py 4000 --seed 4 --budget n`):
+
+| `BUDGET_STEPS` | logic, Musashi (cycles an arcade frame) | Hatari 6000 VBLs: arcade frames / s | pictures / s in play (mean, min) | searches finished in 4000 frames (arcade timing: 1792) |
+|---|---|---|---|---|
+| 40 | 66.2k | 58.0 (54 of 58 windows at 60) | 46.3, 44 | 1315 |
+| **30** (kept) | 59.5k | 58.0 (the same) | 49.7, 48 | 1122 |
+| 24 | 53.7k | 58.0 (the same) | 50.0, 50 | 930 |
+| 16 | 47.5k | 58.0 (the same) | 50.0, 50 | 740 |
+
+The logic keeps the arcade's pace at every budget (the four slow windows at the first level's start are the same in
+all: not the search); the budget buys pictures, 50 a second being the STE's most.  30 takes nearly all of it for the
+smallest change to the enemies.  Techniques other ports use that may apply:
 [speed.md](../../docs/speed.md#techniques-that-look-applicable-elsewhere-2026-11-07) (a native for the search).
 
 ## Tests and tools

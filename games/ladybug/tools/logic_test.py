@@ -93,13 +93,14 @@ def main():
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--quiet', action='store_true')
     ap.add_argument('--tag', default='ladybug_sim', help='the build in run/<tag> (build.py --sim --tag)')
+    ap.add_argument('--budget', type=int, default=None, help='BUDGET_STEPS of the build (build.py -D BUDGET_STEPS=n)')
     args = ap.parse_args()
     rt = Runtime(args.tag)
     mem, sym = rt.mem, rt.sym
     mem.w16(sym['render_frame'], 0x4e75)
     wait, done = sym['sim_wait'], sym['sim_frame_done']
 
-    m = LadyBugPort(*cover.dsw(args.seed))
+    m = LadyBugPort(*cover.dsw(args.seed), budget=args.budget)
     m.cpu.afmask = 0xc1
     m.sound_log = []
     rt.set_inputs(m)
