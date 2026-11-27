@@ -400,6 +400,20 @@ ENGINE_TESTS = ["engine/palette_quantize_test.py", "engine/ppo_test.py", "engine
                 "engine/i8051_test.py",                            # (MAME traces: build/i8051/)
                 "engine/z80m72_test.py",                           # (MAME trace: build/z80m72/)
                 "engine/m6502mame_test.py"]                        # (MAME logs: build/m6502mame/)
+# Bomb Jack (added 2026-11-27, games/bombjack; kept in its own block so the parallel ports' additions merge cleanly)
+GAMES["bombjack"] = "BOMBJACK.PRG"
+COVER["bombjack"] = [("ref/cover.py", list(range(1, 16)), 20000),     # 1-3 play, 4-9 cheats (lives, invincible; 4-6
+                                                                    # every stage by "finish this level"), 10-11 two
+                                                                    # players, 12 DIPs, 13 attract only, 14-15 stages fast
+                     ("ref/cover_sound.py", [0, 1, 2, 3], 20000)]    # the sound Z80: 0 the game's commands, 1-3 random
+TESTS["bombjack"] = [("tools/prepare.py", [], None),
+                     ("tools/build.py", ["--sim"], None),
+                     ("tools/logic_test.py", ["{n}"], 3000),
+                     ("tools/logic_test.py", ["6000", "--seed", "4", "--quiet"], None),   # every stage (cheats)
+                     ("tools/render_test.py", ["3000", "--start", "300", "--every", "5"], None),
+                     ("tools/render_test.py", ["6000", "--seed", "4", "--start", "600", "--every", "9"], None),
+                     ("tools/sprite_test.py", [], None),          # edges, 16 shifts, 32x32 halves, holes, 64 KB
+                     ("tools/sound_test.py", ["3000"], None)]     # the sound driver against sound.py
 assert set(COVER) == set(TESTS) == set(GAMES)
 
 

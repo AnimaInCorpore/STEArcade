@@ -55,10 +55,12 @@ def word_table(rom, start, known=(), limit=None):
 
 
 def discover(rom, roots, extra_code=(), rst28_counts=None, verbose=False, known=(), rst28_tables=True,
-             hl_tables=False, table_calls=(), rst_data=None):
+             hl_tables=False, table_calls=(), rst_data=None, call_data=None):
     # table_calls: call targets that are followed by a word table (a dict maps the target to the highest code address)
     # rst_data: {rst target: k} the restart reads k inline bytes and returns past them (the code goes on at the rst + 1
     # + k), or {rst target: "table"} a word table of jump targets follows it (indexed by A; no fall-through) - Pac-Man
+    # call_data: {call target: k} the callee reads k inline bytes after the call and returns past them (the code goes
+    # on at the call + 3 + k) - Bomb Jack's text printers $00CF / $00D8
     """Recursive descent.  Returns (code: dict pc->Ins, tables: dict site->list of targets).
     rst28_tables: `rst $28` is followed by a table of jump targets (Donkey Kong).
     hl_tables: `ld hl,T; rst $08|$10; ld a,(hl); inc hl; ld h,(hl); ld l,a; jp (hl)` (or
@@ -100,6 +102,9 @@ def discover(rom, roots, extra_code=(), rst28_counts=None, verbose=False, known=
                     tables[pc] = (nxt, tbl)
                     work.extend(tbl)
                     break
+                if fl == "call" and call_data and ins.target in call_data:
+                    pc = nxt + call_data[ins.target]
+                    continue
                 pc = nxt
                 continue
             if fl == "rst":
@@ -134,7 +139,7 @@ def discover(rom, roots, extra_code=(), rst28_counts=None, verbose=False, known=
         new_targets = hl_jump_tables(rom, code, tables, known, verbose)
         if new_targets:
             return discover(rom, list(roots) + new_targets, extra_code, rst28_counts, verbose, known,
-                            rst28_tables, hl_tables, table_calls, rst_data)
+                            rst28_tables, hl_tables, table_calls, rst_data, call_data)
     return code, tables
 
 

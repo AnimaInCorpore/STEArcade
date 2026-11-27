@@ -1,0 +1,98 @@
+[
+ {
+  "name": "09_j01b.bin",
+  "size": 8192,
+  "crc32": "c668dc30",
+  "sha1": "51dd6a2688b42e9f28f0882bd76f75be7ec3222a"
+ },
+ {
+  "name": "10_l01b.bin",
+  "size": 8192,
+  "crc32": "52a1e5fb",
+  "sha1": "e1cdc4b4efbc6c7a1e4fa65019486617f2acba1b"
+ },
+ {
+  "name": "11_m01b.bin",
+  "size": 8192,
+  "crc32": "b68a062a",
+  "sha1": "43bae56494ac0202aaa8f1ed5c1ed1bff775b2b8"
+ },
+ {
+  "name": "12_n01b.bin",
+  "size": 8192,
+  "crc32": "1d3ecee5",
+  "sha1": "8b3c49e21ea4952cae7042890d1be2115f7d6fda"
+ },
+ {
+  "name": "13.1r",
+  "size": 8192,
+  "crc32": "70e0244d",
+  "sha1": "67654155e42821ea78a655f869fb81c8d6387f63"
+ },
+ {
+  "name": "01_h03t.3h",
+  "size": 8192,
+  "crc32": "8407917d",
+  "sha1": "318face9f7a7ab6c7eeac773995040425e780aaf"
+ },
+ {
+  "name": "03_e08t.bin",
+  "size": 4096,
+  "crc32": "9f0470d5",
+  "sha1": "94ef52ef47b4399a03528fe3efeac9c1d6983446"
+ },
+ {
+  "name": "04_h08t.bin",
+  "size": 4096,
+  "crc32": "81ec12e6",
+  "sha1": "e29ba193f21aa898499187603b25d2e226a07c7b"
+ },
+ {
+  "name": "05_k08t.bin",
+  "size": 4096,
+  "crc32": "e87ec8b1",
+  "sha1": "a66808ef2d62fca2854396898b86bac9be5f17a3"
+ },
+ {
+  "name": "06_l08t.bin",
+  "size": 8192,
+  "crc32": "51eebd89",
+  "sha1": "515128a3971fcb97b60c5b6bdd2b03026aec1921"
+ },
+ {
+  "name": "07_n08t.bin",
+  "size": 8192,
+  "crc32": "9dd98e9d",
+  "sha1": "6db6006a6e20ff7c243d88293ca53681c4703ea5"
+ },
+ {
+  "name": "08_r08t.bin",
+  "size": 8192,
+  "crc32": "3155ee7d",
+  "sha1": "e7897dca4c145f10b7d975b8ef0e4d8aa9354c25"
+ },
+ {
+  "name": "16_m07b.bin",
+  "size": 8192,
+  "crc32": "94694097",
+  "sha1": "de71bcd67f97d05527f2504fc8430be333fb9ec2"
+ },
+ {
+  "name": "15_l07b.bin",
+  "size": 8192,
+  "crc32": "013f58f2",
+  "sha1": "20c64593ab9fcb04cefbce0cd5d17ce3ff26441b"
+ },
+ {
+  "name": "14_j07b.bin",
+  "size": 8192,
+  "crc32": "101c858d",
+  "sha1": "ed1746c15cdb04fae888601d940183d5c7702282"
+ },
+ {
+  "name": "02_p04t.bin",
+  "size": 4096,
+  "crc32": "398d4a02",
+  "sha1": "ac18a8219f99ba9178b96c9564de3978e39c59fd"
+ }
+]

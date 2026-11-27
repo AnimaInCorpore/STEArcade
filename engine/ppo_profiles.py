@@ -46,6 +46,7 @@ def profile(game):
     for g in ('gauntlet','gyruss','timeplt','dkongjr','trackfld','hyperspt','pooyan','mrdo','mpatrol','mario',
               'mikie','yiear','sbasketb','jailbrek','digdug','dkong3','junofrst','xevious','rocnrope','rthunder'):
         changes.setdefault(g, dict(deferred='No RAM/input profile yet (registered after the PPO profiles).'))
+    changes.setdefault('bombjack', dict(deferred='No RAM/input profile yet (registered 2026-11-27).'))
     if game not in changes: raise ValueError(f'No PPO contract for {game}')
     common.update(changes[game])
     return common

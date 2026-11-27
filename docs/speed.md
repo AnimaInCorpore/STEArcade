@@ -306,6 +306,7 @@ not been re-measured in Hatari since).
 | Pac-Man | 100% / 49.8 attract | n/a | 16 + rst + jumps | n/a | - | cells | kept |
 | Pooyan | ~100% / 43.5 with sound | n/a | 16 | n/a | - | cells | kept |
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
+| Bomb Jack | 86% / 22.4 over 6,000 VBLs of autoplay with sound (play: median 95% / 16.5), 2026-11-27 | n/a (flat) | 16 | n/a | - | cells, palette flag | kept (the task kernel's wait loops are the hooks) |
 | Time Pilot | 100% / 32.5 play | n/a | 16 | n/a | clouds, checksums | cells | kept |
 | Bubble Bobble | 45% / 12.2 | sites | 48 | n/a | 3 + the MCU | VRAM pages | n/a (VBL-locked) |
 | 1942 | 98% / 35.7 autoplay | 97 sites | 32 | n/a | `scan_native` | bg / fg | kept |
@@ -343,6 +344,7 @@ not been re-measured in Hatari since).
 | Donkey Kong, DK Junior | - | per-line generated code (`sprite_codegen`) | slot records, redrawn when cells touched | tiles | merged PROM set |
 | Galaga | - (stars plotted) | the same | rectangles; a clear over blank cells | CPU masked bytes (`chars_over`) | explicit set |
 | Pac-Man, Pooyan, Mr. Do!, Time Pilot | - | `sprite_programs` | rectangles (Pac-Man), drawn lines (the rest), from a clean screen | tiles | PROM exact (Pac-Man), default fitter flat |
+| Bomb Jack | - (a static background per stage, drawn into its own buffer when the stage changes) | `sprite_programs` (32 x 32 as two 16-wide halves), variants per colour state | drawn lines from a clean screen | CPU `movep` over the background | default fitter flat per stage picture, two rainbow slots set per picture |
 | Bubble Bobble | - (static columns) | cached unshifted, a row loop (151 cycles a row) | 16 x 4 blocks from the static image | tiles | fitted per scenario |
 | 1942 | V (768-line ring) | `spritegen` | rectangles from the clean ring | CPU 16-pixel chunks | per bank |
 | 1943 | V (twin lines, back layer) | `spritegen` | twin lines; front layer redrawn as damage | `movep` | fitted |
