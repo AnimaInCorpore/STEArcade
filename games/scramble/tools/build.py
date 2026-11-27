@@ -10,7 +10,7 @@ import json
 import subprocess
 import sys
 HERE = Path(__file__).resolve()
-sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / 'scramble' / 'tools'), str(HERE.parents[3] / 'engine')]
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / 'galaxian' / 'tools'), str(HERE.parents[3] / 'engine')]
 import gen
 from paths import build_dir, ROOT, EXTRACTED
 from toolchain import assemble_link

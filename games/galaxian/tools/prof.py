@@ -11,6 +11,7 @@ import argparse
 import bisect
 import collections
 import importlib
+import os
 import re
 import sys
 HERE = Path(__file__).resolve()
@@ -48,7 +49,9 @@ def main():
             if on[0]:
                 i = bisect.bisect_right(lv, pc) - 1
                 name = labels[i][1] if i >= 0 else '?'
-                name = 'Z80 code' if re.match(r'Z[0-9A-F]{4}', name) else re.sub(r'^gxs_\d+', 'gxs_*', name)
+                if re.match(r'Z[0-9A-F]{4}', name) and not os.environ.get('PROF_Z'):
+                    name = 'Z80 code'                     # (PROF_Z=1: by translated label)
+                name = re.sub(r'^gxs_\d+', 'gxs_*', name)
                 prof[name] += n
             if pc in targets:
                 t.cycles += total

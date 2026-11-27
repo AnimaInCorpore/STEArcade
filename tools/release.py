@@ -117,18 +117,6 @@ GAMES = [
      "  224 x 256 picture; the sound board's Z80 translated, its two AYs on the YM",
      "fire: Space, Control, Z, joystick fire, pad A/B/C.  Up / down move the basket.  coins: 5 / 6.\n"
      "  Joystick 1 / pad A player 1, joystick 0 / pad B player 2."),
-    ("galaxian", "GALAXIAN.PRG", "Galaxian (Namco 1979)",
-     "work in progress: ~93% of the arcade's speed, ~27 pictures a second (Hatari); exact logic and picture
-"
-     "  (the stars too), the turned 224 x 256 picture; the discrete sound board modelled on the YM",
-     "fire: Space, Control, Z, joystick fire, pad A/B/C.  Left / right move the ship.  coins: 5 / 6, start: 1 / 2."),
-    ("scramble", "SCRAMBLE.PRG", "Scramble (Konami 1981)",
-     "work in progress: ~71% of the arcade's speed, ~21 pictures a second (Hatari); exact logic and picture
-"
-     "  (the blinking stars too), the turned 224 x 256 picture; the sound board's Z80 translated, its two AYs on the YM",
-     "laser: Space, Z, pad A.  bomb: Control, X, pad B.  joystick fire: both.  The arrows / joystick fly.
-"
-     "  coins: 5 / 6, start: 1 / 2."),
     ("mrdo", "MRDO.PRG", "Mr. Do! (Universal 1982)",
      "the arcade's full speed in most of play, 44-50 pictures a second (Hatari); exact logic and picture, the\n"
      "  turned 192 x 240 picture in 15 fitted colours; the two SN76489s' tones on the YM",
@@ -183,6 +171,19 @@ GAMES = [
      "  translated, two AYs); later stages not reached",
      "left / right / up / down: the arrows, joystick, pad.  Button 1 (Space, Z, fire, pad A / C), button 2\n"
      "  (Control, X, pad B).  1/2 start, 5/6 coins."),
+    ("galaxian", "GALAXIAN.PRG", "Galaxian (Namco 1979)",
+     "work in progress: ~93% of the arcade's speed, ~27 pictures a second (Hatari); exact logic and picture\n"
+     "  (the stars too), the turned 224 x 256 picture; the discrete sound board modelled on the YM",
+     "fire: Space, Control, Z, joystick fire, pad A/B/C.  Left / right move the ship.  coins: 5 / 6, start: 1 / 2."),
+    ("scramble", "SCRAMBLE.PRG", "Scramble (Konami 1981)",
+     "work in progress: ~71% of the arcade's speed, ~21 pictures a second (Hatari); exact logic and picture\n"
+     "  (the blinking stars too), the turned 224 x 256 picture; the sound board's Z80 translated, its two AYs on the YM",
+     "laser: Space, Z, pad A.  bomb: Control, X, pad B.  joystick fire: both.  The arrows / joystick fly.\n"
+     "  coins: 5 / 6, start: 1 / 2."),
+    ("frogger", "FROGGER.PRG", "Frogger (Konami 1981)",
+     "work in progress: ~78% of the arcade's speed, ~17 pictures a second (Hatari); exact logic (by the Z80's\n"
+     "  cycles) and picture, the turned 224 x 256 picture; the sound board's Z80 translated, its AY on the YM",
+     "the arrows / joystick / pad hop the frog.  coins: 5 / 6, start: 1 / 2."),
 ]
 # registered ports left out of the release: R-Type needs more than 4 MB while it is developed (all eight stages'
 # sprites pre-coloured); the user took it out on 2026-11-01 until it fits again

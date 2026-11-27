@@ -106,7 +106,7 @@ class Lockstep:
         mem.w8(self.addr(IN1), m.ppi0_in(1))
         in2 = (m.in2 & 0x51) | m.dips[1]
         mem.w8(sym['in2_pl'], in2)
-        mem.w8(self.addr(IN2), in2 | (0xA0 if mem.r8(sym['prot_result']) & 0x80 else 0))
+        mem.w8(self.addr(IN2), in2 | (0 if mem.r8(sym['prot_result']) & 0x80 else 0xA0))
         before = bytes(m.mem[0x4000:0x4800])
         cover.cheats(self.seed, f, m, self.state)
         after = bytes(m.mem[0x4000:0x4800])

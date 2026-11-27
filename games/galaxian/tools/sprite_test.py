@@ -43,7 +43,10 @@ class Harness:
         self.sym = sym = {k: v + s.base for k, v in s.symbols(self.build / (tag + '.map')).items()}
         self.mem, self.cpu = s.mem, s.cpu
         self.a6 = sym['g_block'] + 0x8000
-        self.run_to({sym['sim_wait']})        # (booted: init_render done; the game's own state is overwritten)
+        while self.run_to({sym['sim_wait'], sym['sim_frame_done']}) != sym['sim_wait']:
+            sp = self.cpu.r_reg(R.A7)         # (Frogger's boot ends its first frame first: on to its wait)
+            self.cpu.w_pc(self.mem.r32(sp))
+            self.cpu.w_reg(R.A7, sp + 4)      # (booted: init_render done; the game's own state is overwritten)
         self.v = Video(game)
         self.pmap = np.frombuffer((self.build / 'gx_penmap.bin').read_bytes(), np.uint8)
         self.zmem = bytearray(0x10000)

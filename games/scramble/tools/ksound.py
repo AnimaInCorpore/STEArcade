@@ -20,7 +20,8 @@ reads are masked to the register's width; the ports read their callbacks when th
 
 The driver (both games: Konami's, as Pooyan's): its loop's head LOOP (`ei`), waits for the timer's bit 7 to fall and
 rise, then TICK (`di`) and the slots, back to LOOP; the IRQ handler $0038 reads the command into a slot.  Scramble:
-LOOP $02B2, TICK $02C7; Frogger: see GAMES.
+LOOP $02B2, TICK $02C7; Frogger: LOOP $0136, TICK $014D (its wait loop also counts in $403F, which the STE's
+schedule leaves out).
 MameBoard: the sound CPU at its clock, each command at the main CPU's instant; TickBoard: the STE's schedule (each
 arcade frame the commands of the frame before through the IRQ handler, then TICKS_FX ticks from TICK to LOOP);
 STEBoard: TickBoard and the YM (each frame the three loudest audible channels of the AYs' on the YM2149's three, the
@@ -38,12 +39,19 @@ CLOCK = 14318181 // 8
 MAIN_CLOCK = 3072000
 TICK_CYCLES = 5120
 TICKS_FX = round(CLOCK * FRAME * 65536 / (MAIN_CLOCK * TICK_CYCLES))
+
+
+def ticks_fx(game):
+    """the driver's ticks an arcade frame, 16.16: Scramble waits for the timer's bit 7 (every 5120 cycles: 5.768 a
+    frame), Frogger for its bit 3 (MAME's bit 5 of the counter, swapped: every 2560 cycles: 11.536 a frame)"""
+    return round(CLOCK * FRAME * 65536 / (MAIN_CLOCK * GAMES[game]['tick_cycles']))
 YM_CLOCK = 2000000
 TOKEN = 0xFFFE
 RAM_BASE = {'scramble': 0x8000, 'frogger': 0x4000}       # (the RAM's own addresses: the translation's block)
 AY_MASK = (0xFF, 0x0F, 0xFF, 0x0F, 0xFF, 0x0F, 0x1F, 0xFF, 0x1F, 0x1F, 0x1F, 0xFF, 0xFF, 0x0F, 0xFF, 0xFF)
-GAMES = {'scramble': dict(roms=('ot1.5c', 'ot2.5d', 'ot3.5e'), chips=2, loop=0x02B2, tick=0x02C7),
-         'frogger': dict(roms=('frogger.608', 'frogger.609', 'frogger.610'), chips=1, loop=None, tick=None)}
+GAMES = {'scramble': dict(roms=('ot1.5c', 'ot2.5d', 'ot3.5e'), chips=2, loop=0x02B2, tick=0x02C7, tick_cycles=5120),
+         'frogger': dict(roms=('frogger.608', 'frogger.609', 'frogger.610'), chips=1, loop=0x0136, tick=0x014D,
+                         tick_cycles=2560)}
 
 
 def rom(game):
@@ -279,13 +287,16 @@ class TickBoard(KBoard):
         c.push(c.pc)
         c.push(TOKEN)
         c.pc = 0x0038
-        self.run_until({TOKEN})
-        c.pc = c.pop()
+        self.run_until({TOKEN, self.loop})
+        if c.pc == TOKEN:
+            c.pc = c.pop()
+        # (else the command restarted the driver: Frogger's $FF is `rst $00`, the boot again to the loop's head;
+        # the IRQ never returns, the stack is the boot's: the runtime's snd_hook ends the run there too)
 
     def run_frame(self, commands):
         for v in commands:
             self.command(v)
-        self.acc += TICKS_FX
+        self.acc += ticks_fx(self.game)
         n, self.acc = self.acc >> 16, self.acc & 0xFFFF
         for _ in range(n):
             self.cpu.pc = self.tick

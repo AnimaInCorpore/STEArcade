@@ -7,7 +7,7 @@ Map (theend_map, unmapped reads $FF): $0000-$3FFF ROM, $4000-$47FF RAM, $4800-$4
 $5000-$50FF object RAM (mirrored to $57FF), writes $6801 NMI enable, $6802 coin counter, $6803 the blue background,
 $6804 the stars, $6806 / $6807 flip x / y (mirror $07F8), reads $7000 the watchdog; $8000-$FFFF the two 8255 PPIs
 (theend_ppi8255_r/_w: address bit 8 PPI 0, bit 9 PPI 1, bits 0-1 the register; both when both bits are set).
-PPI 0: port A IN0, B IN1, C IN2 (inputs, active low: IN2 bits 5 and 7 the protection's bit 7); PPI 1: port A the sound
+PPI 0: port A IN0, B IN1, C IN2 (inputs, active low: IN2 bits 5 and 7 the protection's bit 7, inverted); PPI 1: port A the sound
 latch, B the sound control (bit 3's falling edge raises the sound CPU's IRQ, bit 4 mutes), C the protection (a PAL:
 theend_protection_w / _r on its output and input).
 The sound board (konami_sound_2x_ay8910: a Z80 at 1.789772 MHz, two AY-3-8910) is in ksound.py; here only the latch and
@@ -68,7 +68,7 @@ class Scramble:
             return self.in0
         if p == 1:
             return (self.in1 & 0xFC) | self.dips[0]
-        prot = (self.prot_result >> 7) & 1
+        prot = (~self.prot_result >> 7) & 1          # (IP_ACTIVE_LOW: MAME inverts the custom bits; MAME 0.286's RAM)
         return (self.in2 & 0x51) | self.dips[1] | prot << 5 | prot << 7
 
     def ppi1_in(self, p):

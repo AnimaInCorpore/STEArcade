@@ -12,7 +12,9 @@
 ; (tools/sound_test.py compares).  The game defines SND_LOOP_SW (the loop's head, byte swapped) and SND_TICK (its
 ; label after the waits).
 
-SND_TICKS_FX = 378000			; (ksound.py TICKS_FX: 5.768 ticks an arcade frame)
+	ifnd SND_TICKS_FX
+SND_TICKS_FX = 378000			; (ksound.py ticks_fx: Scramble's 5.768 ticks an arcade frame)
+	endc
 SND_TOKEN = $FEFF			; $FFFE on the Z80 stack, byte swapped (ksound.py TOKEN)
 G_SND = snd_g+$8000
 

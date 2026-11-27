@@ -2,7 +2,7 @@
 
 ![Scramble on the STE (Hatari)](docs/screenshot.png)
 
-**Status: Work in progress**
+**Status: Incomplete**
 
 Konami's 1981 side-scroller: a jet flies over mountains, through caves and a city to the enemy base, bombing fuel
 tanks to keep its fuel up.
@@ -21,7 +21,7 @@ python port.py prepare scramble           # verify assets/roms/scramble.zip, unp
 python port.py cover scramble             # coverage: ref/cover.py seeds 1-16, ref/cover_sound.py scramble 0-3
 python port.py build scramble             # -> run/scramble/SCRAMBLE.PRG (--sim: run/scramble_sim)
 python port.py test scramble              # logic, render, sprite and sound tests
-python port.py mame scramble              # the reference against MAME (MAME=...wolfmame-0248/mame.exe)
+python port.py mame scramble              # the reference against MAME (MAME=<a MAME 0.286 or WolfMAME 0.248 exe>)
 powershell -File games/scramble/tools/hatari.ps1 -Frames 3000   # Hatari: counters, an AVI, stills (DEBUG + AUTOPLAY)
 ```
 
@@ -38,13 +38,14 @@ MAME's defaults (3 lives, coinage A 1/1, upright).
 
 ## State
 
-* **Reference against MAME** (`ref/mame_cmp_scramble.py`, 2026-11-27, WolfMAME 0.248, the attract mode at frames
-  300-6000): **0 differing pixels** at every frame (stars, shells, sprites, the landscape), the 32 pens equal.  The RAM
-  equals MAME's but for the protection: the authoritative 0.286 source models the protection PAL (`theend_protection`:
-  nibble operations, IN2 bits 5 and 7 from the result's bit 7) where WolfMAME 0.248 has another model, so the copy of
-  IN2 (`$4012`) and the per-object flags `$4260-$4274` (written 0 then 1 by `$1F6D`: transients the dump catches) differ
-  at some frames.  The 0.286 source is the reference (`AGENTS.md`).  The stars' blink: MAME's periodic 555 timer also
-  fires at time 0 (one state more than counting periods).
+* **Reference against MAME** (`ref/mame_cmp_scramble.py`, 2026-11-27, the official MAME 0.286 binary
+  `C:\Arbeit\AmigaUniWarS\build\mame\mame.exe`, and WolfMAME 0.248: the same results; the attract mode at frames
+  300-6000): **0 differing pixels** at every frame (stars, shells, sprites, the landscape), the 32 pens equal, the RAM
+  equal but for the per-object flags `$4260-$4274` at three of the ten frames (written 0 then 1 by `$1F6D` in the
+  foreground: the dump catches the transient 0 where the NMI's timing within an instruction differs).  The protection
+  PAL follows the 0.286 source (`theend_protection`); IN2's bits 5 and 7 are its result's bit 7 **inverted** (the
+  port's IP_ACTIVE_LOW applies to the custom bits: without it IN2's copy `$4012` differed).  The stars' blink: MAME's
+  periodic 555 timer also fires at time 0 (one state more than counting periods).
 * **The port's schedule against MAME's** (6,000 NMIs of the attract mode): equal but for those transient flags and one
   16-cell landscape column three frames apart.
 * **Logic** (`tools/logic_test.py`, 2026-11-27): exact against the reference's port schedule every frame (RAM, video and
@@ -112,11 +113,12 @@ python games/scramble/ref/mame_cmp_scramble.py
 
 ## Lessons
 
-### 2026-11-27: the protection differs between MAME versions
+### 2026-11-27: active-low custom bits are inverted
 
-WolfMAME 0.248 models the protection PAL with a table of nibble sequences, the 0.286 source with operations; the game
-runs on with either, but RAM comparisons against the binary show the difference.  Check a game's protection model in
-the authoritative source before calling a RAM difference a bug.
+IN2's protection bits are `IPT_CUSTOM` with `IP_ACTIVE_LOW` and a read-line callback: MAME inverts the callback's
+value.  The first reference did not, and the difference (IN2's copy `$4012`) was first blamed on WolfMAME 0.248's
+other protection model; the official 0.286 binary showed the same difference, which pointed to the reference.  Check
+a binary of the authoritative version before blaming a version difference.
 
 ### 2026-11-27: random commands crash the sound driver
 

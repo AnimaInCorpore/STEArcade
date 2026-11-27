@@ -110,7 +110,7 @@ start:
 				; (nothing pressed, MAME's default DIP switches; the test harness sets its seed's later)
 	move.b	#$FF,IO_IN0		; nothing pressed, MAME's default DIP switches
 	move.b	#$FC|DIP1,IO_IN1
-	move.b	#$51|DIP2,IO_IN2
+	move.b	#$F1|DIP2,IO_IN2		; (the protection's bits: its result 0, inverted)
 	move.b	#$51|DIP2,in2_pl
 	move.b	#$FF,IO_WDOG		; (the watchdog's read: the bus floats high)
 	move.b	#$FF,PPI0_CTL
@@ -425,11 +425,12 @@ arcade_inputs:
 	movem.l	(sp)+,d2-d3
 	rts
 
-; sc_in2: IN2 as read: the players' bits (in2_pl) and the protection's bit 7 in bits 5 and 7.  Keeps all but d0.
+; sc_in2: IN2 as read: the players' bits (in2_pl) and the protection's bit 7, inverted (active low), in bits 5 and 7.
+; Keeps all but d0.
 sc_in2:
 	move.b	in2_pl,d0
 	tst.b	prot_result
-	bpl.s	.p
+	bmi.s	.p
 	or.b	#$A0,d0
 .p:	move.b	d0,IO_IN2
 	rts

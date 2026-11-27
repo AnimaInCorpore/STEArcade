@@ -2,7 +2,7 @@
 
 ![Galaxian on the STE (Hatari)](docs/screenshot.png)
 
-**Status: Work in progress**
+**Status: Incomplete**
 
 Namco's 1979 space shooter: a swarm of aliens sways above the player's ship and dives at it in formation.
 
@@ -20,7 +20,7 @@ python port.py prepare galaxian           # verify assets/roms/galaxian.zip, unp
 python port.py cover galaxian             # coverage, seeds 1-15 -> build/galaxian/cover<seed>.pkl
 python port.py build galaxian             # -> run/galaxian/GALAXIAN.PRG (--sim: run/galaxian_sim, the Musashi build)
 python port.py test galaxian              # logic, render, sprite and sound tests (see "Tests and tools")
-python port.py mame galaxian              # the reference against MAME (MAME=...wolfmame-0248/mame.exe)
+python port.py mame galaxian              # the reference against MAME (MAME=<a MAME 0.286 or WolfMAME 0.248 exe>)
 python games/galaxian/ref/cover.py <seed> 20000
 python games/galaxian/tools/gen.py        # -> build/galaxian/code_main.s, translation.json (needs the coverage)
 python games/galaxian/tools/machine.py    # the reference in MAME's schedule: 600 frames
@@ -38,13 +38,14 @@ cocktail table's second control).  DIP switches: MAME's defaults (upright, 1 coi
 
 ## State
 
-* **Reference against MAME** (`ref/mame_cmp_galaxian.py`, 2026-11-27, WolfMAME 0.248 on Windows, the attract mode at
+* **Reference against MAME** (`ref/mame_cmp_galaxian.py`, 2026-11-27, the official MAME 0.286 binary
+  `C:\Arbeit\AmigaUniWarS\build\mame\mame.exe` and WolfMAME 0.248: the same results; the attract mode at
   frames 300-6000): the reference machine from power-on has MAME's RAM, video and object RAM at every frame, the 32
   PROM pens are equal, and the reference renderer draws MAME's three times wider bitmap (`Video.render_mame`) with **0
   differing pixels**, stars, shells and sprites included.  The renderer follows the authoritative MAME 0.286 source
   (`galaxian/galaxian_v.cpp`); 0.248 draws the same.  The stars' origin is set when `$7004` rises from the beam
   position of the write (MAME's `vpos * 512 + hpos`); the reference's cycle count needed 3 cycles less than the
-  instruction's start to match 0.248 (`Galaxian.STAR_SKEW`).  Boot frames (the RAM test writing the video RAM while
+  instruction's start to match both binaries (`Galaxian.STAR_SKEW`).  Boot frames (the RAM test writing the video RAM while
   the beam draws: MAME's partial updates) are not compared.
 * **The port's schedule against MAME's** (the NMI at the idle hook instead of at line 240): RAM equal at every NMI over
   3,000 frames of the attract mode except NMI 32-122, where the arcade's NMI 31 interrupts an idle pass after its test
