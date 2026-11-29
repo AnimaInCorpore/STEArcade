@@ -400,6 +400,35 @@ ENGINE_TESTS = ["engine/palette_quantize_test.py", "engine/ppo_test.py", "engine
                 "engine/i8051_test.py",                            # (MAME traces: build/i8051/)
                 "engine/z80m72_test.py",                           # (MAME trace: build/z80m72/)
                 "engine/m6502mame_test.py"]                        # (MAME logs: build/m6502mame/)
+# The Galaxian family (2026-11-27: games/galaxian, games/scramble, games/frogger; one renderer, one sound board)
+GAMES.update({"galaxian": "GALAXIAN.PRG", "scramble": "SCRAMBLE.PRG", "frogger": "FROGGER.PRG"})
+COVER["galaxian"] = [("ref/cover.py", list(range(1, 16)), 20000)]   # 1-3 play, 4-8 lives + waves ended by cheat, 9-10 two players, 11-12 DIPs, 13 attract, 14-15 fast input
+COVER["scramble"] = [("ref/cover.py", list(range(1, 17)), 20000),   # 1-3 play, 4-8 lives + fuel (5-8 stages 1-4 by cheat), 9-10 two players, 11 DIPs, 12 attract, 13-14 fast input, 15-16 long play
+                 ("shared:games/scramble/ref/cover_sound.py", [0, 1, 2, 3], 20000)]   # the sound Z80: 0 the game's commands, 1-3 random ones
+COVER["frogger"] = [("ref/cover.py", list(range(1, 15)), 20000),   # MAME's schedule: 1-3 play, 4-8 lives + time (6-8 levels ended by cheat), 9-10 two players, 11 DIPs, 12 attract, 13-14 fast input
+                ("shared:games/scramble/ref/cover_sound.py", [0, 1, 2], 20000)]   # the sound Z80: 0 the game's commands, 1-2 random ones
+TESTS["galaxian"] = [("tools/prepare.py", [], None),
+                 ("tools/build.py", ["--sim"], None),
+                 ("tools/logic_test.py", ["{n}"], 3000),
+                 ("tools/logic_test.py", ["6000", "--seed", "5", "--quiet"], None),    # waves ended by cheat
+                 ("tools/render_test.py", ["3000", "--start", "300", "--every", "7"], None),
+                 ("tools/render_test.py", ["3000", "--seed", "9", "--start", "300", "--every", "11"], None),   # two players
+                 ("tools/sprite_test.py", [], None),            # edges, 16 shifts, top clip, guards, 64 KB, scrolled bands, bullets
+                 ("tools/sound_test.py", ["3000"], None)]      # the YM player against the discrete sound model
+TESTS["scramble"] = [("tools/prepare.py", [], None),
+                 ("tools/build.py", ["--sim"], None),
+                 ("tools/logic_test.py", ["{n}"], 3000),
+                 ("tools/logic_test.py", ["6000", "--seed", "5", "--quiet"], None),    # stage 1 by cheat
+                 ("../galaxian/tools/render_test.py", ["3000", "--game", "scramble", "--seed", "5", "--start", "300", "--every", "7"], None),
+                 ("../galaxian/tools/sprite_test.py", ["--game", "scramble"], None),   # edges, shifts, top clip, guards, 64 KB, scrolls, shells
+                 ("tools/sound_test.py", ["3000"], None)]     # the translated driver, AYs and YM against ksound.py
+TESTS["frogger"] = [("tools/prepare.py", [], None),
+                ("tools/build.py", ["--sim"], None),
+                ("tools/logic_test.py", ["{n}"], 3000),        # the cycle budget: exact at every frame's end
+                ("tools/logic_test.py", ["6000", "--seed", "7", "--quiet"], None),    # levels ended by cheat
+                ("../galaxian/tools/render_test.py", ["3000", "--game", "frogger", "--seed", "7", "--start", "300", "--every", "7"], None),
+                ("../galaxian/tools/sprite_test.py", ["--game", "frogger"], None),
+                ("../scramble/tools/sound_test.py", ["3000", "--game", "frogger"], None)]   # the translated driver, AY and YM against ksound.py
 assert set(COVER) == set(TESTS) == set(GAMES)
 
 

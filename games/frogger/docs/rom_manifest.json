@@ -1,0 +1,56 @@
+[
+ {
+  "name": "frogger.26",
+  "size": 4096,
+  "crc32": "597696d6",
+  "sha1": "e7e021776cad00f095a1ebbef407b7c0a8f5d835"
+ },
+ {
+  "name": "frogger.27",
+  "size": 4096,
+  "crc32": "b6e6fcc3",
+  "sha1": "5e8692f2b0c7f4b3642b3ee6670e1c3b20029cdc"
+ },
+ {
+  "name": "frsm3.7",
+  "size": 4096,
+  "crc32": "aca22ae0",
+  "sha1": "5a99060ea2506a3ac7d61ca5876ce5cb3e493565"
+ },
+ {
+  "name": "frogger.608",
+  "size": 2048,
+  "crc32": "e8ab0256",
+  "sha1": "f090afcfacf5f13cdfa0dfda8e3feb868c6ce8bc"
+ },
+ {
+  "name": "frogger.609",
+  "size": 2048,
+  "crc32": "7380a48f",
+  "sha1": "75582a94b696062cbdb66a4c5cf0bc0bb94f81ee"
+ },
+ {
+  "name": "frogger.610",
+  "size": 2048,
+  "crc32": "31d7eb27",
+  "sha1": "2e1d34ae4da385fd7cac94707d25eeddf4604e1a"
+ },
+ {
+  "name": "frogger.607",
+  "size": 2048,
+  "crc32": "05f7d883",
+  "sha1": "78831fd287da18928651a8adb7e578d291493eff"
+ },
+ {
+  "name": "frogger.606",
+  "size": 2048,
+  "crc32": "f524ee30",
+  "sha1": "dd768967add61467baa08d5929001f157d6cd911"
+ },
+ {
+  "name": "pr-91.6l",
+  "size": 32,
+  "crc32": "413703bf",
+  "sha1": "66648b2b28d3dcbda5bdb2605d1977428939dd3c"
+ }
+]

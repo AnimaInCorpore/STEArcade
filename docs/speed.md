@@ -288,6 +288,17 @@ when the scroll alternates every tick (15% of its picture cycles), stage-change 
 logic in R-Type (30-46% of every stage), Bubble Bobble, Double Dragon, Gyruss and the Namco System 1 ports, sound
 drivers (Gyruss 39% of its logic, Track & Field 15k of 35k).
 
+### The Galaxian family (2026-11-27)
+
+Galaxian, Scramble and Frogger share `games/galaxian/src/gxrender.s`. Measured (Musashi, `tools/prof.py`, a frame with
+its picture): Galaxian 184k (the stars 61k after a table rewrite from 86k: 256 stars located from the generator's step
+each picture; the Z80 code 45k; the bands' composition and restore ~35k after starting small Blitter pieces directly
+instead of through `blit_go`, 24k less), Scramble 160k (the bands 35k: its landscape scrolls every band every frame;
+the Z80 code 29k; the stars 18k), Frogger 200k (the logic: the Z80 cycle budget's charges at every block and the
+foreground's own loops; the lanes' bands 31k). Candidates not tried yet: composing only a band's columns that hold
+pixels, the STE's hardware fine scroll for a whole scrolled playfield, the stars as precomputed pixel lists per
+origin pair, natives for Frogger's other foreground loops.
+
 ## Which port uses what (2026-11-07)
 
 Rates are the latest Hatari figures in each README (logic as % of the arcade's rate, pictures a second; the setup
@@ -335,6 +346,9 @@ not been re-measured in Hatari since).
 | Galaga '88 | ~20% / 6.1 BENCH | n/a | - | both | - | `tile_marks` | ? |
 | Dragon Spirit | 14% / 2.9 BENCH (14 MB) | n/a | - | both | 3 | `tile_marks` | ? |
 | Rolling Thunder | 50% over 6000 VBLs (70% in play) / 7.7 (10.6 in play) (Hatari, AUTOPLAY, 4 MB, 2026-11-08) | n/a (flat pages, fixed slots) | - | both (`ret_weights` from the coverage's counts: 5% slower) | the MCU's mailbox (`src/mcu.s`: 13k a frame instead of the firmware's ~25k MCU cycles), no natives for the 6809 | tile-row marks (`tile_dirty`: the row from X / Y / U at the store, 128 bytes; the layer flag where the address is not named) | kept |
+| Galaxian | 93% / 26.8 attract + autoplay (Hatari, `hatari.ps1 -Frames 3000`, sound on, 2026-11-27) | n/a (flat) | 16 + rst + jumps | n/a | - | cells | kept |
+| Scramble | 71% / 21.1 (the same) | n/a (flat) | 16 + rst + jumps | n/a | - (PPI hooks: `sc_ppi_*`) | cells | kept |
+| Frogger | 78% / 17.0 (the same) | n/a (flat) | - (the Z80 cycle budget needs every block's label) | n/a | the counted delay `$036B` (276k -> 124k a frame) | cells | n/a (cycle budget: the frame ends by the Z80's time) |
 
 **Pictures**
 
@@ -372,6 +386,7 @@ not been re-measured in Hatari since).
 | Roc'n Rope | - | `sprite_programs` (per-slot cache) | drawn lines (`restore_damage`) | tiles (tile cache, cell list) | default fitter flat |
 | Xevious | V (512-line ring, Blitter picture copy; no hardware scroll yet: a build without the copy ran +18-20% fps, +20% pictures) | baked images per (tile, flips, palette), a HOG pass a row (X count 2, NFSR) | redrawn from the ring each picture | characters as baked images; background tiles cached | fitted 16, flat |
 | Rolling Thunder | H + V by the Shifter (R-Type's twin columns and lines, 64 pixel / 32 line margins, three display buffers) | `sprites.s`: parts made at build time (702) or on first use, row groups of one mask, a HOP 2 / OP 3 pass a row (c + 1 words, Y count 4, NFSR) | rectangles copied back from the clean buffer | the fixed layer's cells as runs of four, parts in a 2-way cache | one fixed 16 colours (fitted to seeds 0-5) |
+| Galaxian, Scramble, Frogger | per tile column: a strip (32 cells turned, twice: 512 pixels) composed with a skewed HOG Blitter copy a plane when its scroll or cells change (Scramble's landscape: every band every frame, ~35k a picture) | `sprite_programs` (row path for the line buffer's top clip) | rectangles and star pixels restored from the strips (no clean screen) | tiles | PROM exact (a second black keeps Galaxian's and Scramble's stars behind black tile pixels) |
 
 ## Techniques that look applicable elsewhere (2026-11-07)
 
