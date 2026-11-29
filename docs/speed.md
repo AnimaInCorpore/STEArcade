@@ -99,6 +99,12 @@ prepared stefastbobs2's way.  Check every port with two tile layers, palette eff
   Trojan's rst $18-$30 plus a copy native 61-65% -> 90% speed; Pooyan's sound 31k -> 21k; Gyruss's sound 57k -> 52k;
   Double Dragon's bank selectors at 205 sites; the 2026-11-02 audit added them to 1942, 1943, Gun.Smoke, Kung-Fu Master
   and Gyruss (logic -1.4..-3.5%) and larger leaves to Bubble Bobble (48).  Logic tests skip the 64 bytes below SP.
+* **`ldir` of a known count** (`Config.ldir_const`, opt-in, 2026-11-27): where every path to an `ldir` comes from
+  `ld bc,nn` (1-32) with nothing between that writes B or C, calls or leaves the straight code, the bytes are copied
+  one by one, unrolled (exact for any overlap: the Z80 copies in that order); only the block-end checks stay.  The
+  general form decides fill, overlap and parity at run time (~150 cycles before the first byte).  Bomb Jack (34 of its
+  `ldir`s): logic -2.1..-2.4% (Musashi), +3% pictures on a fixed recorded play in Hatari.  Checked by
+  `engine/xbench.py --ldir N` in every layout.
 * **Per-call flag summaries and the 68030 forms on the 68000** (6809: `call_summaries`, `fast_forms`, `ret_weights`,
   `fixed_slots`, `slot_ctx`): Hyper Sports logic -16..21%, Track & Field -10..17%, Galaga '88 -3.4%, Splatterhouse
   -7.1%, Double Dragon 191.3k -> 180.9k.  The 6809 translation's own history (Splatterhouse, 2026-10-12: play 452k ->
@@ -317,6 +323,7 @@ not been re-measured in Hatari since).
 | Pac-Man | 100% / 49.8 attract | n/a | 16 + rst + jumps | n/a | - | cells | kept |
 | Pooyan | ~100% / 43.5 with sound | n/a | 16 | n/a | - | cells | kept |
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
+| Bomb Jack | 90% / 30.5 over 6,000 VBLs of autoplay with sound (play: median 100% / 34.5), 2026-11-27 | n/a (flat) | 16 | n/a | 3 + 2 guards (sprite entry copies, abs(HL), an object routine's early exits, a multiply loop), sound: out loop, division | cells, palette flag | kept (the task kernel's wait loops are the hooks) |
 | Time Pilot | 100% / 32.5 play | n/a | 16 | n/a | clouds, checksums | cells | kept |
 | Bubble Bobble | 45% / 12.2 | sites | 48 | n/a | 3 + the MCU | VRAM pages | n/a (VBL-locked) |
 | 1942 | 98% / 35.7 autoplay | 97 sites | 32 | n/a | `scan_native` | bg / fg | kept |
@@ -357,6 +364,7 @@ not been re-measured in Hatari since).
 | Donkey Kong, DK Junior | - | per-line generated code (`sprite_codegen`) | slot records, redrawn when cells touched | tiles | merged PROM set |
 | Galaga | - (stars plotted) | the same | rectangles; a clear over blank cells | CPU masked bytes (`chars_over`) | explicit set |
 | Pac-Man, Pooyan, Mr. Do!, Time Pilot | - | `sprite_programs` | rectangles (Pac-Man), drawn lines (the rest), from a clean screen | tiles | PROM exact (Pac-Man), default fitter flat |
+| Bomb Jack | - (a static background per stage, drawn into its own buffer when the stage changes) | `sprite_programs` (32 x 32 as two 16-wide halves), variants per colour state | drawn lines from a clean screen | CPU `movep` over the background | default fitter flat per stage picture, two rainbow slots set per picture |
 | Bubble Bobble | - (static columns) | cached unshifted, a row loop (151 cycles a row) | 16 x 4 blocks from the static image | tiles | fitted per scenario |
 | 1942 | V (768-line ring) | `spritegen` | rectangles from the clean ring | CPU 16-pixel chunks | per bank |
 | 1943 | V (twin lines, back layer) | `spritegen` | twin lines; front layer redrawn as damage | `movep` | fitted |

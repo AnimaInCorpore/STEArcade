@@ -77,8 +77,12 @@ class Config:
                  table_entries=TABLE_ENTRIES, rst28_tables=True, iff_sym=None, hl_tables=False, pv_force=(), bit_s=False,
                  alt_af="a3", alt_regs="areg", iy_reg=None, inline_leaves=0, cpu030=None,
                  inline_limit=0x8000, inline_rst=False, inline_jumps=False, iaddr=None,
-                 rst28_counts=None):
+                 rst28_counts=None, ldir_const=False):
         self.prefix = prefix
+        # ldir with a count known at translation time (every path to it from `ld bc,nn`, 1-32, nothing between that
+        # writes B or C or leaves the straight code): the bytes copied one by one in order, unrolled (Emitter.bc_const;
+        # Bomb Jack).  Off: the general form for every ldir.
+        self.ldir_const = ldir_const
         # the 68030 forms (F030Arcade's Falcon ports; default: the STE_XCPU environment variable, the tests): the high
         # byte of a pair moved with shifts in registers, not through the 68000 stack.  The 68000 pays 6 + 2n cycles a
         # shift, the 030 shifts in a few and pays for every bus access (the stack is ST-RAM on the Falcon).
@@ -1772,7 +1776,98 @@ class Emitter:
         self.e("exg d3,a2")
 
     # ---- block ops --------------------------------------------------------------------------
+    BC_WRITERS = {"exx", "djnz", "ldir", "lddr", "ldi", "ldd", "cpir", "cpdr", "cpi", "cpd", "ini", "ind", "inir", "indr",
+                  "outi", "outd", "otir", "otdr"}
+    BC_READERS = {"cp", "push", "bit", "out", "add", "adc", "sub", "sbc", "and", "or", "xor"}
+
+    def bc_const(self, pc, limit=48):
+        """the value BC holds at pc on every path to it (`ld bc,nn` on each, nothing between that writes B or C, no
+        call, return or computed jump, no entry from outside the straight code: joins, hooks, natives), else None"""
+        if getattr(self, "_preds", None) is None:
+            self._preds = {}
+            for p, i in self.code.items():
+                nxt = p + i.length
+                succ = []
+                if i.flow in ("seq", "cret", "jcc"):
+                    succ.append(nxt)
+                if i.flow in ("jmp", "jcc") and i.target is not None:
+                    succ.append(i.target)
+                for t in succ:
+                    self._preds.setdefault(t, []).append(p)
+        bc = (("r8", "b"), ("r8", "c"), ("r16", "bc"))
+        outside = set(self.joins) | set(self.hooks) | set(self.natives)
+        vals, seen, todo = set(), set(), [pc]
+        while todo:
+            q = todo.pop()
+            if q in outside or q in seen:
+                if q in outside:
+                    return None
+                continue
+            seen.add(q)
+            if len(seen) > limit:
+                return None
+            preds = self._preds.get(q, [])
+            if not preds:
+                return None
+            for p in preds:
+                i = self.code[p]
+                if i.mn == "ld" and i.ops and i.ops[0] == ("r16", "bc") and i.ops[1][0] == "imm":
+                    vals.add(i.ops[1][1])
+                    continue
+                if i.flow not in ("seq", "jcc", "jmp") or i.mn in self.BC_WRITERS:
+                    return None
+                if i.ops and i.ops[0] in bc and i.mn not in self.BC_READERS:
+                    return None
+                if i.mn in ("set", "res", "rlc", "rrc", "rl", "rr", "sla", "sra", "sll", "srl") and i.ops[-1] in bc:
+                    return None
+                if i.mn == "ex" and ("r16", "bc") in i.ops:
+                    return None
+                todo.append(p)
+        return vals.pop() if len(vals) == 1 else None
+
     def x_ldir(self, ins):
+        n = self.bc_const(ins.pc) if self.cfg.ldir_const else None
+        if n is not None and 1 <= n <= 32:
+            return self.ldir_n(n)
+        return self.ldir_any(ins)
+
+    def ldir_n(self, n):
+        """ldir of a known count n: the bytes one by one in order (as the Z80 copies them: any overlap is exact),
+        unrolled; a copy across the ends of the 68000 block goes the indexed way"""
+        regs = self.free_aregs()
+        save = len(regs) < 2
+        s, d = ("a1", "a0") if save else (regs[0], regs[1])
+        slow, fin, l2 = self.new_label(), self.new_label(), self.new_label()
+        e = self.e
+        for r in ("d3", "d2"):
+            e("move.w %s,d7" % r)
+            e("add.w #%d,d7" % (n - 1))
+            e("%s %s" % ("bvs" if self.cfg.mode == "signed" else "bcs", slow))
+        if save:
+            e("movem.l a0-a1,-(sp)")
+        e("lea %s,%s" % (self.ind("d3"), s))
+        e("lea %s,%s" % (self.ind("d2"), d))
+        for _ in range(n):
+            e("move.b (%s)+,(%s)+" % (s, d))
+        if save:
+            e("movem.l (sp)+,a0-a1")
+        add = "addq.w" if n <= 8 else "add.w"
+        e("%s #%d,d3" % (add, n))
+        e("%s #%d,d2" % (add, n))
+        e("bra.s %s" % fin)
+        self.lines.append(slow + ":")
+        e("moveq #%d,d5" % n)
+        self.lines.append(l2 + ":")
+        e("move.b %s,%s" % (self.ind("d3"), self.ind("d2")))
+        e("addq.w #1,d3")
+        e("addq.w #1,d2")
+        e("subq.w #1,d5")
+        e("bne.s %s" % l2)
+        self.lines.append(fin + ":")
+        e("clr.w d1")
+        self.flags(0, const_clear=H | N)
+
+    def ldir_any(self, ins):
         """BC bytes (hl)+ -> (de)+, on two address registers: a fill (de = hl + 1) writes the byte by longs, a copy of
         the same parity (in the 68030 forms: any copy) that does not overlap forward goes by longs, anything else by
         bytes (8 a turn).  A copy
