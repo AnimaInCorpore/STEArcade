@@ -194,6 +194,11 @@ GAMES = [
      "  palettes (the background's colour banks); no sound (the arcade's discrete circuits); speed: the game's README",
      "steer: the arrows, joystick, pad D-pad (up dives, down climbs).  fire: Space, Control, Z, joystick fire,\n"
      "  pad A / B / C.  coins: 5 / 6, start: 1 / 2."),
+    ("pengo", "PENGO.PRG", "Pengo (Sega 1982)",
+     "about 84% of the arcade's speed, 27 pictures a second (Hatari); exact logic (with the Z80's own time) and\n"
+     "  picture, 274 of the 288 lines; the WSG's voices on the YM",
+     "the arrows, the joystick or a pad move Pengo; Space, Control, Alternate, Z, fire or pad A / B / C push.\n"
+     "  One player at a time: both joysticks and both pads move him.  5 / 6 coin, 1 / 2 start."),
 ]
 # registered ports left out of the release: R-Type needs more than 4 MB while it is developed (all eight stages'
 # sprites pre-coloured); the user took it out on 2026-11-01 until it fits again

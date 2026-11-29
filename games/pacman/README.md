@@ -161,7 +161,7 @@ longer than a frame on the arcade makes a longer frame here.
 
 ### Picture
 
-`src/render.s`, after Time Pilot's renderer.  The arcade's 224 x 288 picture is turned as MAME's ROT90 turns it and sits
+`src/render.s`, after Time Pilot's renderer (shared with [Pengo](../pengo/README.md) since 2026-11-27: its board's addresses, lines, banks and cache size are parameters, Pac-Man's the defaults; so are `src/wsg.s`, the WSG player, `tools/assets.py` build() and `tools/sound.py`'s waveform PROM).  The arcade's 224 x 288 picture is turned as MAME's ROT90 turns it and sits
 at screen x 48-271 (black side bands of three 16-pixel groups: the edges lie on group boundaries), the top and bottom
 border open (`engine/rt/borders.s`, Galaga's timing, one palette).
 

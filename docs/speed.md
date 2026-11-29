@@ -142,6 +142,18 @@ prepared stefastbobs2's way.  Check every port with two tile layers, palette eff
   Black Tiger's word dispatch table and the engine's `ldir` in 1942; interrupt-time loops whose flags reach the
   interrupted code (1943's timer loop).
 
+### A Z80 cycle budget in a register (Pengo, 2026-11-27)
+
+Pengo's play is paced by the Z80's own time (delay loops; the frame interrupt lands anywhere), so its translation
+charges every block's MAME cycles and takes the interrupt where the budget runs out (Black Tiger's `cycle_budget.py`;
+`games/pengo/tools/gen.py`).  The charge is the hot spot: `subi.l #n,z80_cyc` on a long in memory costs 28-36 cycles a
+block.  Kept in the upper word of d4 instead (IX is its low word and no translated code writes d4 as a long:
+`subi.l #n<<16,d4`, 16 cycles; `cyc_base` in memory takes what does not fit the word, the word kept within
+-16384..32767 so no block can wrap it) and with the frame waits (`ld a,(nn) / and a / jr nz` on itself) jumped to
+their end, the play went from 182k to 107k 68000 cycles an arcade frame (Musashi), exact against a reference that
+charges the same blocks.  Applicable to any free-running Z80 game with a free register half (the upper word of IX's
+register in the FAST maps).
+
 ## Pictures
 
 ### Scrolling
@@ -321,6 +333,7 @@ not been re-measured in Hatari since).
 | Galaga | ~82% / 31.1 attract | n/a | - | n/a | 51XX read, sound boot | 32-byte blocks | n/a (VBL-locked) |
 | Jail Break | ~83% (50.3 of 60.6 arcade frames over 20,002 VBLs of the recorded play; median 85%, 10th percentile 71%) / 19.1 pictures a second (median 17.0), sound on, 2026-11-08 | video_inline | 6809 inline_calls (the SN write) | call_summaries, fast_forms, ret_weights, fixed_slots, per-site return/RTI/`JMP ,U` chains from the recorded play (`gen.py site_chains`: -6% logic) | SN write (`$AF96`), sprite-RAM copy (`$9272`) | cells + tile column spans | kept |
 | Pac-Man | 100% / 49.8 attract | n/a | 16 + rst + jumps | n/a | - | cells | kept |
+| Pengo | 84% / 27.2 AUTOPLAY with sound (2026-11-27) | n/a | 16 + rst + jumps (no conditional rets) | `djnz $` at once, frame waits skipped (`cyc_wait`) | the RAM routine `$8C24` | cells | n/a (the Z80 cycle budget: the IRQ mid-task) |
 | Pooyan | ~100% / 43.5 with sound | n/a | 16 | n/a | - | cells | kept |
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
 | Bomb Jack | 90% / 30.5 over 6,000 VBLs of autoplay with sound (play: median 100% / 34.5), 2026-11-27 | n/a (flat) | 16 | n/a | 3 + 2 guards (sprite entry copies, abs(HL), an object routine's early exits, a multiply loop), sound: out loop, division | cells, palette flag | kept (the task kernel's wait loops are the hooks) |
@@ -368,6 +381,7 @@ not been re-measured in Hatari since).
 | Pac-Man, Pooyan, Mr. Do!, Time Pilot | - | `sprite_programs` | rectangles (Pac-Man), drawn lines (the rest), from a clean screen | tiles | PROM exact (Pac-Man), default fitter flat |
 | Bomb Jack | - (a static background per stage, drawn into its own buffer when the stage changes) | `sprite_programs` (32 x 32 as two 16-wide halves), variants per colour state | drawn lines from a clean screen | CPU `movep` over the background | default fitter flat per stage picture, two rainbow slots set per picture |
 | Lady Bug | - (per-row scroll registers 0) | `sprite_programs` (8 x 8 sprites: the row path) | drawn lines, from a clean screen | tiles | default fitter flat |
+| Pengo | - | `sprite_programs` (Pac-Man's renderer) | rectangles from a clean screen | tiles (two banks; a bank change redraws every cell) | PROM exact, a palette bank per buffer |
 | Bubble Bobble | - (static columns) | cached unshifted, a row loop (151 cycles a row) | 16 x 4 blocks from the static image | tiles | fitted per scenario |
 | 1942 | V (768-line ring) | `spritegen` | rectangles from the clean ring | CPU 16-pixel chunks | per bank |
 | 1943 | V (twin lines, back layer) | `spritegen` | twin lines; front layer redrawn as damage | `movep` | fitted |

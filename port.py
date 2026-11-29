@@ -36,7 +36,8 @@ GAMES = {"dkong": "DKONG.PRG", "1942": "1942.PRG", "galaga": "GALAGA.PRG", "blkt
          "hyperspt": "HYPERSPT.PRG", "pooyan": "POOYAN.PRG", "mrdo": "MRDO.PRG",
          "ladybug": "LADYBUG.PRG",
          "mpatrol": "MPATROL.PRG", "mario": "MARIO.PRG", "mikie": "MIKIE.PRG", "yiear": "YIEAR.PRG", "sbasketb": "SBASKETB.PRG", "jailbrek": "JAILBREK.PRG", "digdug": "DIGDUG.PRG", "dkong3": "DKONG3.PRG", "junofrst": "JUNOFRST.PRG", "xevious": "XEVIOUS.PRG", "rocnrope": "ROCNROPE.PRG", "rthunder": "RTHUNDER.PRG",
-         "zaxxon": "ZAXXON.PRG"}
+         "zaxxon": "ZAXXON.PRG",
+         "pengo": "PENGO.PRG"}
 EXTRACTED = ROOT / "assets" / "roms" / "extracted"
 
 # coverage: (script, seeds, frames) groups; the pickles land in build/<game>/
@@ -44,6 +45,8 @@ COVER = {
     "zaxxon": [("ref/cover.py", list(range(1, 14)), 20000)],    # 1-3 play, 4-6 lives + fuel (MAME's cheats), 7-9 the same
                                                                 # and invincible, 10 two players, 11 DIPs, 12 free play,
                                                                 # 13 no coin: the attract cycle
+    "pengo": [("ref/cover.py", list(range(1, 15)), 30000)],      # 1-3 play, 4-6 + 13-14 lives + invincible, 7 two players,
+                                                                # 8 DIPs, 9 rack test, 10 service mode, 11 cocktail, 12 attract
     "mikie": [("ref/cover.py", list(range(1, 10)), 30000),        # 1-3 play, 4-6 lives kept, 7-8 two players, 9 DIPs
               ("ref/cover.py", [10, 11, 12], 30000),              # 10-12 the rooms 0-6 started by hand in turn (ref/cover.py cheats)
               ("ref/cover_sound.py", list(range(1, 13)) + [101, 102, 103], 20000)],   # the sound Z80: the game's commands (seeds 1-9), random commands
@@ -128,6 +131,15 @@ TESTS = {
                ("tools/render_test.py", ["3000", "--seed", "1", "--start", "100", "--every", "3", "--quiet"], None),
                ("tools/render_test.py", ["8000", "--seed", "7", "--start", "1000", "--every", "9", "--quiet"], None),
                ("tools/sprite_test.py", [], None)],               # edges, 16 shifts, holes, MAME's wrap, 64 KB crossings
+    "pengo": [("tools/prepare.py", [], None),
+              ("tools/build.py", ["--sim"], None),
+              ("tools/logic_test.py", ["{n}"], 3000),
+              ("tools/logic_test.py", ["8000", "--seed", "5", "--quiet"], None),   # infinite lives: the rounds
+              ("tools/logic_test.py", ["4000", "--seed", "7", "--quiet"], None),   # two players
+              ("tools/render_test.py", ["3000", "--seed", "2", "--start", "300", "--every", "3"], None),
+              ("tools/render_test.py", ["4000", "--seed", "12", "--start", "1400", "--every", "5"], None),   # the banked intermission
+              ("tools/sprite_test.py", [], None),                # edges, 16 shifts, holes, bands, wrap, 64 KB, banks
+              ("tools/sound_test.py", ["3000"], None)],          # snd_update against tools/sound.py
     "yiear": [("tools/prepare.py", [], None),
               ("tools/build.py", ["--sim"], None),
               ("tools/logic_test.py", ["{n}"], 3000),

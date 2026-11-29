@@ -50,10 +50,10 @@ def ste_word(c):
     return (conv(r) << 8) | (conv(g) << 4) | conv(b)
 
 
-def colour_pattern(g, c):
+def colour_pattern(g, c, patterns=PATTERNS):
     pens = g.lut[4 * c:4 * c + 4]
     tr = tuple(p for p in range(4) if pens[p] == 0)
-    return -1 if len(tr) == 4 else PATTERNS.index(tr)
+    return -1 if len(tr) == 4 else patterns.index(tr)
 
 
 def turned(img):
@@ -73,7 +73,7 @@ def rows_bits(img, width):
 
 def turned_sprites(g):
     out = bytearray()
-    for code in range(64):
+    for code in range(len(g.sprites)):
         t = turned(g.sprites[code])
         for img in (t, t[:, ::-1]):
             for w0, w1 in rows_bits(img, 16):
@@ -83,36 +83,38 @@ def turned_sprites(g):
 
 def turned_tiles(g):
     out = bytearray()
-    for code in range(256):
+    for code in range(len(g.chars)):
         for w0, w1 in rows_bits(turned(g.chars[code]), 8):
             out += bytes((w0, w1))
     return bytes(out)
 
 
-KINDS = [(0, 7), (0, 6), (1, 7), (3, 7)]     # the tile lines a cell draws: the maze, rows 0 and 35, row 1, row 34
+# the tile lines a cell draws (to consecutive buffer lines): the maze, rows 0 and 35, row 1, row 34
+KINDS = [tuple(range(0, 8)), tuple(range(0, 7)), tuple(range(1, 8)), tuple(range(3, 8))]
 SHOWN = list(range(0, 7)) + list(range(9, 16)) + list(range(24, 272)) + list(range(275, 287))   # the 274 lines
+GT = 10                                     # the buffer line of the first shown line (render.s GT)
 
 
-def hud_line(row, line):
+def hud_line(row, line, shown=SHOWN, gt=GT):
     """the buffer line of a tile row's line (row: the raw x / 8, 0-35), None: not shown"""
     L = 8 * row + line
-    return SHOWN.index(L) + 10 if L in SHOWN else None
+    return shown.index(L) + gt if L in shown else None
 
 
-def cells():
-    """per video RAM cell (0-1023): (the first drawn line's byte offset in a buffer or -1, kind: 0 lines 0-7, 1 lines
-    0-6, 2 lines 1-7)"""
+def cells(shown=SHOWN, gt=GT, kinds=KINDS):
+    """per video RAM cell (0-1023): (the first drawn line's byte offset in a buffer or -1, kind: the index in kinds of
+    the tile lines it draws, to consecutive buffer lines)"""
     out = [(-1, 0)] * 1024
     for R in range(28):                     # raw y / 8
         for C in range(36):                 # raw x / 8: the picture's tile row
             r, c = R + 2, C - 2
             idx = r + ((c & 0x1f) << 5) if c & 0x20 else c + (r << 5)
-            lines = [hud_line(C, k) for k in range(8)]
+            lines = [hud_line(C, k, shown, gt) for k in range(8)]
             if all(v is None for v in lines):
                 continue
             drawn = [k for k in range(8) if lines[k] is not None]
-            assert len(drawn) == drawn[-1] - drawn[0] + 1
-            kind = KINDS.index((drawn[0], drawn[-1]))
+            assert [lines[k] for k in drawn] == list(range(lines[drawn[0]], lines[drawn[0]] + len(drawn)))
+            kind = kinds.index(tuple(drawn))
             first = lines[drawn[0]]
             x = LEFT + 8 * (27 - R)         # the cell's screen x: picture X = 223 - raw y - 7
             off = first * LB + (x >> 4) * 8 + ((x >> 3) & 1)
@@ -133,27 +135,29 @@ PLANE_OPS = {
 }
 
 
-def tile_converters(g):
-    """pm_tconv: per tile colour (32) a routine that draws a tile's lines (a0: its rows, a1: the first drawn line's
-    byte in the clean screen, a byte of each plane at 0, 2, 4, 6) in the colour's 4 STE colours: an entry per kind
-    (KINDS: 4 longs a colour; a1 is the kind's first line)."""
+def tile_converters(g, kinds=KINDS, ncolours=32):
+    """pm_tconv: per tile colour (ncolours) a routine that draws a tile's lines (a0: its rows, a1: the first drawn
+    line's byte in the clean screen, a byte of each plane at 0, 2, 4, 6) in the colour's 4 STE colours: an entry per
+    kind (kinds: a long each; the kind's tile lines go to consecutive lines from a1)."""
     lines, table, seen = [], [], {}
-    for c in range(32):
+    for c in range(ncolours):
         cols = tuple(g.lut[4 * c + p] for p in range(4))
         if cols not in seen:
             n = 'tconv_%d' % len(seen)
             seen[cols] = n
 
-            def body(name, first, last, base):
+            def body(name, rows):
                 out = [name + ':']
-                if first:
-                    out.append('\taddq.l #%d,a0' % (2 * first))
-                for r in range(first, last + 1):
+                at = 0                      # (the row a0 points to)
+                for j, r in enumerate(rows):
+                    if r != at:
+                        out.append('\taddq.l #%d,a0' % (2 * (r - at)))
+                    at = r + 1
                     out += ['\tmove.b (a0)+,d0', '\tmove.b (a0)+,d1']
                     for pl in range(4):
                         tt = sum(1 << pen for pen in range(4) if cols[pen] >> pl & 1)
                         ops = PLANE_OPS[tt]
-                        o = 2 * pl + LB * (r - base)
+                        o = 2 * pl + LB * j
                         dst = '%d(a1)' % o if o else '(a1)'
                         if ops is None:
                             out.append('\tclr.b ' + dst)
@@ -162,66 +166,77 @@ def tile_converters(g):
                         else:
                             out += ['\t' + x for x in ops] + ['\tmove.b d2,' + dst]
                 return out + ['\trts']
-            for k, (first, last) in enumerate(KINDS):
-                lines += body('%s_%d' % (n, k), first, last, first)
+            for k, rows in enumerate(kinds):
+                lines += body('%s_%d' % (n, k), rows)
         n = seen[cols]
-        table.append(','.join('%s_%d' % (n, k) for k in range(len(KINDS))))
+        table.append(','.join('%s_%d' % (n, k) for k in range(len(kinds))))
     return ['pm_tconv:'] + ['\tdc.l ' + t for t in table] + lines
 
 
-def shape_masks(g, pattern, code, fx, fy):
+def shape_masks(g, pattern, code, fx, fy, patterns=PATTERNS):
     """the turned sprite's 16 row masks for MAME's flips (flip x: the rows reversed, flip y: the bits)"""
     t = turned(g.sprites[code])
     if fx:
         t = t[::-1]
     if fy:
         t = t[:, ::-1]
-    tr = PATTERNS[pattern]
+    tr = patterns[pattern]
     return [sum(1 << (15 - c) for c in range(16) if int(t[r, c]) not in tr) for r in range(16)]
 
 
-def all_shapes(g):
-    return {p << 8 | code << 2 | fx << 1 | fy: shape_masks(g, p, code, fx, fy)
-            for p in range(len(PATTERNS)) for code in range(64) for fx in (0, 1) for fy in (0, 1)}
+def shape_shift(g):
+    """shape = pattern << shape_shift | code << 2 | flip x << 1 | flip y (8 for 64 sprites)"""
+    return (4 * len(g.sprites) - 1).bit_length()
 
 
-def coverage_shapes(g):
+def all_shapes(g, patterns=PATTERNS):
+    k = shape_shift(g)
+    return {p << k | code << 2 | fx << 1 | fy: shape_masks(g, p, code, fx, fy, patterns)
+            for p in range(len(patterns)) for code in range(len(g.sprites)) for fx in (0, 1) for fy in (0, 1)}
+
+
+def coverage_shapes(g, build=BUILD, patterns=PATTERNS):
     """the shapes of the sprite entries the coverage drew (ref/cover.py `sprites`): the generated code is made for
     these; the others are drawn by render.s' row path"""
     seen = set()
-    for f in sorted(BUILD.glob('cover[0-9]*.pkl')):
+    k = shape_shift(g)
+    for f in sorted(build.glob('cover[0-9]*.pkl')):
         for code, colour, fx, fy in pickle.loads(f.read_bytes()).get('sprites', ()):
-            p = colour_pattern(g, colour)
+            p = colour_pattern(g, colour, patterns)
             if p >= 0:
-                seen.add(p << 8 | code << 2 | fx << 1 | fy)
+                seen.add(p << k | code << 2 | fx << 1 | fy)
     return seen
 
 
-def build():
-    g = Gfx()
-    (BUILD / 'pm_spr.bin').write_bytes(turned_sprites(g))
-    (BUILD / 'pm_tiles.bin').write_bytes(turned_tiles(g))
-    shapes = all_shapes(g)
-    nshapes = len(PATTERNS) << 8
-    gen = {sid: shapes[sid] for sid in coverage_shapes(g)}
+def build(g=None, build=BUILD, patterns=PATTERNS, shown=SHOWN, gt=GT, kinds=KINDS, ncolours=32, palettes=1,
+          by='games/pacman/tools/assets.py'):
+    """the assets in build/<game>/ (Pengo's tools/assets.py calls this with its board: 512 tiles, 128 sprites, 64
+    colours, two palettes, its lines)"""
+    g = g or Gfx()
+    (build / 'pm_spr.bin').write_bytes(turned_sprites(g))
+    (build / 'pm_tiles.bin').write_bytes(turned_tiles(g))
+    shapes = all_shapes(g, patterns)
+    nshapes = len(patterns) << shape_shift(g)
+    gen = {sid: shapes[sid] for sid in coverage_shapes(g, build, patterns)}
     progs, stream, stats = sp.programs(gen, nshapes, table='pm_shapes', stream_sym='pm_sstream')
     print('generated code: %(routines)d routines (%(code_lines)d lines) for %(shapes)d shapes x 16 shifts x 3 clips; '
           'stream blocks %(stream_blocks)d, %(stream_bytes)d bytes' % stats)
-    (BUILD / 'pm_sstream.bin').write_bytes(stream)
-    (BUILD / 'pm_order.bin').write_bytes(sp.order_table([shapes[s] for s in range(nshapes)], 16))
-    lines = ['; generated by games/pacman/tools/assets.py: colours, cells, tile converters, sprite programs',
+    (build / 'pm_sstream.bin').write_bytes(stream)
+    (build / 'pm_order.bin').write_bytes(sp.order_table([shapes[s] for s in range(nshapes)], 16))
+    lines = ['; generated by %s: colours, cells, tile converters, sprite programs' % by,
              '\tsection data,data',
-             'pm_pal:\tdc.w ' + ','.join('$%03X' % ste_word(c) for c in g.palette[:16]),
+             'pm_pal:\tdc.w ' + ','.join('$%03X' % ste_word(c) for c in g.palette[:16 * palettes]),
              'pm_cpen:']
-    lines += ['\tdc.b ' + ','.join(str(v) for v in g.lut[i:i + 16]) for i in range(0, 128, 16)]
-    lines += ['pm_cpat:\tdc.b ' + ','.join(str(colour_pattern(g, c)) for c in range(32)), '\teven', 'pm_cells:']
-    cl = cells()
+    lines += ['\tdc.b ' + ','.join(str(v) for v in g.lut[i:i + 16]) for i in range(0, 4 * ncolours, 16)]
+    lines += ['pm_cpat:\tdc.b ' + ','.join(str(colour_pattern(g, c, patterns)) for c in range(ncolours)), '\teven',
+              'pm_cells:']
+    cl = cells(shown, gt, kinds)
     lines += ['\tdc.l ' + ','.join(str(o) for o, k in cl[i:i + 16]) for i in range(0, 1024, 16)]
     lines += ['pm_ckind:'] + ['\tdc.b ' + ','.join(str(k) for o, k in cl[i:i + 32]) for i in range(0, 1024, 32)]
-    lines += ['\teven', '\tsection text,code'] + tile_converters(g) + progs + ['\tsection data,data']
-    (BUILD / 'pm_assets.s').write_text('\n'.join(lines) + '\n')
-    shown = sum(1 for o, k in cl if o >= 0)
-    print('cells shown: %d; colours: %s' % (shown, ['$%03X' % ste_word(c) for c in g.palette[:16]]))
+    lines += ['\teven', '\tsection text,code'] + tile_converters(g, kinds, ncolours) + progs + ['\tsection data,data']
+    (build / 'pm_assets.s').write_text('\n'.join(lines) + '\n')
+    shown_cells = sum(1 for o, k in cl if o >= 0)
+    print('cells shown: %d; colours: %s' % (shown_cells, ['$%03X' % ste_word(c) for c in g.palette[:16 * palettes]]))
 
 
 if __name__ == '__main__':

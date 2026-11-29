@@ -27,13 +27,36 @@
 ; group-aligned): across the left edge only the second word, across the right only the first; wholly in a side band:
 ; culled.  Top and bottom: whole into the guard lines and the bands (restored).
 
+; Shared with Pengo (games/pengo/src/pengo.s sets these before the include; the defaults are Pac-Man's): the RAM
+; (PM_VRAM: codes, + $400 colours; PM_SPR: code / flips, colour; PM_SPR2: y, x), the one-line offset of entries 0-2
+; (PM_XHACK, MAME's xoffsethack), the lines (GT, BAND_TOP), the cache's keys (SC_KEYS), the colours (PM_COLOURS) and
+; sprite codes (PM_CODES) and the shape layout (PM_SHAPE_SHIFT: pattern << it | code << 2 | flips).  Pengo's banks:
+; PM_GFXBANK (latch bit 7: tile code + 256, sprite code + 64), PM_CTBANK (bit 6: colour + 32) and PM_PALBANK (bit 2:
+; the palette PROM's second 16, pm_pal's second row; a palette per buffer, set as the VBL shows it); PM_PEN0: colours
+; whose pen 0 is not black (an opaque pen 0 in a sprite).
+	ifnd PM_VRAM
+PM_VRAM = G_Z80+$4000
+PM_SPR = G_Z80+$4FF0
+PM_SPR2 = G_Z80+$5060
+PM_XHACK = 1
+	endc
+	ifnd GT
 GT = 10					; guard lines above the display (the wrapped sprites reach line 1)
+	endc
+	ifnd BAND_TOP
+BAND_TOP = 24				; buffer lines below this: the top band (and the guard)
+	endc
+	ifnd SC_KEYS
+SC_KEYS = 16384				; code << 8 | colour << 2 | flips
+PM_COLOURS = 32
+PM_CODES = 64
+PM_SHAPE_SHIFT = 8
+	endc
 BL = 288				; buffer lines
 LB = 160
 BUFSZ = BL*LB
 NBUF = 3
 LEFT = 48				; the picture's left edge (screen x)
-BAND_TOP = 24				; buffer lines below this: the top band (and the guard)
 BAND_BOT = 272				; from this one on: the bottom band
 SC_SLOTS = 512				; sprite cache slots
 SC_SIZE = 8+2+16*6+16*8+16*8		; the shape record, the aligned plane words' address, n, (row * 160, mask << 16) a row, the 4 plane words a row (the row path), the same aligned (the generated code)
@@ -89,6 +112,10 @@ init_render:
 	moveq	#15,d0
 .pal:	move.w	(a0)+,(a1)+
 	dbf	d0,.pal
+	ifd PM_PALBANK
+	clr.b	cur_pal			; (bank 0 shown; the buffers' banks 0)
+	clr.l	buf_pal
+	endc
 	lea	line_off,a0		; buffer line L's offset
 	moveq	#0,d0
 	move.w	#BL+16-1,d1
@@ -106,7 +133,7 @@ init_render:
 
 cache_flush:
 	lea	sc_index,a0
-	move.w	#16384/4-1,d0
+	move.w	#SC_KEYS/4-1,d0
 .c:	clr.l	(a0)+
 	clr.l	(a0)+
 	clr.l	(a0)+
@@ -127,6 +154,22 @@ vbl_video:
 	clr.b	frame_ready
 	subq.w	#1,d1
 	move.w	d1,shown_idx
+	ifd PM_PALBANK
+	lea	buf_pal,a0		; (its palette bank, when another than shown)
+	move.b	(a0,d1.w),d0
+	cmp.b	cur_pal,d0
+	beq.s	.samepal
+	move.b	d0,cur_pal
+	movem.l	d2-d7/a1,-(sp)
+	lea	pm_pal,a1
+	tst.b	d0
+	beq.s	.p0
+	lea	32(a1),a1
+.p0:	movem.l	(a1),d0/d2-d7/a0
+	movem.l	d0/d2-d7/a0,$ffff8240.w
+	movem.l	(sp)+,d2-d7/a1
+.samepal:
+	endc
 	add.w	d1,d1
 	add.w	d1,d1
 	lea	buf_base,a0
@@ -166,6 +209,12 @@ render_frame:
 	blo.s	.pick
 	moveq	#0,d0			; (cannot happen: three buffers, at most two in use)
 .got:	move.w	d0,draw_idx
+	ifd PM_PALBANK
+	moveq	#1,d1
+	and.b	PM_PALBANK,d1
+	lea	buf_pal,a0
+	move.b	d1,(a0,d0.w)
+	endc
 	add.w	d0,d0
 	add.w	d0,d0
 	lea	buf_base,a0
@@ -186,6 +235,19 @@ render_frame:
 ; listed for each display buffer.  The first time, and after a block copy or fill (tiles_all): every cell.
 ; ----------------------------------------------------------------------------------------------------------------------
 render_tiles:
+	ifd PM_GFXBANK
+	moveq	#1,d0			; the tile and colour banks (a change: every cell again, MAME's mark_all_dirty)
+	and.b	PM_GFXBANK,d0
+	moveq	#1,d1
+	and.b	PM_CTBANK,d1
+	add.b	d1,d1
+	or.b	d1,d0
+	cmp.b	tile_bank,d0
+	beq.s	.banks
+	move.b	d0,tile_bank
+	st	tiles_full
+.banks:
+	endc
 	tst.b	tiles_full
 	bne	.full
 	tst.b	tiles_all
@@ -196,8 +258,8 @@ render_tiles:
 	beq.s	.out
 	move.l	a3,cell_ptr
 	lea	cell_dirty,a2
-	lea	G_Z80+$4000,a5		; codes
-	lea	G_Z80+$4400,a0		; colours
+	lea	PM_VRAM,a5		; codes
+	lea	PM_VRAM+$400,a0		; colours
 	lea	tile_copy,a6
 	lea	tile_copy+$400,a1
 .cell:	move.w	(a3)+,d7		; a written cell: changed?
@@ -224,7 +286,7 @@ render_tiles:
 	dbf	d0,.cd
 	move.l	#cell_list,cell_ptr
 	moveq	#0,d7
-.fc:	lea	G_Z80+$4000,a5
+.fc:	lea	PM_VRAM,a5
 	lea	tile_copy,a6
 	move.b	(a5,d7.w),d1
 	move.b	d1,(a6,d7.w)
@@ -253,11 +315,24 @@ tile_changed:
 	add.l	d2,a1			; the first drawn line's byte in the clean screen
 	moveq	#0,d3
 	move.b	d1,d3
+	ifd PM_GFXBANK
+	btst	#0,tile_bank		; (tile code + 256)
+	beq.s	.tb
+	add.w	#256,d3
+.tb:
+	endc
 	lsl.w	#4,d3
 	lea	pm_tiles,a0
 	add.w	d3,a0
 	moveq	#31,d3			; (colour * 4 + the kind) * 4
 	and.w	d0,d3
+	ifd PM_CTBANK
+	btst	#1,tile_bank		; (colour + 32)
+	beq.s	.cb
+	moveq	#32,d2
+	or.w	d2,d3
+.cb:
+	endc
 	add.w	d3,d3
 	add.w	d3,d3
 	lea	pm_ckind,a3
@@ -431,9 +506,9 @@ SLOT	macro				; \1 = the entry's offset, \2 = the X base (239, or 238 for entrie
 	SLOT	10,239
 	SLOT	8,239
 	SLOT	6,239
-	SLOT	4,238
-	SLOT	2,238
-	SLOT	0,238
+	SLOT	4,239-PM_XHACK
+	SLOT	2,239-PM_XHACK
+	SLOT	0,239-PM_XHACK
 	move.w	draw_idx,d0
 	add.w	d0,d0
 	lea	dmg_n,a0
@@ -442,15 +517,21 @@ SLOT	macro				; \1 = the entry's offset, \2 = the X base (239, or 238 for entrie
 
 ; draw_entry: d0 = the entry's offset, d7 = 239 / 238.  The key, the line, X; culls; the wrapped copy.
 draw_entry:
-	lea	G_Z80+$4FF0,a0
+	lea	PM_SPR,a0
 	moveq	#0,d6
 	move.b	1(a0,d0.w),d6		; colour
 	and.w	#31,d6
+	ifd PM_CTBANK
+	btst	#0,PM_CTBANK
+	beq.s	.cb
+	or.w	#32,d6
+.cb:
+	endc
 	lea	pm_cpat,a0
 	tst.b	(a0,d6.w)
 	bmi	.out			; (every pen black: nothing drawn)
 	lsl.w	#2,d6
-	lea	G_Z80+$4FF0,a0
+	lea	PM_SPR,a0
 	moveq	#0,d3
 	move.b	(a0,d0.w),d3		; code << 2 | flip y << 1 | flip x
 	moveq	#3,d5
@@ -458,9 +539,15 @@ draw_entry:
 	move.b	.flips(pc,d5.w),d5	; (the key: flip x << 1 | flip y)
 	or.w	d5,d6
 	lsr.w	#2,d3
+	ifd PM_GFXBANK
+	btst	#0,PM_GFXBANK
+	beq.s	.gb
+	or.w	#64,d3			; (sprite code + 64)
+.gb:
+	endc
 	lsl.w	#8,d3
 	or.w	d3,d6			; the key: code << 8 | colour << 2 | flips
-	lea	G_Z80+$5060,a0
+	lea	PM_SPR2,a0
 	moveq	#0,d3
 	move.b	(a0,d0.w),d3		; y
 	sub.w	d3,d7			; X
@@ -853,7 +940,7 @@ bake_sprite:
 	beq.s	.nfy
 	lea	64(a1),a1		; (flip y: the bit-reversed copy)
 .nfy:	move.w	d2,d0
-	and.w	#$7C,d0			; the colour * 4
+	and.w	#(PM_COLOURS-1)*4,d0	; the colour * 4
 	lea	pm_cpen,a2
 	add.w	d0,a2			; its 4 pens' colours
 	lea	bake_rows,a3		; 16 x (mask, 4 planes)
@@ -865,6 +952,11 @@ bake_sprite:
 .nfx:	lsl.w	#2,d0
 	move.w	(a1,d0.w),d3		; pen bit 0
 	move.w	2(a1,d0.w),d4		; pen bit 1
+	ifd PM_PEN0
+	move.w	d3,d1			; m0 = ~b0 ~b1 (pen 0: opaque where its colour is not black)
+	or.w	d4,d1
+	not.w	d1
+	endc
 	move.w	d3,d5			; masks of pens 1-3 (pen 0 is black in every colour)
 	not.w	d5
 	and.w	d4,d5			; m2 = ~b0 b1
@@ -873,6 +965,12 @@ bake_sprite:
 	and.w	d3,d6			; m1 = b0 ~b1
 	and.w	d4,d3			; m3 = b0 b1
 	moveq	#0,d4			; the opaque mask: the pens whose colour is not black
+	ifd PM_PEN0
+	tst.b	(a2)
+	beq.s	.o1
+	or.w	d1,d4
+.o1:
+	endc
 	tst.b	1(a2)
 	beq.s	.o2
 	or.w	d6,d4
@@ -885,6 +983,12 @@ bake_sprite:
 .o4:	move.w	d4,(a3)+
 	moveq	#0,d0			; plane k = the masks of the pens whose colour has bit k
 .pl:	moveq	#0,d4
+	ifd PM_PEN0
+	btst	d0,(a2)
+	beq.s	.p0
+	or.w	d1,d4
+.p0:
+	endc
 	btst	d0,1(a2)
 	beq.s	.p1
 	or.w	d6,d4
@@ -903,16 +1007,21 @@ bake_sprite:
 	bne	.row
 	; the slot: the shape's record (pm_shapes), the plane words' address, the opaque rows in pm_order's order (grouped
 	; by mask: the generated code's order), their plane words
-	move.w	d2,d0			; shape = pattern << 8 | code << 2 | flips
+	move.w	d2,d0			; shape = pattern << PM_SHAPE_SHIFT | code << 2 | flips
 	lsr.w	#2,d0
-	and.w	#31,d0
+	and.w	#PM_COLOURS-1,d0
 	lea	pm_cpat,a4
 	moveq	#0,d1
 	move.b	(a4,d0.w),d1
+	if PM_SHAPE_SHIFT>8
 	lsl.w	#8,d1
+	lsl.w	#PM_SHAPE_SHIFT-8,d1
+	else
+	lsl.w	#PM_SHAPE_SHIFT,d1
+	endc
 	move.w	d2,d0
 	lsr.w	#6,d0
-	and.w	#$FC,d0
+	and.w	#(PM_CODES-1)*4,d0
 	or.w	d0,d1
 	moveq	#3,d0
 	and.w	d2,d0
@@ -924,9 +1033,10 @@ bake_sprite:
 	move.l	(a4,d1.w),(a0)+
 	move.l	a0,a5			; (the plane words' address: below)
 	addq.l	#4,a0
-	lsl.w	#4,d0			; (pm_order: 16 bytes a shape)
+	and.l	#$FFFF,d0
+	lsl.l	#4,d0			; (pm_order: 16 bytes a shape)
 	lea	pm_order,a4
-	add.w	d0,a4
+	add.l	d0,a4
 	moveq	#0,d0			; n
 .cnt:	cmp.w	#16,d0
 	beq.s	.cn
@@ -1005,6 +1115,14 @@ dmg_n:		ds.w	NBUF
 dl_n:		ds.w	NBUF
 frame_ready:	ds.b	1
 tiles_full:	ds.b	1
+	ifd PM_GFXBANK
+tile_bank:	ds.b	1		; the banks the clean screen's tiles are in: bit 0 tiles, bit 1 colours
+	endc
+	ifd PM_PALBANK
+cur_pal:	ds.b	1		; the palette bank shown
+	even
+buf_pal:	ds.b	4		; the palette bank of each buffer's picture
+	endc
 	even
 dmg_list:	ds.b	NBUF*DMG_MAX*8		; per buffer: (offset.l, words a line.w, lines.w) a sprite
 band_list:	ds.b	DMG_MAX*8		; band_restore: (offset.l, words a line, lines) a sprite's lines in a band
@@ -1013,7 +1131,7 @@ tile_copy:	ds.b	2048
 dl_flag:	ds.b	NBUF*1024
 dl_list:	ds.w	NBUF*1024
 bake_rows:	ds.w	16*5
-sc_index:	ds.l	16384			; per key: its slot (0: not baked)
+sc_index:	ds.l	SC_KEYS			; per key: its slot (0: not baked)
 sc_data:	ds.b	SC_SLOTS*SC_SIZE
 	cnop	0,256
 buffers:	ds.b	(NBUF+1)*BUFSZ
