@@ -122,6 +122,13 @@ GAMES = [
      "  turned 192 x 240 picture in 15 fitted colours; the two SN76489s' tones on the YM",
      "fire (the power ball): Space, Control, Z, joystick fire, pad A/B/C.  The players take turns: both joysticks\n"
      "  and both pads move Mr. Do!.  coins: 5 / 6."),
+    ("ladybug", "LADYBUG.PRG", "Lady Bug (Universal 1981)",
+     "work in progress: exact logic and picture against the reference, the turned 192 x 240 picture in 16 fitted
+"
+     "  colours; the two SN76489s' tones and noise on the YM",
+     "Lady Bug has no button.  Arrows, either joystick or pad: move (the players take turns).  start: 1 / 2.
+"
+     "  coins: 5 / 6."),
     ("mpatrol", "MPATROL.PRG", "Moon Patrol (Irem 1982)",
      "about 95% of the arcade's speed, 14-30 pictures a second (Hatari); exact logic and picture (frames with more\n"
      "  than 16 colours on the playfield borrow the nearest colour); music and effects on the YM, the voices on the\n"
