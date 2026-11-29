@@ -357,6 +357,7 @@ not been re-measured in Hatari since).
 | Galaxian | 93% / 26.8 attract + autoplay (Hatari, `hatari.ps1 -Frames 3000`, sound on, 2026-11-27) | n/a (flat) | 16 + rst + jumps | n/a | - | cells | kept |
 | Scramble | 71% / 21.1 (the same) | n/a (flat) | 16 + rst + jumps | n/a | - (PPI hooks: `sc_ppi_*`) | cells | kept |
 | Frogger | 78% / 17.0 (the same) | n/a (flat) | - (the Z80 cycle budget needs every block's label) | n/a | the counted delay `$036B` (276k -> 124k a frame) | cells | n/a (cycle budget: the frame ends by the Z80's time) |
+| Zaxxon | 96% (median 57.5 arcade frames/s, min 35) / 21 play (10th percentile 16, min 9), 24.4 over 6000 VBLs with the attract mode (Hatari, AUTOPLAY, 4 MB, 2026-11-27) | n/a (flat) | leaves 16 | - | - | `zx_mark_*` cell list | n/a (idle hook) |
 
 **Pictures**
 
@@ -397,6 +398,7 @@ not been re-measured in Hatari since).
 | Xevious | V (512-line ring, Blitter picture copy; no hardware scroll yet: a build without the copy ran +18-20% fps, +20% pictures) | baked images per (tile, flips, palette), a HOG pass a row (X count 2, NFSR) | redrawn from the ring each picture | characters as baked images; background tiles cached | fitted 16, flat |
 | Rolling Thunder | H + V by the Shifter (R-Type's twin columns and lines, 64 pixel / 32 line margins, three display buffers) | `sprites.s`: parts made at build time (702) or on first use, row groups of one mask, a HOP 2 / OP 3 pass a row (c + 1 words, Y count 4, NFSR) | rectangles copied back from the clean buffer | the fixed layer's cells as runs of four, parts in a 2-way cache | one fixed 16 colours (fitted to seeds 0-5) |
 | Galaxian, Scramble, Frogger | per tile column: a strip (32 cells turned, twice: 512 pixels) composed with a skewed HOG Blitter copy a plane when its scroll or cells change (Scramble's landscape: every band every frame, ~35k a picture) | `sprite_programs` (row path for the line buffer's top clip) | rectangles and star pixels restored from the strips (no clean screen) | tiles | PROM exact (a second black keeps Galaxian's and Scramble's stars behind black tile pixels) |
+| Zaxxon | none: the sheared background (a 4096-line pixmap read with a 2:1 shear, wrapping every 256 lines) is pre-sheared once into a 256 x 4352 strip and copied per picture into the character layer's transparent runs only (a HOP 2 / OP 3 pass a run, skew from the window; the runs as generated code with immediates, made when they stay unchanged: ~75k Blitter + ~29k CPU a picture in play, 75k CPU interpreted); a ring was estimated dearer (black side bands, twin columns and lines kept per step) | `sprite_programs` per 16-pixel half of the 32 x 32 sprites (per-slot cache) | drawn lines from the character image F | characters composed into F (cell list); priority: F's opaque pixels copied back over each sprite half through a per-line opacity mask | two palettes (the background bank), 8 bank-pair slots + 7 sprite / text slots |
 
 ## Techniques that look applicable elsewhere (2026-11-07)
 

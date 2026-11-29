@@ -123,11 +123,9 @@ GAMES = [
      "fire (the power ball): Space, Control, Z, joystick fire, pad A/B/C.  The players take turns: both joysticks\n"
      "  and both pads move Mr. Do!.  coins: 5 / 6."),
     ("ladybug", "LADYBUG.PRG", "Lady Bug (Universal 1981)",
-     "work in progress: exact logic and picture against the reference, the turned 192 x 240 picture in 16 fitted
-"
+     "work in progress: exact logic and picture against the reference, the turned 192 x 240 picture in 16 fitted\n"
      "  colours; the two SN76489s' tones and noise on the YM",
-     "Lady Bug has no button.  Arrows, either joystick or pad: move (the players take turns).  start: 1 / 2.
-"
+     "Lady Bug has no button.  Arrows, either joystick or pad: move (the players take turns).  start: 1 / 2.\n"
      "  coins: 5 / 6."),
     ("mpatrol", "MPATROL.PRG", "Moon Patrol (Irem 1982)",
      "about 95% of the arcade's speed, 14-30 pictures a second (Hatari); exact logic and picture (frames with more\n"
@@ -191,6 +189,11 @@ GAMES = [
      "work in progress: ~78% of the arcade's speed, ~17 pictures a second (Hatari); exact logic (by the Z80's\n"
      "  cycles) and picture, the turned 224 x 256 picture; the sound board's Z80 translated, its AY on the YM",
      "the arrows / joystick / pad hop the frog.  coins: 5 / 6, start: 1 / 2."),
+    ("zaxxon", "ZAXXON.PRG", "Zaxxon (Sega 1982)",
+     "work in progress: exact logic and picture (224 x 256, the screen turned as the arcade's), two 16-colour\n"
+     "  palettes (the background's colour banks); no sound (the arcade's discrete circuits); speed: the game's README",
+     "steer: the arrows, joystick, pad D-pad (up dives, down climbs).  fire: Space, Control, Z, joystick fire,\n"
+     "  pad A / B / C.  coins: 5 / 6, start: 1 / 2."),
 ]
 # registered ports left out of the release: R-Type needs more than 4 MB while it is developed (all eight stages'
 # sprites pre-coloured); the user took it out on 2026-11-01 until it fits again
