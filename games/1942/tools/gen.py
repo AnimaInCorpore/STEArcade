@@ -188,7 +188,7 @@ def EXTRA_TABLE_ROOTS(img):
 
 def coverage():
     pcs, wread = set(), set()
-    require_coverage("1942", ["cover_%d.pkl" % s for s in range(1, 9)])     # seeds 5-8 cover the later stages
+    require_coverage("1942", ["cover_%d.pkl" % s for s in range(1, 17)])    # (port.py COVER's seeds: later stages, 2 players)
     for f in glob.glob(os.path.join(BUILD, "cover_*.pkl")):
         d = pickle.load(open(f, "rb"))
         pcs |= d["pcs"]

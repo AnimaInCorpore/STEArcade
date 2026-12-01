@@ -56,20 +56,32 @@ def cheats(m, seed, f):
     return out
 
 
-def play_name(seed):
-    return "play_inputs.bin" if seed == -1 else "play_inputs_%d.bin" % -seed
+# the recorded plays: seed -> (tools/play_search.py's seed, frames), recorded on first use
+RECORDINGS = {-1: (1, 40000), -2: (2, 90000), -3: (3, 40000)}
+
+
+def play_path(seed):
+    """the recording of seed -1, -2, -3 in build/ddragon, made here when it is missing"""
+    path = build_dir("ddragon") / ("play_inputs.bin" if seed == -1 else "play_inputs_%d.bin" % -seed)
+    if not path.exists():
+        import playbot
+        import play_search
+        search, frames = RECORDINGS[seed]
+        print("recording %s (%d frames) ..." % (path.name, frames), flush=True)
+        playbot.record(play_search.Game(), frames, search, path, log=lambda s: print(s, flush=True))
+    return path
 
 
 def play_length(seed):
     import playbot
-    return len(playbot.load(build_dir("ddragon") / play_name(seed)))
+    return len(playbot.load(play_path(seed)))
 
 
 def play_schedule(seed):
     """seeds -1, -2, -3: the recorded plays of tools/play_search.py (seed 1, 2, 3), as its adapter applies them"""
     import playbot
     import play_search
-    ticks = playbot.load(build_dir("ddragon") / play_name(seed))
+    ticks = playbot.load(play_path(seed))
 
     def inputs(f):
         system, p1 = ticks[f] if f < len(ticks) else (255, 255)

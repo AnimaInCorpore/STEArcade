@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[3] / "engine")]
 import m6809x
 from machine import DDragonPort, load
-from paths import build_dir
+from paths import build_dir, require_coverage
 
 RESET, NMI, FIRQ = 0x8000, 0x8068, 0x80A4
 # the port's hooks (machine.DDragonPort): pc -> (68000 label, the instruction after it)
@@ -118,9 +118,9 @@ def page_addr(p):
 
 
 def load_cover():
+    # port.py COVER's seeds (-1 to -3: the recorded plays)
+    require_coverage("ddragon", ["cover_%d.pkl" % s for s in (0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21, -1, -2, -3)])
     files = sorted(glob.glob(str(build_dir("ddragon") / "cover_*.pkl")))
-    if not files:
-        sys.exit("error: no coverage in build/ddragon: python games/ddragon/ref/cover.py SEED FRAMES")
     exec_ = collections.Counter()
     acc = collections.defaultdict(set)
     ioacc = collections.defaultdict(set)

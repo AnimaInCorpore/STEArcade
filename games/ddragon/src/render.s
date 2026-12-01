@@ -33,7 +33,7 @@ PAL_SETS = 24
 TILE_ENTRIES = 512			; baked bg tiles (128 bytes)
 	endc
 	ifnd SPRITE_ENTRIES
-SPRITE_ENTRIES = 768			; baked sprites (row stream order)
+SPRITE_ENTRIES = 512			; baked sprites (row stream order); like all four a power of 2 (the set masks)
 	endc
 	ifnd CHAR_ENTRIES
 CHAR_ENTRIES = 256			; baked characters (8 rows of 4 plane words)

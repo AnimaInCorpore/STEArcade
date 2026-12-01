@@ -16,7 +16,7 @@
 
 ```sh
 python port.py prepare ddragon              # verify assets/roms/ddragon.zip, unpack to assets/roms/extracted/ddragon/ (tools/prepare.py)
-python port.py cover ddragon                # coverage: 12 seeds of 20000 frames (ref/cover.py); needs the recorded plays first
+python port.py cover ddragon                # coverage: 12 seeds of 20000 frames and 3 recorded plays (ref/cover.py)
 python port.py build ddragon                # run/ddragon/DDRAGON.PRG (tools/build.py; --sim: run/ddragon_sim/ for the tests; --sound: record the tunes again)
 python port.py test ddragon                 # the simulator build, palette_test, logic_test, render_test, sprite_test, mcu_test, sound_test
 python port.py run ddragon                  # Hatari (tools/hatari.sh; 14 MB for this port, MEMSIZE=4 for a 4 MB STE)
@@ -28,8 +28,9 @@ Supply `assets/roms/ddragon.zip`: the 23 files of MAME's `ddragonj` under MAME's
 their sizes, CRCs and SHA-1s; they match MAME 0.289's `ddragonj` entry).  MAME runs it as `ddragonj` straight from
 `assets/roms` (it looks for a clone's files in the parent's `ddragon.zip`).  Nothing ROM-derived is in git: the
 graphics, the program image, the sound data, the recorded plays and the coverage pickles are made in `build/ddragon/`.
-The coverage needs the recorded plays first: `tools/play_search.py 40000 1`, `90000 2`, `40000 3`.  Paths are relative
-to this folder; `engine/`, `tools/`, `port.py` and `docs/` at the top are the repository's.
+`port.py cover` records the three plays when they are missing (as `tools/play_search.py 40000 1`, `90000 2`, `40000 3`
+do), and the build stops when any seed's coverage is missing: a program built without it crashes where only that play
+went.  Paths are relative to this folder; `engine/`, `tools/`, `port.py` and `docs/` at the top are the repository's.
 
 ## Controls
 
@@ -165,7 +166,7 @@ text on top.  The margin clears use the shared full-word path (2026-10-19).
 
 * **Sprites**: the rows of each image sorted by their opaque mask at build time
   ([sprite-preparation.md](../../docs/sprite-preparation.md#what-the-ports-found): 2.4% fewer cycles than the rows'
-  own order, the program 32 KB smaller), baked on first use per (code, flips, colour, epoch) into a 768-entry cache,
+  own order, the program 32 KB smaller), baked on first use per (code, flips, colour, epoch) into a 512-entry cache,
   the masks for the 16 shifts prepared; a HOG pass a row run.  Clipped at the black side words (the inner word only),
   culled beyond, whole into the guard rows at the top and bottom.  The tile cache is 512 entries, the character cache
   256, the sprites' row orders two a byte.
