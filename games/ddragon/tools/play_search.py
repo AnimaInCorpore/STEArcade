@@ -1,14 +1,17 @@
 """Double Dragon's recorded play (engine/playbot.py: a search bot on the reference machine's port schedule; the coverage
 replays it as ref/cover.py seed -1 to reach the later missions, a PLAYBACK build could replay it for the benchmark).
 
-    python games/ddragon/tools/play_search.py [frames] [seed]       -> build/ddragon/play_inputs.bin
+    python games/ddragon/tools/play_search.py [frames] [seed]
 
 Infinite lives by the DIP switch (DSW1 bits 6-7 = 0, MAME's "Infinite (Cheat)"); coin at frame 700, start at 800.
-The bot's P1 byte is the game's P1 with bit 6 (start 1, of no use once playing) standing for button 3 (jump, EXTRA
-bit 1) from PLAY on.  The progress: the camera ($0A65 x, $0A62 y) moving right or up.
+From frame 1000, bit 6 of the recorded P1 byte stands for button 3 (jump, EXTRA bit 1).
+The default search follows the camera ($0A65 x, $0A62 y).
+Use --guided for combat-aware search and --prefix to resume from an input
+recording. Guided runs write to an explicit --output.
 """
-from pathlib import Path
+import argparse
 import copy
+from pathlib import Path
 import sys
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "engine"), str(Path(__file__).resolve().parent)]
@@ -19,6 +22,8 @@ import playbot
 COIN, START = 700, 800
 RIGHT, LEFT, UP, DOWN, PUNCH, KICK, JUMP = 1, 2, 4, 8, 0x10, 0x20, 0x40
 DSW1 = M.DSW1 & 0x3F
+PLAYER = 0x03A2
+ENEMIES = range(0x045E, 0x09AE, 0x55)
 
 
 def cam(m):
@@ -32,20 +37,28 @@ class Game:
     STUCK = 120
     RETRIES = 6
 
+    def __init__(self, prefix=()):
+        self.prefix = prefix
+        self.PLAY = len(prefix) if prefix else Game.PLAY
+
     def machine(self):
         return M.DDragonPort(M.DSW0, DSW1)
 
     def start_system(self, t):
+        if self.prefix:
+            return self.prefix[t][0]
         return 255 & ~(0x40 if t == COIN else 0)
 
     def start_p1(self, t):
+        if self.prefix:
+            return self.prefix[t][1]
         return 255 & ~(0x40 if START <= t < START + 6 else 0)
 
     def tick(self, m, t, system, p1):
         if not system & 0x40:
             m.coin(0x40)
         extra = 0x07
-        if t >= self.PLAY:
+        if t >= Game.PLAY:
             if not p1 & 0x40:
                 extra &= ~0x02
             p1 |= 0x40
@@ -81,11 +94,64 @@ class Game:
         return [255 & ~(d | (b if t % 4 < 2 else 0)) for t in range(playbot.SEG)]
 
 
+class GuidedGame(Game):
+    def pos(self, m):
+        # The packed BCD score advances during fights even with the camera locked.
+        score = int(m.mem[0x03EB:0x03EE].hex())
+        return (super().pos(m) + score // 100) % self.POS_WRAP
+
+
+def guided_segment(game, machine, _tick, rng):
+    """Face the closest attacker, line up on its lane, and vary attacks on retries."""
+    if rng.randrange(3) == 0:
+        return game.segment(rng)
+    mem = machine.mem
+    px, py = (int.from_bytes(mem[PLAYER + i:PLAYER + i + 2], "big") for i in (4, 6))
+    nearby = []
+    for enemy in ENEMIES:
+        if mem[enemy] & 0xC0 != 0xC0 or not mem[enemy + 0x1F]:
+            continue
+        dx = int.from_bytes(mem[enemy + 4:enemy + 6], "big") - px
+        dy = int.from_bytes(mem[enemy + 6:enemy + 8], "big") - py
+        if abs(dx) <= 64 and abs(dy) <= 40:
+            nearby.append((abs(dx) + 2 * abs(dy), dx, dy))
+    direction = RIGHT
+    attack = 0
+    if nearby:
+        _, dx, dy = min(nearby)
+        direction = RIGHT if dx >= 0 else LEFT
+        if abs(dy) > 6:
+            direction |= UP if dy > 0 else DOWN
+        if abs(dx) <= 36:
+            attack = rng.choice((PUNCH, KICK, KICK, JUMP | KICK))
+    return [255 & ~(direction | (attack if frame % 4 < 2 else 0)) for frame in range(playbot.SEG)]
+
+
 def main():
-    ticks = int(sys.argv[1]) if len(sys.argv) > 1 else 30000
-    seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-    out = build_dir("ddragon") / ("play_inputs.bin" if seed == 1 else "play_inputs_%d.bin" % seed)
-    playbot.record(Game(), ticks, seed, out, log=lambda s: print(s, flush=True))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("frames", type=int, nargs="?", default=30000)
+    parser.add_argument("seed", type=int, nargs="?", default=1)
+    parser.add_argument("--guided", action="store_true", help="use nearby enemies to guide combat")
+    parser.add_argument("--prefix", type=Path, help="keep these replay inputs before searching")
+    parser.add_argument("--prefix-frames", type=int, help="keep only this many frames from --prefix")
+    parser.add_argument("--output", type=Path, help="save the resulting replay to this file")
+    args = parser.parse_args()
+    if (args.guided or args.prefix) and not args.output:
+        parser.error("--guided and --prefix require --output")
+    if args.prefix and args.prefix.resolve() == args.output.resolve():
+        parser.error("--prefix and --output must be different files")
+    prefix = playbot.load(args.prefix) if args.prefix else ()
+    if args.prefix_frames is not None:
+        if not args.prefix or not Game.PLAY <= args.prefix_frames <= len(prefix):
+            parser.error("--prefix-frames must select a prefix that includes startup")
+        prefix = prefix[:args.prefix_frames]
+    if args.prefix and not Game.PLAY <= len(prefix) < args.frames:
+        parser.error("prefix must include startup and leave frames to search")
+    out = args.output or build_dir("ddragon") / (
+        "play_inputs.bin" if args.seed == 1 else "play_inputs_%d.bin" % args.seed)
+    game = GuidedGame(prefix) if args.guided else Game(prefix)
+    playbot.record(game, args.frames, args.seed, out, log=lambda s: print(s, flush=True),
+                   policy=guided_segment if args.guided else None)
 
 
 if __name__ == "__main__":
