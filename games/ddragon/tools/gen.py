@@ -209,8 +209,21 @@ def program(cover):
     # native_coll_object jumps back into these two translated paths. They are
     # required even when a coverage seed never takes the native's rare branch.
     native_returns = [0x20559, 0x20564]
-    prog = DDProgram("main", "M", page_bytes, slot_of, roots=[RESET, NMI, FIRQ] + sorted(HOOKS) + native_returns,
-                          exec_cover={v for v, s in exec_}, acc_cover=acc, targets=tg, hooks=hooks,
+    # Bank 1 crosses from $5FFE into $6000 and branches from $5FEC/$5FFC
+    # to $6009. The dispatcher needs both entries even without those paths
+    # in the coverage (0.8 crashed on the dispatch to $6009).
+    bank_entries = [0x16000, 0x16009]
+    # Bank 1's indexed call at $43AD uses the low nibble of the enemy
+    # state to select one of 16 words at $43B0. Include every handler,
+    # including $48B6 (states 9 and 10), even if play never selected it.
+    targets = dict(tg)
+    targets[0x143AD] = tg.get(0x143AD, set()) | {
+        0x10000 | int.from_bytes(rom[addr:addr + 2], "big")
+        for addr in range(0x143B0, 0x143D0, 2)
+    }
+    prog = DDProgram("main", "M", page_bytes, slot_of,
+                          roots=[RESET, NMI, FIRQ] + sorted(HOOKS) + native_returns + bank_entries,
+                          exec_cover={v for v, s in exec_}, acc_cover=acc, targets=targets, hooks=hooks,
                           page_addr=page_addr, io_sites=io,
                           after=writer_marks(acc, wr), natives=NATIVES, static_write=STATIC_WRITE, nf_dispatch=True,
                           inline_calls={v: ("sel_%04X" % v, 0) for v in SELECTORS},
