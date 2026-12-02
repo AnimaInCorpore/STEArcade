@@ -220,7 +220,7 @@ def script_handler_roots(rom):
 
 def generate(extra_roots=()):
     rom = image()
-    require_coverage('1943', [f'cover{s}.pkl' for s in (1, 2, 3)])
+    require_coverage('1943', [f'cover{s}.pkl' for s in range(1, 41)])    # (port.py COVER's seeds)
     pcs, wread, twrites, wdata = set(), set(), set(), set()
     for path in BUILD.glob('cover*.pkl'):
         with path.open('rb') as f:

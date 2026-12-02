@@ -86,6 +86,11 @@ class Emitter(z80x.Emitter):
     def x_ldi(self, ins): self.block(super().x_ldi, ins)
     def x_ldd(self, ins): self.block(super().x_ldd, ins)
 
+    def x_rld(self, ins):
+        # CPU1's flight-path table at $2A3C is ROM. The RLD at $29EB
+        # extracts its high nibble, then the program reads the same byte again.
+        super().x_rld(ins, write_back=not (self.cfg.prefix == "Z" and ins.pc == 0x29EB))
+
     def vblock_mark(self, dst):
         if dst[0] == "ind16":                       # (ld (nn),r / rr: both bytes' blocks)
             for a in sorted({(dst[1] >> 5) & 63, ((dst[1] + 1) >> 5) & 63}):

@@ -149,7 +149,7 @@ class SEmitter(z80x.Emitter):
 
 def coverage():
     """the pcs and computed jumps of ref/cover_sound.py's runs"""
-    require_coverage('gyruss', ['cover_sound0.pkl'])
+    require_coverage('gyruss', [f'cover_sound{s}.pkl' for s in range(4)])    # (port.py COVER's runs)
     pcs, jumps = set(), set()
     for f in sorted(build_dir('gyruss').glob('cover_sound*.pkl')):
         d = pickle.loads(f.read_bytes())

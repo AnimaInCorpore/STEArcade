@@ -25,7 +25,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import v30x
 from m72board import load_regions
 from machine import IDLE, VBL_VECTOR, RASTER_VECTOR
-from paths import build_dir
+from paths import build_dir, require_coverage
 
 NAME, PREFIX = "main", "R"
 # hand-written replacements (src/natives.s): linear address -> label
@@ -64,9 +64,11 @@ NEAR = 0x1000                     # (jump table entries this far from the seen o
 
 
 def load_cover():
+    # port.py COVER's runs (cover_SEED_mFRAME: the Invulnerability off from that frame)
+    require_coverage("rtype", ["cover_%d.pkl" % s for s in (1, 4, 5, 6, 8, 9, 10, 11, 12)] +
+                     ["cover_%d_m%d.pkl" % run for run in ((10, 46000), (10, 56000), (10, 64500), (10, 74000),
+                                                           (11, 64000), (12, 56000))])
     files = sorted(glob.glob(str(build_dir("rtype") / "cover_*.pkl")))
-    if not files:
-        sys.exit("error: no coverage in build/rtype: python games/rtype/ref/cover.py SEED FRAMES")
     exec_ = collections.Counter()
     acc = collections.defaultdict(set)
     tg = collections.defaultdict(set)

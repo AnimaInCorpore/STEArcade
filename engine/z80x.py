@@ -1042,17 +1042,18 @@ class Emitter:
         self.e("tst.b d0")
         self.flags(S | Z, const_clear=H | N)
 
-    def x_rld(self, ins):
+    def x_rld(self, ins, write_back=True):
         pre, ea = self.read8(("ind", "hl", 0), io_read=False)
         for l in pre:
             self.e(l)
         self.e("moveq #0,d7")
         self.e("move.b %s,d7" % ea)
         self.e("lsl.w #4,d7")            # (hl) << 4: the old high nibble in bits 8-11
-        self.e("move.b d0,d5")
-        self.e("and.b #$0F,d5")
-        self.e("or.b d5,d7")
-        self.e("move.b d7,%s" % ea)      # new (hl) = old << 4 | A & 15
+        if write_back:
+            self.e("move.b d0,d5")
+            self.e("and.b #$0F,d5")
+            self.e("or.b d5,d7")
+            self.e("move.b d7,%s" % ea)  # new (hl) = old << 4 | A & 15
         self.e("lsr.w #8,d7")
         self.e("and.b #$F0,d0")
         self.e("or.b d7,d0")             # new A = A & $F0 | old (hl) >> 4

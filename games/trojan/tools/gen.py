@@ -24,7 +24,7 @@ import discover
 from z80x import Emitter, Unsupported
 from translate import compile_code
 from machine import load
-from paths import build_dir
+from paths import build_dir, require_coverage
 
 WIN_LO, WIN_HI, VBASE = 0x8000, 0xC000, 0x10000
 IDLE = 0x0491
@@ -122,11 +122,12 @@ def find_code(rom, roots, known, tables):
 
 
 def coverage():
-    """the coverage's facts: from build/trojan/cover*.pkl when there are any (and docs/coverage.json written again),
-    else from docs/coverage.json"""
+    """the coverage's facts: from build/trojan/cover*.pkl when there are any (all of port.py COVER's seeds, and
+    docs/coverage.json written again), else from docs/coverage.json"""
     doc = DOCS / 'coverage.json'
     covers = sorted(BUILD.glob('cover*.pkl'))
     if covers:
+        require_coverage('trojan', [f'cover{s}.pkl' for s in range(52)])    # (some only: the committed facts would shrink)
         pcs, wread, stores = set(), set(), {}
         for p in covers:
             d = pickle.loads(p.read_bytes())

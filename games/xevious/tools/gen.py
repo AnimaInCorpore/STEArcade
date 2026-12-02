@@ -164,7 +164,7 @@ def sites():
 
 
 def coverage():
-    require_coverage("xevious", ["xevious_cover_%d.pkl" % s for s in (1,)])
+    require_coverage("xevious", ["xevious_cover_%d.pkl" % s for s in (*SEEDS, 11, 12, 13, 14, 31, 32, 33, 34)])
     dyn = [set(), set(), set()]
     for f in coverage_files():
         d = pickle.load(open(f, "rb"))

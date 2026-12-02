@@ -141,7 +141,7 @@ def jump_tables(rom_img, em):
 
 
 def coverage():
-    require_coverage('mikie', ['cover_sound101.pkl'])
+    require_coverage('mikie', [f'cover_sound{s}.pkl' for s in (*range(1, 13), 101, 102, 103)])    # (port.py COVER's)
     pcs, jumps, io = set(), set(), set()
     for f in sorted(build_dir('mikie').glob('cover_sound*.pkl')):
         d = pickle.loads(f.read_bytes())

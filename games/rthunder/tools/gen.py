@@ -31,7 +31,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import m6809x
 from m6809dis import decode
 from machine import load_regions, RthunderPort
-from paths import build_dir
+from paths import build_dir, require_coverage
 
 NAMES = {0: ("main", "M"), 1: ("sub", "S")}
 IRQ = {0: 0x8565, 1: 0x8173}
@@ -79,9 +79,8 @@ def page_addr(cpu):
 
 
 def load_cover():
+    require_coverage("rthunder", ["cover_p_%d.pkl" % s for s in (*range(1, 10), 100)])    # (port.py COVER's seeds)
     files = sorted(glob.glob(str(build_dir("rthunder") / "cover_p_*.pkl")))
-    if not files:
-        sys.exit("error: no coverage in build/rthunder: python games/rthunder/ref/cover.py SEED FRAMES --port")
     exec_ = {0: collections.Counter(), 1: collections.Counter()}
     acc = {0: collections.defaultdict(set), 1: collections.defaultdict(set)}
     ioacc = {0: collections.defaultdict(set), 1: collections.defaultdict(set)}

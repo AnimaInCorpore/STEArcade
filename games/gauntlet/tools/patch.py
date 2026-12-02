@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "engine"))
 from machine import main_rom
-from paths import build_dir
+from paths import build_dir, require_coverage
 
 IMAGE_END = 0x50000                       # the ROM the STE keeps at its own addresses ($0-$FFFF, $38000-$4FFFF used)
 POPULATED = [(0x00000, 0x10000), (0x38000, 0x50000)]
@@ -134,9 +134,8 @@ def window(a):
 def load_coverage():
     execd = set()
     regions = {}
+    require_coverage("gauntlet", ["cover_%d.pkl" % s for s in (-1, 0, 1, 2, 3, 4, 11, 12, 13, 14, 15)])
     files = sorted(build_dir("gauntlet").glob("cover_*.pkl"))
-    if not files:
-        sys.exit("no coverage in build/gauntlet: venv/bin/python games/gauntlet/ref/cover.py SEED FRAMES")
     for p in files:
         d = pickle.loads(p.read_bytes())
         execd |= d["exec"]

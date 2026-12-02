@@ -32,7 +32,8 @@ def build_dir(game):
 
 def require_coverage(game, names):
     """Stops the build when a coverage pickle of `port.py cover <game>` is missing: without them the translation misses
-    the code reached only through jump tables and the program stops at z80_badpc."""
+    the code reached only through jump tables and the program stops at z80_badpc.  A seed added to port.py's COVER
+    belongs in the port's list here too (1942's and 1943's fell behind until 2026-12-01)."""
     missing = [n for n in names if not (build_dir(game) / n).exists()]
     if missing:
         sys.exit("error: no coverage %s in %s: python port.py cover %s" % (" ".join(missing), build_dir(game), game))

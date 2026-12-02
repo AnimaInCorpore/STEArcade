@@ -246,7 +246,7 @@ def jump_tables(rom_img, em):
 
 def coverage():
     """the pcs, computed jumps and I/O accesses of ref/cover_sound.py's runs"""
-    require_coverage(GAME, ['cover_sound0.pkl'])
+    require_coverage(GAME, [f'cover_sound{s}.pkl' for s in range(4)])    # (port.py COVER's runs)
     pcs, jumps, io = set(), set(), set()
     for f in sorted(build_dir(GAME).glob('cover_sound*.pkl')):
         d = pickle.loads(f.read_bytes())
