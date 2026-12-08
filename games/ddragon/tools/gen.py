@@ -118,8 +118,9 @@ def page_addr(p):
 
 
 def load_cover():
-    # port.py COVER's seeds (-1 to -3: the recorded plays)
-    require_coverage("ddragon", ["cover_%d.pkl" % s for s in (0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21, -1, -2, -3)])
+    # port.py COVER's seeds (-1 to -4: the recorded plays)
+    require_coverage("ddragon", ["cover_%d.pkl" % s for s in
+                                 (0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21, -1, -2, -3, -4)])
     files = sorted(glob.glob(str(build_dir("ddragon") / "cover_*.pkl")))
     exec_ = collections.Counter()
     acc = collections.defaultdict(set)

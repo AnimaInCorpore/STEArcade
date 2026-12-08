@@ -119,7 +119,8 @@ COVER = {
     "kungfum": [("ref/cover.py", list(range(1, 14)), 20000)],     # floors and bosses by MAME's cheat, high score, ending, DIPs
     "trojan": [("ref/cover.py", list(range(0, 52)), 20000)],      # 0 AUTOPLAY, coins/play, levels 1-6 by DIP + cheats
     "ddragon": [("ref/cover.py", [0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21], 20000),   # attract, play, lives, 2 players
-                ("ref/cover.py", [-1, -3], 40000), ("ref/cover.py", [-2], 90000)],     # the recorded plays (missions 2-4)
+                ("ref/cover.py", [-1, -3], 40000), ("ref/cover.py", [-2], 90000),     # recorded plays (missions 2-3)
+                ("ref/cover.py", [-4], 66000)],                                     # helped, to the ending
 }
 # tests: command lines (relative to games/<game>), {n} = the frames argument
 TESTS = {

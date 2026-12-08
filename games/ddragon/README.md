@@ -6,7 +6,8 @@
 
 * Technos' street-fighting classic for one or two players, the Japanese version.
 * The picture, the music, the sound effects and the punches, hits and voices all work, and the game's logic matches
-  the arcade exactly in tests through all four missions.  The music is simplified to the STE's three voices.
+  the arcade exactly in tests through all four missions to the ending (the last ones played by a test player that is
+  helped by cheats).  The music is simplified to the STE's three voices.
 * The game plays too slowly: about half the arcade's speed in play, with only about 3 pictures a second (measured
   2026-11-07).  The game's logic would have to become about twice as fast.
 * Missing: the cocktail cabinet's flipped screen, and a complete playthrough check.
@@ -16,7 +17,7 @@
 
 ```sh
 python port.py prepare ddragon              # verify assets/roms/ddragon.zip, unpack to assets/roms/extracted/ddragon/ (tools/prepare.py)
-python port.py cover ddragon                # coverage: 12 seeds of 20000 frames and 3 recorded plays (ref/cover.py)
+python port.py cover ddragon                # coverage: 12 seeds of 20000 frames and 4 recorded plays (ref/cover.py)
 python port.py build ddragon                # run/ddragon/DDRAGON.PRG (tools/build.py; --sim: run/ddragon_sim/ for the tests; --sound: record the tunes again)
 python port.py test ddragon                 # the simulator build, palette_test, logic_test, render_test, sprite_test, mcu_test, sound_test
 python port.py run ddragon                  # Hatari (tools/hatari.sh; 14 MB for this port, MEMSIZE=4 for a 4 MB STE)
@@ -28,9 +29,10 @@ Supply `assets/roms/ddragon.zip`: the 23 files of MAME's `ddragonj` under MAME's
 their sizes, CRCs and SHA-1s; they match MAME 0.289's `ddragonj` entry).  MAME runs it as `ddragonj` straight from
 `assets/roms` (it looks for a clone's files in the parent's `ddragon.zip`).  Nothing ROM-derived is in git: the
 graphics, the program image, the sound data, the recorded plays and the coverage pickles are made in `build/ddragon/`.
-`port.py cover` records the three plays when they are missing (as `tools/play_search.py 40000 1`, `90000 2`, `40000 3`
-do), and the build stops when any seed's coverage is missing: a program built without it crashes where only that play
-went.  Paths are relative to this folder; `engine/`, `tools/`, `port.py` and `docs/` at the top are the repository's.
+`port.py cover` records the four plays when they are missing (as `tools/play_search.py 40000 1`, `90000 2`, `40000 3`
+and `66000 5 --helped --output build/ddragon/play_inputs_4.bin` do), and the build stops when any seed's coverage is
+missing: a program built without it crashes where only that play went.  Paths are relative to this folder; `engine/`,
+`tools/`, `port.py` and `docs/` at the top are the repository's.
 
 ## Controls
 
@@ -53,10 +55,11 @@ went.  Paths are relative to this folder; `engine/`, `tools/`, `port.py` and `do
   but for 26 pixels of frame 8000: while the program clears the background during the frame, MAME shows 16 old pixels
   at x 48 in line 0, x 144 in line 1, x 240 in line 2 (96 pixels further each line, a sub-line effect of its drawing
   that a line model does not give).
-* Lock-step (`tools/logic_test.py`): the three recorded plays (40000, 90000 and 40000 frames, missions 1-4) and seeds
-  0-4, 10-14, 20-21 (20000 frames) identical.
+* Lock-step (`tools/logic_test.py`): the recorded plays (seeds -1 and -3, 40000 frames into mission 2; -2, 90000 into
+  mission 3; -4, 66000 through all four missions, the ending and back to the attract mode) and seeds 0-4, 10-14, 20-21
+  (20000 frames) identical.
 * `render_test.py`: the picture equals the reference picture through the palette, pixel for pixel (the attract mode,
-  the plays through missions 1-4).  `sprite_test.py`: both rings x 16 fine scrolls, sprites at every position near both
+  the recorded plays, mission 4 and the ending among them).  `sprite_test.py`: both rings x 16 fine scrolls, sprites at every position near both
   edges, 32x32 objects across them, the guard rows, flips, transparent holes, a 64 KB crossing (32 multi-object edge
   pictures).  `palette_test.py`: 1,024 flat solid-text fill cases.  `mcu_test.py`, `sound_test.py`: equal.
 * Every Blitter pass HOG and at most 256 bus cycles (`BLIT_STATS=256`: none longer, also for the 2026-11-05 palette).
@@ -113,14 +116,16 @@ Not modelled: the flip screen, the sound output itself (the YM2151 register writ
 
 ### Translation
 
-`engine/m6809x.py` translates every 6809 instruction the coverage saw (19,627) into 68000 code (`tools/gen.py`,
+`engine/m6809x.py` translates every 6809 instruction the coverage saw (21,238) into 68000 code (`tools/gen.py`,
 `src/core.s`).  `tools/logic_test.py` runs the translation in lock-step with the port schedule (`DDragonPort`) on the
 reference board: RAM, video RAM, palette, MCU RAM, the registers and every sound command equal after every frame.
 
 * **Coverage** (`port.py cover ddragon`, 12 seeds of 20000 frames: attract, random play, infinite lives, two players;
-  three recorded plays, `tools/play_search.py` on `engine/playbot.py`: seeds -1 and -3 to mission 2 in 40000 frames,
-  -2 through missions 3 and 4 in 90000).  Per site: the DP ($0B), the shared RAM's mirror use, I/O reads and writes,
-  an index that wraps past $FFFF.
+  four recorded plays, `tools/play_search.py` on `engine/playbot.py`: seeds -1 and -3 into mission 2 in 40000 frames,
+  -2 into mission 3 in 90000, -4 to the ending in 66000).  The unhelped search does not get past the end of mission 3,
+  so -4 is helped (`play_search.helpers`: MAME's cheats for the player's energy and the timer, every enemy one hit from
+  falling; the replays and the tests make the same pokes).  Per site: the DP ($0B), the shared RAM's mirror use, I/O
+  reads and writes, an index that wraps past $FFFF.
 * **Banks**: 16 KB at $4000 as two virtual pages (8 + 2 b, 9 + 2 b); a context per bank (`ctx_banks`: the slots' page
   bases, the dispatch tables, the page numbers), so a write to $3808 only switches a6 (`main_bank_w`: a table of the
   contexts, about 100 cycles).  The 16 bank selector routines (`PSHS A; LDA <$3A; ... STA $3808; PULS A,PC`,
@@ -310,8 +315,8 @@ The first `PLAY=1` bench had no PLAYBACK code in the program: it measured the at
 
 ## Verification
 
-Three recorded plays (`tools/play_search.py` on `engine/playbot.py`: missions 1-2 in 40000 frames twice, missions 3-4
-in 90000) run in lock-step and drive the Hatari bench; random play, infinite lives and two players in the coverage
+Four recorded plays (`tools/play_search.py` on `engine/playbot.py`; the fourth, helped by cheats, to the ending) run
+in lock-step, and the first drives the Hatari bench; random play, infinite lives and two players in the coverage
 seeds.  No natural playthrough; play not compared against MAME itself.
 
 PPO exploration: `venv/bin/python port.py ppo ddragon test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
