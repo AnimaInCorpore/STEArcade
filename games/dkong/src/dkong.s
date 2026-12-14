@@ -219,6 +219,7 @@ init_hardware:
 .w2:	btst	#1,$fffffc00.w
 	beq.s	.w2
 	move.b	#$12,$fffffc02.w
+	ikbd_interrogate		; (ikbd.s: what port 0 holds at the start)
 	bsr	jagpad_init		; (the STE pads: absent on a plain ST)
 	endc
 

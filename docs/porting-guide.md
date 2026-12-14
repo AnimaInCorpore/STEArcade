@@ -37,7 +37,8 @@ Where the rest is:
    `engine/v30x.py`): memory model, register map, hooks for I/O writes and yields, window/bank handling for banked
    ROMs.  `port.py test <game>`: lock-step against the reference (RAM every frame).
 6. **Runtime** (`src/<game>.s`): loader, dispatch tables, VBL schedule, input (the IKBD handler around `ikbd_byte`
-   of `engine/rt/ikbd.s` and key_table, the pads through `engine/rt/jagpad.s`: the `JP1_*` ... `JP_COIN2` bits,
+   of `engine/rt/ikbd.s` and key_table, with `ikbd_interrogate` after the setup's `$14` / `$12` commands (the filter
+   for the mouse port needs the reply); the pads through `engine/rt/jagpad.s`: the `JP1_*` ... `JP_COIN2` bits,
    `jagpad_poll` and `jp_merge` in the VBL), border removal (`engine/rt/borders.s`), hooks.  A new port gets a line in
    `port.py`'s `GAMES` (and its tables), `tools/release.py`'s list and the README's tables; its folder follows the
    README's "Layout" (ROMs: `tools/prepare.py` + `docs/rom_manifest.json`).

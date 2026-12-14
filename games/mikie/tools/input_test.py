@@ -33,7 +33,8 @@ class Rig:
         self.queue = []
         self.mem.w16(SENTINEL, 0x60FE)      # (bra *: the fake exception returns here)
         self.mem.set_special_range_read_func(0xFF0000, 0, self.read)
-        for n in ('sys_kbd', 'p1_kbd', 'p2_kbd', 'p1_joy', 'p2_joy', 'joy0_state', 'joy1_state', 'ikbd_state', 'ikbd_lost', 'ikbd_esc'):
+        for n in ('sys_kbd', 'p1_kbd', 'p2_kbd', 'p1_joy', 'p2_joy', 'joy0_state', 'joy1_state', 'ikbd_state', 'ikbd_lost', 'ikbd_esc',
+                  'ikbd_hold', 'ikbd_mouse', 'ikbd_fd0'):
             self.mem.w8(self.sym[n], 0)
 
     def read(self, addr):

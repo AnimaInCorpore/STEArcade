@@ -25,7 +25,7 @@ def test(out):
         return 0
 
     sim.mem.set_special_range_read_funcs(0xff0000, r8=read_acia)
-    scalars = ['ikbd_state', 'ikbd_lost', 'ikbd_esc', 'quit_flag',
+    scalars = ['ikbd_state', 'ikbd_lost', 'ikbd_esc', 'ikbd_hold', 'ikbd_mouse', 'ikbd_fd0', 'quit_flag',
                'joy0_state', 'joy1_state', 'p1_joy', 'p2_joy',
                'sys_kbd', 'p1_kbd', 'p2_kbd', 'in_sys', 'in_p1', 'in_p2']
     allowed = {sym[name] for name in scalars}

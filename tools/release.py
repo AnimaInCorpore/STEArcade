@@ -256,6 +256,9 @@ Controls (all games)
 Keyboard:  cursor keys  move           1 / 2  start 1 / 2 players     5 / 6  coin 1 / 2      Esc  quit to the desktop
            Space, Control, Alternate: the buttons (see the games)
 Joysticks: port 1 (joystick port) player 1, port 0 (mouse port) player 2; fire = button 1
+           A mouse left in port 0 is ignored: a direction it holds as the game starts counts only once it has
+           been released, and port 0 is dropped for good when it shows left + right or up + down together
+           (a mouse in motion does).  Still a direction that never lets go?  Unplug the mouse before the game.
 Pads:      Jaguar pads / PowerPads in the STE's enhanced joystick ports: pad A player 1, pad B player 2
            D-pad move, A / B / C the buttons (see the games), Option coin (pad A coin 1, pad B coin 2),
            Pause start (pad A start 1, pad B start 2), keypad 1 / 2 start, 5 / 6 coin, * and # together quit

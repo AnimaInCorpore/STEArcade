@@ -400,6 +400,24 @@ right after its press.  `engine/ikbd_test.py` feeds it streams with lost bytes (
 byte arriving into a full buffer is lost).  In Hatari the handlers read every byte within 2 lines (an overrun needs
 ~20), so this is a guard, not a cure: a "sudden quit" is more likely a crash (below).
 
+Joystick port 0 is the mouse port, and the ports turn the mouse off (`$12`) to read a second joystick there.  A mouse
+still plugged in is then read as a joystick whose lines rest in some phase of their quadrature, so a direction is
+held for good (a tester's report, 2026-12-14: left from the start, in every game, no ladder in Donkey Kong; a Mega
+STE log shows port 0 at `$06` too), and every port ORs port 0 into the player's input.  `ikbd.s` filters port 0's
+data before the port's `.packet_byte` sees it (joystick 1 is not filtered): what port 0 held as the program started
+is ignored until it has been released, and opposite directions at once (a mouse in motion passes through left +
+right, up + down; no joystick gives them) make port 0 a mouse, read as released from then on.  What port 0 held at the
+start comes from the interrogation (`$16`, valid in event mode; its reply is `$FD`, joystick 0, joystick 1; the
+atarikbd document does not say whether entering event mode reports the current state, Hatari does).  `ikbd_interrogate`
+sends it in each port's setup after `$14` / `$12` and reads the reply there, with the ACIA's interrupt masked: the
+setups run for many frames with interrupts off (Donkey Kong: 20 in Hatari, traced with `--trace ikbd_cmds,ikbd_acia`),
+the ACIA holds one byte, and a reply left to the handler arrived as its header alone (the same cuts any startup packet,
+which the interrogation therefore replaces).  Should the reply come late (no answer within ~0.3 s), the handler takes
+it: it delivers joystick 0's filtered state as a packet, which also undoes an earlier packet of the same state.  A held
+fire counts the same way.  `engine/ikbd_test.py` has the streams and the interrogation.  This does not catch a mouse
+bumped once during play (one line changes, no opposite directions: it reads as a push); it is not verified on a real
+STE with a mouse in port 0 (Hatari does not model the lines).
+
 A crash (an exception: `crash_stubs`; or `z80_badpc`, the vector 99) writes `CRASH.TXT` next to the program, gives the
 hardware back and then shows `crash_notice` (`engine/rt/rtlib.s`): the message waits for Return, after dropping what
 was typed, since a key still pressed from the game would take a "press a key" away at once (the ports quit
@@ -411,8 +429,11 @@ buttons, Option coin, Pause start, keypad 1 / 2 / 5 / 6 as the number keys, * + 
 key_table's byte order); `jagpad_poll` ORs them into `jp_in`, which the port merges where it merges the keyboard: the
 VBL's copy into the arcade's input bytes (`jp_merge`), Donkey Kong's and Galaga's input reads, Bubble Bobble's
 `compose_inputs` (also called from the VBL, at IPL 6 against the keyboard's).  `jagpad_init` probes $FF9202 (a bus
-error on a plain ST: the pads stay off); the SIM build does not call it.  `engine/jagpad_test.py` checks the reader
-against Hatari's model of the pads.
+error on a plain ST: the pads stay off); the SIM build does not call it.  A line that has never read released is no
+button (`jp_ok`, per pad: the buttons seen released since the start; a phantom low from the start, or a button held as
+the game starts, counts once it has been let go), so a pad port with a line stuck low cannot hold a direction, a coin
+or the * + # quit for good.  `engine/jagpad_test.py` checks the reader against Hatari's model of the pads (the gate
+included).
 
 An arcade program may reject a coin held too long: 1942 ignores one of 40 ticks (credits 3-20, the reference machine),
 so a test script taps the coin key (`tools/hatari.sh tap:5@20`), a long `hold:` is lost.

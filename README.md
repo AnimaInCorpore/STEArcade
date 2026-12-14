@@ -54,7 +54,9 @@ other than Juno First and Super Xevious. The sources here may be newer than the 
 Every game works with the keyboard (cursor keys, Space / Control / Alternate to fire, 1 / 2 to start, 5 / 6 to insert
 a coin, Esc to quit), two joysticks (port 1 for player 1, the mouse port for player 2) and two Jaguar pads or
 PowerPads in the STE's extra joystick ports (Option inserts a coin, Pause starts, * and # together quit). Each game's
-own buttons are on its page.
+own buttons are on its page. A mouse left in the mouse port is ignored (the games read that port as a second
+joystick): a direction held as the game starts counts once it has been released, and the port is dropped when it
+shows left + right or up + down at once. If a direction still never lets go, unplug the mouse before starting.
 
 ## Building from the sources
 

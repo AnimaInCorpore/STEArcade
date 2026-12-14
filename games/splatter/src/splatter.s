@@ -519,6 +519,7 @@ init_hardware:
 .w1:	btst	#1,$fffffc00.w
 	beq.s	.w1
 	move.b	#$14,$fffffc02.w	; joystick events
+	ikbd_interrogate		; (ikbd.s: what port 0 holds at the start)
 	move	#$2300,sr
 	rts
 
