@@ -36,6 +36,17 @@ TA_NOPS = 84
 FRAMES = 0				; quit after n frames (0 = never), for measurements
 	endc
 
+; Six arcade frames in five VBLs (Dig Dug's round5), to the exact rate as Moon Patrol counts it (ARCADE_FRAC): the
+; arcade's 60.606 frames a second (6.144 MHz / 384 / 264) against the PAL STE's 50.053 VBLs (8021247 / 160256).
+; NOSIXFIVE=1 builds the one-frame-a-VBL schedule (5/6 of the arcade's speed, the port until 2026-12-15).
+	ifnd NOSIXFIVE
+SIXFIVE = 1
+	endc
+ARCADE_FRAC = 13818			; 1 + 13818 / 65536 arcade frames a VBL
+	ifnd MAX_OWED
+MAX_OWED = 4				; arcade frames owed at most (late VBLs beyond this slow the game down; 2: 98.9%, 4: 99.3% of the rate)
+	endc
+
 ; Border removal: engine/rt/borders.s.  Its events come early and sync themselves to the video, so a Blitter pass
 ; may start at any time: none waits.  Passes longer than BLIT_PIECE words run in pieces (blit_go, there).
 
@@ -98,6 +109,7 @@ start:
 	ifd TIMES
 	move.l	#frame_times,frame_times_ptr
 	endc
+	clr.w	round_frac
 
 	; Start the Z80 main thread.
 
@@ -347,6 +359,29 @@ hbl:
 ; The VBL starts the frame: it switches the screen, starts the border timers, runs
 ; the Z80 NMI and draws.  All Z80 registers of the interrupted main thread are kept
 ; on the stack and restored at the end.
+;
+; Six arcade frames in five VBLs (SIXFIVE): about every fifth VBL owes a second NMI
+; (ARCADE_FRAC), and the main thread runs it (z80_hook, at the end of its loop's
+; per-frame work).  The main loop ($02BD) runs $037F (the difficulty timer) and $03A2
+; once for every change of the NMI's counter $601A: two NMIs back to back would merge
+; that work, so the owed NMI waits until the loop has done it.  A VBL that finds a
+; frame still owed (the main thread did not get there) runs it before its own, as the
+; arcade does when its main thread is late; a skipped VBL (the drawing or an owed NMI
+; still running) owes its frame too: the game keeps its pace and the picture drops,
+; up to MAX_OWED frames.  A VBL that interrupted the main thread between the two bytes
+; of a push af / pop af (the Z80 SP odd) owes its frame as well: the NMI's push bc is
+; a word.
+
+; one VBL's share of the arcade's frames: a second one about every fifth VBL (memory only: vbl_skip uses it)
+count_round	macro
+	add.w	#ARCADE_FRAC,round_frac
+	bcc.s	.c\@
+	addq.b	#1,owed
+.c\@:	cmp.b	#MAX_OWED,owed
+	bls.s	.d\@
+	move.b	#MAX_OWED,owed
+.d\@:
+	endm
 
 vbl:
 	borders_vbl			; (first: Timer B counts the frame's lines)
@@ -429,27 +464,69 @@ vbl:
 	move.b	d1,$7f00(a6)
 	move.b	#$80,$7f80(a6)		; DSW0: upright, 3 lives, 7000 bonus, 1 coin 1 credit
 
-	; Z80 NMI.
+	; Z80 NMI: a frame still owed first, then this VBL's.  The sound driver looks at
+	; the ports after every NMI (the game holds some pins for one frame only).
 
 	ifd DUMPAT
 	tst.b	freeze_flag		; test: the game stands still after the dump
 	bne	vbl_render
 	endc
 	btst	#0,$7d84(a6)
-	beq.s	vbl_render
-
+	bne.s	.nmi
+	ifd SIXFIVE
+	clr.b	owed			; (masked: the arcade's NMIs are lost as well)
+	endc
+	bsr	sound_update		; (no NMI: a one-shot that ended gives the channel back)
+	bra.s	vbl_render
+.nmi:	btst	#0,13*4+3(sp)		; the main thread's Z80 SP (a5) odd: interrupted between the two
+	beq.s	.even			; bytes of a push af / pop af, and the NMI's push bc is a word
+	ifd SIXFIVE
+	addq.b	#1,owed			; (its frame goes to the hook, a point with a whole stack)
+	endc
+	ifd TIMES
+	addq.b	#1,cnt_odd
+	endc
+	bra.s	vbl_render
+.even:
+	ifd SIXFIVE
+	tst.b	owed
+	beq.s	vbl_nmi
+	subq.b	#1,owed
+	st	nmi_again
+	endc
+vbl_nmi:
+	ifd TIMES
+	addq.b	#1,cnt_nmi
+	endc
 	movem.l	(sp),d0-d7/a0-a6	; the interrupted Z80 registers
 	move.b	#$40,-(a5)		; return token $4001
 	move.b	#$01,-(a5)
 	jmp	Z0066
 
 z80_nmi_ret:
+	ifd SIXFIVE
+	tst.b	in_hook
+	bne	hook_nmi_ret
+	endc
+	lea	z80_block,a6
+	bsr	sound_update
+	ifd SIXFIVE
+	tst.b	nmi_again
+	beq.s	vbl_render
+	clr.b	nmi_again
+	btst	#0,$7d84(a6)		; (the handler sets the mask again at its end)
+	bne.s	vbl_nmi
+	endc
+
 vbl_render:
 	ifd TIMES
 	move.b	$fffffa25.w,frame_nmi_end
 	endc
 	lea	z80_block,a6
-	bsr	sound_update
+	bsr	ym_play			; the YM patches: a step a 50 Hz frame
+	ifd SIXFIVE
+	count_round			; (after this VBL's NMIs: a sixth frame goes to the hook)
+	endc
 	ifd DEBUG
 	move.l	draw_screen_address,a0
 	move	frame_counter+2,(a0)
@@ -466,6 +543,15 @@ vbl_render:
 	move.b	$fffffa25.w,(a0)+
 	move.b	cnt_skip+1,(a0)+
 	move.b	old_bank+1,(a0)+	; palette bank (a change redraws the tiles it recolours)
+	move.b	cnt_nmi,(a0)+		; NMIs so far (the VBLs' and the hook's), Timer D ticks of the
+	move.b	hook_ticks,(a0)+	; hook's NMIs since the last record, frames owed, NMIs deferred
+	clr.b	hook_ticks		; so far (the Z80 SP odd)
+	ifd SIXFIVE
+	move.b	owed,(a0)+
+	else
+	clr.b	(a0)+
+	endc
+	move.b	cnt_odd,(a0)+
 	cmp.l	#frame_times_end,a0
 	bhs.s	.times_full
 	move.l	a0,frame_times_ptr
@@ -503,7 +589,60 @@ vbl_skip:
 	ifd DEBUG
 	addq	#1,cnt_skip
 	endc
+	ifd SIXFIVE
+	addq.b	#1,owed			; its frame: the hook runs it (or the next VBL)
+	count_round
+	endc
 	rte
+
+; The main loop's hook (gen.py FRAME_HOOK: $02E1, its jump back to the head after the
+; per-frame work; d7 = the pc): the owed frame's NMI.  Meanwhile a VBL only counts its
+; frame (vbl_busy: vbl_skip); one that came before the flag may have run it already.
+
+z80_hook:
+	ifd SIXFIVE
+	tst.b	owed
+	bne.s	.owed
+	endc
+	rts
+	ifd SIXFIVE
+.owed:	movem.l	d0-d7/a0-a6,-(sp)
+	st	vbl_busy
+	tst.b	owed
+	beq.s	hook_done
+	ifd DUMPAT
+	tst.b	freeze_flag		; (the game stands still after the dump)
+	bne.s	hook_done
+	endc
+	lea	z80_block,a6
+	btst	#0,$7d84(a6)
+	bne.s	.nmi
+	clr.b	owed			; (masked: lost)
+	bra.s	hook_done
+.nmi:	subq.b	#1,owed
+	st	in_hook
+	ifd TIMES
+	addq.b	#1,cnt_nmi
+	move.b	$fffffa25.w,hook_t0
+	endc
+	movem.l	(sp),d0-d7/a0-a6	; the main thread's registers
+	move.b	#$40,-(a5)		; return token $4001 (z80_nmi_ret: in_hook)
+	move.b	#$01,-(a5)
+	jmp	Z0066
+hook_nmi_ret:
+	clr.b	in_hook
+	lea	z80_block,a6
+	bsr	sound_update
+	ifd TIMES
+	move.b	hook_t0,d0
+	sub.b	$fffffa25.w,d0		; (Timer D counts down; no VBL restarts it while vbl_busy)
+	add.b	d0,hook_ticks
+	endc
+hook_done:
+	clr.b	vbl_busy
+	movem.l	(sp)+,d0-d7/a0-a6
+	rts
+	endc
 
 	borders_handlers
 	borders_blit_go
@@ -856,6 +995,9 @@ old_fa21:	ds.b	1
 quit_flag:	ds.b	1
 	jagpad_vars
 vbl_busy:	ds.b	1
+owed:		ds.b	1		; arcade frames owed: their NMIs not run yet
+nmi_again:	ds.b	1		; this VBL runs a second NMI (an owed one first)
+in_hook:	ds.b	1		; the main thread's hook runs an NMI
 	borders_vars
 freeze_flag:	ds.b	1
 in0_kbd:	ds.b	1
@@ -867,6 +1009,7 @@ joy1_state:	ds.b	1
 	even
 
 frame_counter:	ds.l	1
+round_frac:	ds.w	1		; the fraction of an arcade frame owed (ARCADE_FRAC)
 cnt_acia:	ds.w	1
 cnt_vbl:	ds.w	1
 cnt_skip:	ds.w	1
@@ -882,9 +1025,13 @@ display_screen_address:	ds.l	1
 
 	ifd TIMES
 frame_nmi_end:	ds.b	1
+cnt_nmi:	ds.b	1
+cnt_odd:	ds.b	1
+hook_ticks:	ds.b	1
+hook_t0:	ds.b	1
 	even
 frame_times_ptr:	ds.l	1
-frame_times:	ds.b	4*4096
+frame_times:	ds.b	8*4096
 frame_times_end:
 	endc
 

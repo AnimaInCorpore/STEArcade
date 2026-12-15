@@ -20,7 +20,7 @@ def main():
     ap.add_argument("--dumpbank", type=int, default=0, help="dump and freeze at the Nth palette bank change instead")
     ap.add_argument("--out", default=str(run_dir("dkong") / "DKONG.PRG"))
     a = ap.parse_args()
-    text, rep, em = gen.generate()
+    text, rep, em = gen.generate((gen.FRAME_HOOK,))       # (z80_hook: the sixth frame's NMI)
     (build_dir("dkong") / "dk_code.s").write_text(text)
     print("translated:", rep["instructions"], "instructions, unsupported:", len(rep["unsupported"]))
     assets.build()

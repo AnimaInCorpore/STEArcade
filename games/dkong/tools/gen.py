@@ -18,6 +18,11 @@ BUILD = build_dir("dkong")
 COVER = ["cover_%d.pkl" % s for s in (11, 12, 13, 14)] + ["cover2_%d.pkl" % s for s in (21, 22, 23, 24)]
 
 
+# The main loop's jump back to its head ($02BD) after its per-frame work ($037F, $03A2: once a change of the NMI's
+# counter $601A): src/dkong.s's z80_hook runs an owed arcade frame's NMI there (six frames in five VBLs).
+FRAME_HOOK = 0x02E1
+
+
 def dyn_pcs():
     require_coverage("dkong", COVER)
     dyn = set()

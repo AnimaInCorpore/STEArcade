@@ -330,7 +330,7 @@ not been re-measured in Hatari since).
 
 | Port | Rate (Hatari) | Window guards | Leaves in place | Flag summaries / fast forms | Natives | Writer marks | Idle flags |
 |---|---|---|---|---|---|---|---|
-| Donkey Kong, DK Junior | 83% (one round a VBL) / 50 | n/a | - | n/a | - | - (compare) | n/a (VBL-locked) |
+| Donkey Kong, DK Junior | 99.3% (six frames in five VBLs, the sixth's NMI at the main loop's hook) / 48.8 | n/a | - | n/a | - | - (compare) | n/a (VBL-locked) |
 | Dig Dug | 90% avg (83-103, six frames in five VBLs) / 24.9 chasing bot (20-34) | n/a | 32 + rst + jumps | n/a | sub CPU sprite copy, sound sequencer, 51XX/53XX event model | cells (movep rows) | n/a (VBL-locked) |
 | Galaga | ~82% / 31.1 attract | n/a | - | n/a | 51XX read, sound boot | 32-byte blocks | n/a (VBL-locked) |
 | Jail Break | ~83% (50.3 of 60.6 arcade frames over 20,002 VBLs of the recorded play; median 85%, 10th percentile 71%) / 19.1 pictures a second (median 17.0), sound on, 2026-11-08 | video_inline | 6809 inline_calls (the SN write) | call_summaries, fast_forms, ret_weights, fixed_slots, per-site return/RTI/`JMP ,U` chains from the recorded play (`gen.py site_chains`: -6% logic) | SN write (`$AF96`), sprite-RAM copy (`$9272`) | cells + tile column spans | kept |
@@ -423,11 +423,12 @@ Most of the 2026-11-07 list below is still open: only Black Tiger and Frogger pa
 the flags at their idle hooks), only 1942 / 1943 have the Capcom kernel's scan native, only Bomb Jack uses `ldir_const`,
 only Jail Break `site_chains`, only Yie Ar and Double Dragon `static_write`.  New since then: Pengo's cycle budget in a
 register, Dig Dug's six frames in five VBLs (`round5`), Hyper Sports' `video_inline` and sound natives, Bomb Jack's
-`ldir_const`, Jail Break's per-site return chains.  Ranked by the evidence (none measured in the receiving port yet):
+`ldir_const`, Jail Break's per-site return chains.  Ranked by the evidence (none measured in the receiving port yet,
+except where the row says so):
 
 | # | Port(s) | Technique, from | Evidence | Re-verify |
 |---|---|---|---|---|
-| 1 | Donkey Kong, DK Junior | six arcade frames in five VBLs (Dig Dug `round5`; Pac-Man's six-to-five) | both VBL-locked at 83% with 35% of a frame used (`dkong` README Speed, `dkongjr` README Speed); Dig Dug 82% -> 90% | the DMA sound's timing, late frames in Hatari |
+| 1 | Donkey Kong, DK Junior | six arcade frames in five VBLs (Dig Dug `round5`; Pac-Man's six-to-five) | both VBL-locked at 83% with 35% of a frame used (`dkong` README Speed, `dkongjr` README Speed); Dig Dug 82% -> 90% | **done 2026-12-15**: Hatari, AUTOSTART=150, 3000 frames: Donkey Kong 49.1 -> 60.2 arcade frames a second (80.9% -> 99.3%), DK Junior 49.0 -> 60.2 (80.8% -> 99.3%); pictures 49.1 / 49.0 -> 48.8 a second, late frames 0.7 / 1.0% -> 1.1 / 1.2%.  The extra NMI runs at the main loop's hook (`$02E1`: its per-frame work comes between two NMIs), the count is Moon Patrol's `ARCADE_FRAC` (six in five: 98.0%), the sound driver after every NMI and the YM patches once a VBL; a VBL that finds the Z80 SP odd (mid `push af`) owes its frame (a crash otherwise) |
 | 2 | Galaga | leaves in place, then `round5` (Dig Dug) | Dig Dug: leaves -5.5%, `round5` 82% -> 90% | all three CPUs in lock-step, the star throttle; `round5` costs pictures |
 | 3 | Track & Field, Time Pilot | sound natives `snd_idle` / tick / notes (Hyper Sports) | Hyper Sports 77.2k -> 74.0k, 24.6 -> 26.9 pictures/s; Track & Field's natives are enabled for Hyper Sports only (`trackfld/tools/sndgen.py`), its sound 15.3k of 35.0k; Time Pilot's new sound (2026-12-15, no natives): play 32.5 -> 19.0 pictures/s (median), the driver 12.2k a frame | `sound_test.py`, the sound comparison |
 | 4 | Frogger | the Z80 cycle budget in d4's upper word (Pengo) | Frogger charges `subi.l #n,z80_cyc` in memory at every block (`frogger/tools/gen.py` `_charge`): 28-36 cycles instead of 16; Pengo 182k -> 107k with the frame-wait skip | the reference's charges (`budget.json`) |
@@ -486,6 +487,8 @@ port's tests, faster in CPU plus Blitter cycles, then in Hatari.  Ordered roughl
   15k of 35k).
 * **The idle-hook schedule for Donkey Kong and DK Junior**: both run one round a VBL (5/6 of the arcade's speed) with
   35-44% of a frame used on average; Pac-Man's six-to-five schedule would give full speed (and a deterministic attract).
+  2026-12-15: done the VBL-locked way instead (survey row 1): 99.3% of the arcade's rate, the attract still follows
+  the idle loop's spins.
 * **`fast_forms` for Gyruss's sub CPU** (it has `call_summaries` only).
 
 **Pictures**

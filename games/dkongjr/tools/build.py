@@ -18,7 +18,7 @@ def main():
     ap.add_argument("--dumptile", type=int, default=0, help="freeze at the Nth frame drawn with tile bank 1 instead")
     ap.add_argument("--out", default=str(run_dir("dkongjr") / "DKONGJR.PRG"))
     a = ap.parse_args()
-    text, rep, em = gen.generate()
+    text, rep, em = gen.generate((gen.FRAME_HOOK,))       # (z80_hook: the sixth frame's NMI)
     (build_dir("dkongjr") / "dkjr_code.s").write_text(text)
     print("translated:", rep["instructions"], "instructions, unsupported:", len(rep["unsupported"]))
     assets.build()
