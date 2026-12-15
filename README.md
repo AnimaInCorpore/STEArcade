@@ -90,7 +90,7 @@ refuses a program that would not load on a 4 MB STE. Then tag `v<version>` and a
 For players, each game's page (linked in the table) starts with a short summary; the technical details follow below
 it. For developers: [how a port works](docs/architecture.md), [the porting guide](docs/porting-guide.md) (the method
 and the lessons), [speed](docs/speed.md), [sprite preparation](docs/sprite-preparation.md),
-[colours](docs/colours.md), [status rules](docs/port-status.md), [automated play](docs/ppo.md) and
+[colours](docs/colours.md), [status rules](docs/port-status.md), [recorded games](docs/marp.md), [automated play](docs/ppo.md) and
 [Go-Explore](docs/go-explore.md), and the Mega STE's [border timing](docs/megaste-border-timing.md) and
 [diagnostics](docs/megaste-diagnostic.md). The rules every port follows are in [`AGENTS.md`](AGENTS.md).
 

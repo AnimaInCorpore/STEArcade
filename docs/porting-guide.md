@@ -182,7 +182,9 @@ in the WolfMAME version that recorded it, a recording is the board's own game, a
 F030Arcade replays such a game on its Falcon Black Tiger port (this repository's translation): 67 minutes, 2,006,700
 points, equal at every check to game over (F030Arcade's `docs/marp-replay.md`, `scripts/mame_inp_dump.py`).  Use it
 for any port whose set has a recording: it found what coverage, PPO and reference tests had not (below, "Coverage and
-discovery"; where a port has recordings, its schedule has to leave them as the arcade does).
+discovery"; where a port has recordings, its schedule has to leave them as the arcade does).  The recordings of the released ports
+(31, 2026-12-15), the decoder of every recording format (`engine/marp.py`) and the three tests (the reference
+follows the recording; cut and compare from its snapshots; the STE program follows it): [marp.md](marp.md).
 
 ## Coverage and discovery
 

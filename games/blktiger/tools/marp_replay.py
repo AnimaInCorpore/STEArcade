@@ -126,7 +126,7 @@ def main():
             deaths.append(tick)
         if prev is None or tick // a.every != prev[3] // a.every:
             print(json.dumps(dict(tick=tick, lives=lives, stage=stage, score=score,
-                                  ticks_per_s=round(tick / (time.monotonic() - t0)))), flush=True)
+                                  ticks_per_s=round(tick / max(time.monotonic() - t0, 1e-3)))), flush=True)
         prev = (*st, tick)
     result = dict(recording=a.src.name, ticks=tick, of=len(frames), listed_score=listed, best_score=best,
                   followed=best == listed if listed else None, stages_first_tick=stages, lives_lost=len(deaths),
