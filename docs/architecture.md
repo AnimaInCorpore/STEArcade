@@ -413,8 +413,11 @@ sends it in each port's setup after `$14` / `$12` and reads the reply there, wit
 setups run for many frames with interrupts off (Donkey Kong: 20 in Hatari, traced with `--trace ikbd_cmds,ikbd_acia`),
 the ACIA holds one byte, and a reply left to the handler arrived as its header alone (the same cuts any startup packet,
 which the interrogation therefore replaces).  Should the reply come late (no answer within ~0.3 s), the handler takes
-it: it delivers joystick 0's filtered state as a packet, which also undoes an earlier packet of the same state.  A held
-fire counts the same way.  `engine/ikbd_test.py` has the streams and the interrogation.  This does not catch a mouse
+it: it delivers joystick 0 as a packet, released (all of it is held), which also undoes an earlier packet of the same
+state.  A held fire counts the same way.  Diagnostics must see what the ports send, not what the filter leaves:
+`.packet_byte` gets each joystick byte as received in d2, and `ikbd_reply` keeps the reply's two bytes as received
+(what both ports held at the start, since the interrogation drops any packet before its reply); Gun.Smoke's Mega STE
+test and DLTEST log those.  `engine/ikbd_test.py` has the streams and the interrogation.  This does not catch a mouse
 bumped once during play (one line changes, no opposite directions: it reads as a push); it is not verified on a real
 STE with a mouse in port 0 (Hatari does not model the lines).
 
@@ -432,8 +435,9 @@ VBL's copy into the arcade's input bytes (`jp_merge`), Donkey Kong's and Galaga'
 error on a plain ST: the pads stay off); the SIM build does not call it.  A line that has never read released is no
 button (`jp_ok`, per pad: the buttons seen released since the start; a phantom low from the start, or a button held as
 the game starts, counts once it has been let go), so a pad port with a line stuck low cannot hold a direction, a coin
-or the * + # quit for good.  `engine/jagpad_test.py` checks the reader against Hatari's model of the pads (the gate
-included).
+or the * + # quit for good.  `tools/mstediag.s` decodes without the gate (`jp_ok` all set before each poll), so a line
+stuck low still shows there.  `engine/jagpad_test.py` checks the reader against Hatari's model of the pads (the gate
+and the ungated decoding included).
 
 An arcade program may reject a coin held too long: 1942 ignores one of 40 ticks (credits 3-20, the reference machine),
 so a test script taps the coin key (`tools/hatari.sh tap:5@20`), a long `hold:` is lost.

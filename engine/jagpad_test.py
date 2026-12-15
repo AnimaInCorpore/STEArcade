@@ -40,7 +40,11 @@ JP_COIN2 = 1<<17
 	org	$%x
 	bra.w	start
 done:	bra.s	done			; (ORG+4)
-again:	bsr	jagpad_poll		; (ORG+6: one more poll)
+again:	bsr.w	jagpad_poll		; (ORG+6: one more poll)
+	bra.w	done
+open:	moveq	#-1,d0			; (ORG+14: one more poll without the gate, as tools/mstediag.s decodes)
+	move.l	d0,jp_ok
+	bsr	jagpad_poll
 	bra	done
 start:	bsr	jagpad_init
 	bsr	jagpad_poll
@@ -52,6 +56,7 @@ start:	bsr	jagpad_init
 quit_flag:	ds.b	1		; (VARS+10)
 	even
 """ % (ORG, VARS)
+OPEN = ORG + 14
 
 # Hatari's button numbers (Joy_GetFireButtons): A, B, C, Option, Pause, #, 9, 6, 3, 0, 8, 5, 2, *, 7, 4, 1
 HB = {n: i for i, n in enumerate(["A", "B", "C", "Option", "Pause", "#", "9", "6", "3", "0", "8", "5", "2", "*",
@@ -91,9 +96,10 @@ def hatari_ff9202(sel, pads):
     return (data << 8) | 0xFF
 
 
-def run(pads, *later):
+def run(pads, *later, entry=ORG + 6):
     """pads: [(stick bits, Hatari button bits)] for pad A and B, read by jagpad_init and the first poll; each of
-    `later` is another state of the pads, one more poll each -> (jp_in, quit_flag) after the last"""
+    `later` is another state of the pads, one more poll each (entry: OPEN polls without the gate) -> (jp_in,
+    quit_flag) after the last"""
     m = Machine(CPUType.M68000, 1024)
     cpu, mem = m.cpu, m.mem
     state = {"sel": 0xFFFF, "pads": pads}
@@ -117,10 +123,10 @@ def run(pads, *later):
     cpu.w_reg(R.A7, 0x8000)
     cpu.w_sr(0x2700)
     cpu.w_pc(ORG)
-    for entry, now in [(ORG, pads)] + [(ORG + 6, p) for p in later]:
+    for at, now in [(ORG, pads)] + [(entry, p) for p in later]:
         state["pads"] = now
         cpu.w_reg(R.A7, 0x8000)
-        cpu.w_pc(entry)
+        cpu.w_pc(at)
         for _ in range(50):
             cpu.execute(1000)
             if cpu.r_pc() == ORG + 4:
@@ -196,6 +202,11 @@ def main():
         got = run(pads, idle)
         if got != (0, 0):
             print("held from the start, released (%s): jp_in %05x quit %d" % (name, got[0], got[1]))
+            fails += 1
+        got, want = run(pads, pads, entry=OPEN), run(idle, pads)     # MSTEDIAG's decoding: every line low counts
+        if got != want or not want[0]:
+            print("held from the start, without the gate (%s): jp_in %05x quit %d, expected %05x quit %d"
+                  % (name, got[0], got[1], want[0], want[1]))
             fails += 1
     # one line held from the start does not hold the others back
     got = run([(STICK["left"], 0), (0, 0)], [(STICK["left"] | STICK["right"], 0), (0, 0)])

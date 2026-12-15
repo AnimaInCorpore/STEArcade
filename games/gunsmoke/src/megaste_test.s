@@ -54,7 +54,7 @@ mt_joy:
 	and.w #$ff,d0	; IKBD promises only d0.b; a later serial-byte IRQ has arbitrary upper bits
 	subq.w #1,d0	; 1=port 0, 2=port 1
 	lea mt_joysticks,a0
-	or.b d1,(a0,d0.w)
+	or.b d2,(a0,d0.w)	; the byte as received (d1: port 0's after ikbd.s's filter)
 	movem.l (sp)+,d0/a0
 	rts
 
@@ -155,9 +155,11 @@ mt_report:
 	bsr mt_text
 	moveq #0,d1
 	move.b mt_joysticks,d1
+	or.b ikbd_reply,d1	; and what the ports held at the start (ikbd_interrogate's reply)
 	bsr hex_byte
 	move.b #' ',(a0)+
 	move.b mt_joysticks+1,d1
+	or.b ikbd_reply+1,d1
 	bsr hex_byte
 	bsr mt_eol
 	lea mt_counts_text,a1

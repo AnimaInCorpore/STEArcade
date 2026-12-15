@@ -527,6 +527,8 @@ raw_test:
 	clr.b ikbd_state
 	clr.b ikbd_lost
 	clr.b ikbd_esc
+	clr.b ikbd_hold
+	clr.b ikbd_mouse
 	move.w sr,saved_sr
 	ori.w #$700,sr
 	move.l $118.w,old_acia
@@ -660,8 +662,9 @@ acia_isr:
 .packet_byte:
 	clr.b ikbd_state
 	lea joy_seen,a0
+	and.w #$ff,d0	; (ikbd_byte promises only d0.b)
 	subq.w #1,d0
-	or.b d1,(a0,d0.w)
+	or.b d2,(a0,d0.w)	; the byte as received (d1: port 0's after ikbd.s's filter)
 	bra .again
 .done:
 	bclr #6,$fffffa11.w
