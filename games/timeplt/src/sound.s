@@ -51,8 +51,9 @@ snd_run:
 	move.l	snd_entry,a0
 	jmp	(a0)
 snd_hook:				; (d7 = the pc: only the loop's head is a hook)
+snd_s7:					; (the tick's end, snd_tick: `jp $00BF`)
 	subq.w	#1,snd_n		; (the frame's next tick: the loop's code after the waits, as TickBoard.run_frame)
-	bpl	X00C7
+	bpl	snd_tick
 	clr.w	snd_n
 snd_back:
 	movem.l	d0-d4/d6/a2/a5,snd_regs
@@ -61,6 +62,179 @@ snd_back:
 snd_token_ret:				; the IRQ handler returned: the loop's head it interrupted popped
 	addq.l	#2,a5
 	bra.s	snd_back
+
+; snd_tick: the tick from $00C7 (after the timer wait, the `di`) in 68000 code (2026-12-15, Hyper Sports' sound natives
+; carried over).  Each slot k = 1-6 as the driver's code: $300E := k; its state ($3001 + 2k - 2) clear: call $0169
+; (the effect's start handler); set: call $017F with A = the effect ($3000 + 2k - 2): `or a; ret z` for 0 (an idle
+; slot: nothing more), else the step handler through the table at $0AD4.  Here an idle slot, and a note step that does
+; not run out (snd_notes: the effects $1C-$20, the music's channels, handler `ld ix,nn; call $01FC; xor a; ret`,
+; $01FC `dec (ix+1); ret nz`; (ix+1) not 1: decremented, A = 0, HL = the handler as the table jump leaves it, IX =
+; nn).  The rest enters the driver's code with the Z80 stack as its calls leave it: the tick's real return address
+; ($00D9 ... $0166, sndgen.py TICK_RETURNS: their dispatch entries are snd_s2 .. snd_s7 here) and the rst's ($0185 /
+; $016D, translated), then the table jump into the handler (the `pop hl; pop hl` of $02C9 and $0B2A see the same
+; words).  The registers the driver's code leaves: A (d0.b), HL (d3.w), IX (d4.w); the flags are written before they
+; are read (each slot's `or a`, the table jump's, the next tick's).  A slot done here writes neither $300E nor A: the
+; next slot's code writes both before anything reads them, so only the tick's end does (after slot 6: $300E = 6, A =
+; 0).  d5, d7, a0, a1: scratch as in the translation.
+;
+; Ticks at once: when every slot is idle or a note step that goes on (its count c: c - 1 ticks before it runs out, 255
+; for 0), the next k ticks (this one and the frame's next ones, no more than the least note allows; no command comes
+; between them) do nothing but count the notes down: each count - k, $300E = 6, A = 0, HL and IX the last note slot's.
+; After a tick in which a slot ran an effect of its own (snd_gen) the scan is skipped: it would stop at that slot.
+SND_SCAN macro				; \1 the slot: d5 = k so far, a1 = the last note slot's snd_notes entry
+	tst.b	$3001+2*\1-2(a6)
+	beq	snd_s1			; (a start: the slots' code)
+	moveq	#0,d7
+	move.b	$3000+2*\1-2(a6),d7
+	beq.s	.n\@			; (idle)
+	add.w	d7,d7
+	lea	(a0,d7.w),a1
+	move.w	(a1),d7			; IX
+	beq	snd_s1			; (another handler)
+	move.b	1(a6,d7.w),d7
+	subq.b	#1,d7			; the ticks it goes on
+	beq	snd_s1
+	cmp.b	d7,d5
+	bls.s	.n\@
+	move.b	d7,d5
+.n\@:
+	endm
+
+SND_DEC	macro				; \1 the slot (idle or a note step): its note count - k (d5)
+	moveq	#0,d7
+	move.b	$3000+2*\1-2(a6),d7
+	beq.s	.n\@
+	add.w	d7,d7
+	move.w	(a0,d7.w),d7
+	sub.b	d5,1(a6,d7.w)
+.n\@:
+	endm
+
+SND_SLOT macro				; \1 the slot, \2 / \3 the tick's return from $017F / $0169 (byte swapped)
+snd_s\1:
+	tst.b	$3001+2*\1-2(a6)	; ld a,(state); or a; ld a,(effect); jr z
+	beq.s	.st\@
+	moveq	#0,d7
+	move.b	$3000+2*\1-2(a6),d7
+	beq.s	.nx\@			; ($017F: or a; ret z)
+	add.w	d7,d7
+	lea	snd_notes,a1
+	add.w	d7,a1
+	move.w	(a1),d5			; the note step's IX (0: another handler)
+	beq.s	.gx\@
+	cmp.b	#1,1(a6,d5.w)		; (the count runs out: the handler's own code)
+	beq.s	.go\@
+	subq.b	#1,1(a6,d5.w)		; dec (ix+1); ret nz; xor a; ret; or a; ret z
+	move.w	d5,d4
+	move.w	512(a1),d3
+	bra.s	.nx\@
+.gx\@:	st	snd_gen			; (an effect of its own: the next tick's scan would stop at it)
+.go\@:	move.b	#\1,$300E(a6)		; ld a,k; ld ($300E),a
+	move.b	$3000+2*\1-2(a6),d0
+	move.w	#\2,-(a5)		; call $017F; ld hl,$0AD4; rst $28
+	move.w	#$8501,-(a5)
+	lea	snd_jt0AD4,a0
+	bra	snd_tjump
+.st\@:	move.b	#\1,$300E(a6)
+	move.b	$3000+2*\1-2(a6),d0
+	move.w	#\3,-(a5)		; call $0169; ld hl,$0A92; rst $28
+	move.w	#$6D01,-(a5)
+	lea	snd_jt0A92,a0
+	bra	snd_tjump
+.nx\@:
+	endm
+
+snd_tick:
+	tst.b	snd_gen			; (a slot ran an effect of its own last tick: no scan this tick)
+	beq.s	.scan
+	clr.b	snd_gen
+	bra	snd_s1
+.scan:	move.w	snd_n,d5		; k: this tick and the frame's next ones
+	addq.w	#1,d5
+	lea	snd_notes,a0
+	sub.l	a1,a1
+	SND_SCAN 1
+	SND_SCAN 2
+	SND_SCAN 3
+	SND_SCAN 4
+	SND_SCAN 5
+	SND_SCAN 6
+	move.l	a1,d7
+	beq.s	.idle
+	SND_DEC	1
+	SND_DEC	2
+	SND_DEC	3
+	SND_DEC	4
+	SND_DEC	5
+	SND_DEC	6
+	move.w	(a1),d4			; IX, HL: the last note slot's
+	move.w	512(a1),d3
+.idle:	move.b	#6,$300E(a6)
+	clr.b	d0
+	subq.w	#1,d5
+	sub.w	d5,snd_n		; (the ticks done here after this one)
+	bra	snd_s7
+	SND_SLOT 1,$D900,$DF00
+	SND_SLOT 2,$F400,$FA00
+	SND_SLOT 3,$0F01,$1501
+	SND_SLOT 4,$2A01,$3001
+	SND_SLOT 5,$4501,$4B01
+	SND_SLOT 6,$6001,$6601
+	move.b	#6,$300E(a6)		; (slot 6 done here: as its code leaves them)
+	clr.b	d0
+	bra	snd_s7
+
+; snd_period: the native at $01AA (called by the effects: HL -> the tone period of slot ($300E)'s voice).  The driver:
+; ld a,($300E); cp 4; jr nc (slots 4-6: sub 4, AY #2); dec a; add a,a; ld b,a; ld c,l; rst $18 (register B := C);
+; ld a,b; inc a; ld c,h; jp $0018 (register B + 1 := C; A = C; ret).  Slot k = 1-6 here: voice v = (k - 1) mod 3 of
+; AY (k - 1) / 3, registers 2v := L, 2v + 1 := H (the chip left on 2v + 1); A = H, B = 2v, C = H; the flags of `inc a`
+; (2v + 1: S, Z, H, N clear) with C clear (`add a,a`); then the `ret`.  Another slot number: the driver's code.
+snd_period:
+	moveq	#0,d7
+	move.b	$300E(a6),d7
+	subq.w	#1,d7
+	cmp.w	#6,d7
+	bhs.s	.x
+	lea	snd_ay,a0
+	lea	snd_addr,a1
+	subq.w	#3,d7
+	bmi.s	.c0
+	lea	16(a0),a0		; (AY #2)
+	addq.w	#1,a1
+	bra.s	.w
+.c0:	addq.w	#3,d7
+.w:	add.w	d7,d7			; B = 2v
+	move.b	d3,(a0,d7.w)		; register 2v := L
+	move.w	d3,d5
+	lsr.w	#8,d5			; H
+	move.b	d5,1(a0,d7.w)		; register 2v + 1 := H
+	st	snd_dirty
+	move.b	d5,d0			; A = H
+	lsl.w	#8,d5
+	move.b	d7,d5
+	move.w	d5,d1			; C = H, B = 2v
+	addq.b	#1,d7
+	move.b	d7,(a1)			; (the chip's register: 2v + 1)
+	clr.b	d6
+	moveq	#0,d7			; ret
+	move.w	(a5)+,d7
+	lsl.l	#2,d7
+	move.l	0(a4,d7.l),a3
+	jmp	(a3)
+.x:	move.b	$300E(a6),d0		; (ld a,($300E))
+	jmp	X01AD
+
+; snd_tjump: the table jump at $0028 (sndgen.py SEmitter.table_jump): a0 = snd_jt<base>, d0 = A -> HL = the entry,
+; A = its low byte, S, Z and C clear, on at its label
+snd_tjump:
+	moveq	#$7F,d7
+	and.b	d0,d7
+	lsl.w	#3,d7
+	move.w	4(a0,d7.w),d3
+	move.b	d3,d0
+	clr.b	d6
+	move.l	(a0,d7.w),a0
+	jmp	(a0)
 
 snd_badpc:
 	move	#$2700,sr
@@ -96,7 +270,7 @@ snd_frame:
 	subq.w	#1,d1			; the frame's ticks in one run: snd_hook starts the next ones
 	bmi.s	.none
 	move.w	d1,snd_n
-	move.l	#X00C7,snd_entry	; (sound.py TICK)
+	move.l	#snd_tick,snd_entry	; (sound.py TICK: X00C7 jumps there)
 	bsr	snd_run
 .none:	bsr	snd_ym
 	movem.l	(sp)+,d0-d7/a0-a6
@@ -429,4 +603,5 @@ snd_ym_cache:	ds.b	16
 snd_tail:	ds.b	1
 snd_latch:	ds.b	1
 snd_dirty:	ds.b	1
+snd_gen:	ds.b	1		; a slot ran an effect of its own (not a note step) this tick: no scan next tick
 	even

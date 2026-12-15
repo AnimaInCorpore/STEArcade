@@ -11,7 +11,7 @@ Konami's 1982 shoot-'em-up in which your plane fights through five eras of air w
 * Music and effects come from the game's own sound program (translated, since 2026-12-15); it matches its model in
   tests, but nobody has listened to it yet, and the arcade's six sound voices are squeezed into the STE's three (the
   board's sound filters are not imitated).
-* The game runs at the arcade's full speed; with the sound, typically 19 pictures a second in play and never fewer than
+* The game runs at the arcade's full speed; with the sound, typically 21 pictures a second in play and never fewer than
   14 (32 and 25 without it); 50 in the attract mode (measured 2026-12-15).
 * Not yet done: the cocktail-table (two players facing each other) screen flip and the Space Pilot bootleg.
 
@@ -68,8 +68,10 @@ port 1 player 1, port 0 player 2; Jaguar pads as in the other ports.  DIP switch
 * **Sound** (2026-12-15): the translated driver runs the game's own commands in the simulator and equals its model
   (`tools/sound.py` STEBoard) every arcade frame: sound RAM, both AYs' registers, the YM's registers and channel choice
   (`tools/sound_test.py`, seeds 1, 4 and 10, 3,000 frames each: 260 / 234 / 248 commands, 7,217 / 5,678 / 6,361 YM
-  writes).  The tests above pass with the sound build (2026-12-15: `logic_test.py` seeds 1 / 4 / 9, 3,000 / 8,000 /
-  6,000 frames; `render_test.py` seeds 1 and 8, 667 and 600 pictures; `sprite_test.py` 168 pictures).  The STE's tick
+  writes); with the sound natives (Sound, Natives) seeds 1, 4 and 10 (3,000 frames) and 9 and 13 (6,000 frames: 788
+  and 399 commands, 22,926 and 11,878 YM writes) equal.  The tests above pass with the sound build, its natives too
+  (2026-12-15: `logic_test.py` seeds 1 / 4 / 9, 3,000 / 8,000 / 6,000 frames; `render_test.py` seeds 1 and 8, 667 and
+  600 pictures; `sprite_test.py` 168 pictures).  The STE's tick
   schedule against the MAME-timed board (`ref/sound_cmp.py`, 6,000 frames): each channel's audible states in order
   93.4% (seed 1), 95.1% (seed 4) and 95.2% (seed 9) equal (Sound: the engine sweep's restarts, the board's own extra
   ticks).  Hatari with its sound on: the release build boots and runs the attract mode (stills at VBL 1,000 and 3,000,
@@ -77,8 +79,8 @@ port 1 player 1, port 0 player 2; Jaguar pads as in the other ports.  DIP switch
   crash and no late border event (Speed).  Heard: nobody.
 * **Hatari** (F030Arcade build, STE, 4 MB, TOS 2.06): attract, coin, start, play, deaths; no crash, no late border
   event.
-* Not done, most important first: the sound's cost (Speed: pictures in play 32.5 -> 19 a second); nobody has listened
-  to the sound, and it is not compared with MAME's audio; the board's RC filters; the cocktail flip; Space Pilot
+* Not done, most important first: the sound's cost (Speed: pictures in play 32.5 -> 21 a second, its natives
+  included); nobody has listened to the sound, and it is not compared with MAME's audio; the board's RC filters; the cocktail flip; Space Pilot
   (`spaceplt`, the bootleg: its own code ROMs, coverage and checks).  Translated but not lock-step tested (never seen
   by the coverage or the MARP game): `$2BD5`-`$2C70`, `$2DD2`, `$3C7F`, `$4597`, `$4824`-`$484C`; the beam waits
   `$109F`-`$1195` run in MAME's schedule only.
@@ -91,9 +93,9 @@ lock-step; the sound board's Z80 driver is translated too (Pooyan's and Roc'n Ro
 register files, their six voices go to the YM2149's three each arcade frame; Sound).  The picture is MAME's ROT90
 picture, 224 x 256, centred in the 320-pixel screen with the top and bottom borders open, sprites by generated code
 (`engine/sprite_programs.py`), exact against the reference in the shown colours; one 16-colour palette by the shared
-default fitter, flat.  Speed (2026-12-15, with the sound): 99% of the arcade's rate (59.4 arcade frames a second in
-play); in play 19.0 pictures a second (median of 2-s windows), 15.0 (10th percentile), 14.0 at the least, 50 in the
-attract mode; without the sound 32.5 / 27.0 / 25.0 (Speed).  Started 2026-10-25
+default fitter, flat.  Speed (2026-12-15, with the sound and its natives): 99% of the arcade's rate (59.7 arcade frames
+a second in play); in play 21.0 pictures a second (median of 2-s windows), 15.5 (10th percentile), 14.5 at the least,
+50 in the attract mode; without the sound 32.5 / 27.0 / 25.0 (Speed).  Started 2026-10-25
 from F030Arcade's Falcon port (`F030Arcade/games/timeplt`: its executed-pc roots, the cloud-reuse capture, the
 scanline-255 schedule).
 
@@ -201,6 +203,17 @@ the tone periods, the volumes and the mixers (no noise, no envelope).  Its helpe
 * **Translation** (`tools/sndgen.py`, `engine/z80x.py` FAST, the 64 KB block): 1,428 instructions, helpers `$0008`
   (select) and `$0028` (table), 0 unsupported, 0 missing.  The AYs' accesses are the static `ld (nn),a` / `ld a,(nn)`
   (the coverage checks it); the filter stores (`ld (hl),a` at $01FA) stay plain stores.
+* **Natives** (2026-12-15, Hyper Sports' sound natives carried over; `src/sound.s`, `sndgen.py` `natives`): the tick
+  from $00C7 (`snd_tick`, after the timer wait and the `di`): the six slots ($300E := k; the state $3001 + 2k - 2 clear:
+  the start handler through the table at $0A92; else the effect $3000 + 2k - 2 through the step table at $0AD4) in
+  68000 code.  An idle slot (effect 0) is skipped; a note step (effects $1C-$20, the music's channels: `ld ix,nn; call
+  $01FC; xor a; ret`, $01FC `dec (ix+1); ret nz`; `sndgen.py note_steps` finds them in the ROM) whose count does not run
+  out is counted down in place.  Every other slot enters the driver's code with the Z80 stack as its two calls leave it
+  (the tick's real return address, whose dispatch entry comes back to the native: `TICK_RETURNS`; the `pop hl` at $02C9
+  and $0B2A see the same words).  Ticks at once: when every slot is idle or a note step that goes on, the frame's
+  remaining ticks (no more than the least note allows) only count the notes down and pass in one step; after a tick in
+  which a slot ran an effect of its own the check is skipped.  The tone period routine $01AA (`snd_period`: slot k's
+  two period registers of AY (k - 1) / 3, called by the effects every tick) writes the AY register file directly.
 * **Player** (`src/sound.s`): `snd_frame` before each NMI: the commands of `tp_sound`'s ring through the IRQ handler,
   then the frame's ticks in one run (the hook at $00BF starts the next tick); `snd_ym` puts the three loudest audible
   of the six channels on the YM (a channel keeps its YM channel while chosen; [Kung-Fu Master's
@@ -215,7 +228,8 @@ the tone periods, the volumes and the mixers (no noise, no envelope).  Its helpe
 
 | Date | Setup | Logic | Pictures | Musashi cycles |
 |---|---|---|---|---|
-| 2026-12-15 | Hatari, `PLAY=1 SOUND=44100 tools/bench.sh 9000` (the recorded play, a new `tools/play_search.py 9000` recording), DEBUG build, 4 MB, **with the sound** | 99%: 59.3 arcade frames a second over the run, 59.4 in play (2-s windows: median 60, 10th percentile 58, least 47) | play: mean 22.6, median 19.0, 10th percentile 15.0, least 14.0; attract 50; 3,813 pictures in 7,691 VBLs | logic + sound 65.7k / 66.7k / 78.7k an arcade frame (`logic_test.py` seeds 1 / 4 / 9); the sound ~14.8k of it (seed 4, frames 1000-1600: the driver 12.2k, `snd_ym` 1.6k, `snd_frame` and its hooks 1.0k) |
+| 2026-12-15 | Hatari, `PLAY=1 SOUND=44100 tools/bench.sh 9000` (the recorded play), DEBUG build, 4 MB, **with the sound and its natives** (the tick, the note steps, ticks at once, the period routine: Sound) | 99%: 59.5 arcade frames a second over the run, 59.7 in play (2-s windows: median 60, 10th percentile 58.5, least 47.5) | play: mean 24.6, median 21.0, 10th percentile 15.5, least 14.5; attract 50; 4,058 pictures in 7,662 VBLs | logic + sound 60.3k / 61.9k / 73.8k an arcade frame (`logic_test.py` seeds 1 / 4 / 9; before 65.7k / 66.7k / 78.7k); the sound 7.9k (seed 4, frames 1000-1600; before 14.8k), 14.4k (seed 1; before 15.9k); the recorded play 76.0k (frames 1000-9000; before 80.2k), its sound 19.0k (frames 2000-4000; before 22.8k) |
+| 2026-12-15 | Hatari, `PLAY=1 SOUND=44100 tools/bench.sh 9000` (the recorded play, a new `tools/play_search.py 9000` recording), DEBUG build, 4 MB, **with the sound** (no sound natives) | 99%: 59.3 arcade frames a second over the run, 59.4 in play (2-s windows: median 60, 10th percentile 58, least 47) | play: mean 22.6, median 19.0, 10th percentile 15.0, least 14.0; attract 50; 3,813 pictures in 7,691 VBLs | logic + sound 65.7k / 66.7k / 78.7k an arcade frame (`logic_test.py` seeds 1 / 4 / 9); the sound ~14.8k of it (seed 4, frames 1000-1600: the driver 12.2k, `snd_ym` 1.6k, `snd_frame` and its hooks 1.0k) |
 | 2026-12-15 | the same without the sound (the build before it, `NOSOUND`; Hatari `--sound off`) | 100%: 59.7 over the run, 59.9 in play | play: mean 34.4, median 32.5, 10th percentile 27.0, least 25.0; attract 50; 5,375 pictures in 7,636 VBLs | logic 48.5k / 48.3k / 55.5k (seeds 1 / 4 / 9, `-D NOSOUND=1`) |
 | 2026-10-25 | Hatari, `PLAY=1 tools/bench.sh 9000` (the recorded play, `tools/play_search.py`: 9,000 ticks, infinite lives from tick 840), DEBUG build, 4 MB | 100%, 59.9 arcade frames a second | play: 32.5 median of 2-s windows, 26.5 10th percentile, 24.5 at the least; attract 50 | logic ~52k an arcade frame in play (`tools/perf_test.py`); a picture in play ~73k CPU + ~30k Blitter bus (`tools/render_test.py --prof`) |
 
@@ -223,17 +237,23 @@ The logic: the arcade's Z80 is busy ~31k of its 51k cycles a frame (3,179 instru
 68000 cycles per Z80 instruction, ~55% of the STE in Hatari.  That alone rules out 50 pictures a second in play.  At
 the port's start the pictures a second in play were 15.5-18.
 
-**The sound's cost** (2026-12-15): the logic keeps the arcade's rate (59.4 frames a second in play), but the sound's
-~17-23k 68000 cycles an arcade frame (the logic tests' frames: +36% to +42% on the main CPU's 48-55k; Pooyan's sound
-costs ~21k) come out of the pictures: in play 19 a second instead of 32.5 (median), often at the MAX_SKIP floor (15: a
-picture every fourth arcade frame).  The driver's translation is flat (Musashi, seed 4): the six-slot loop
-$00BF-$0168 3.8k and its two entries $0169-$0196 4.2k (the per-slot call and its `ret` through the dispatch table: 35
-slot visits a frame), the effects the rest; ~14 68000 cycles per Z80 instruction (~850 Z80 instructions an arcade
-frame).  Not tried yet: a native for the slot loop (an idle slot, effect 0, skipped without the call: ~25 of the 35
-visits, ~2.5k a frame, an estimate), or `-D NOSOUND=1` (the old speed).  Which to keep is the user's call (AGENTS.md:
-drop costly effects only with the user's OK).
+**The sound's cost** (2026-12-15): the logic keeps the arcade's rate (59.7 frames a second in play), but the sound
+comes out of the pictures: in play 21 a second instead of 32.5 (median), often at the MAX_SKIP floor (15: a picture
+every fourth arcade frame).  Before its natives the driver's translation was flat (Musashi, seed 4: the six-slot loop
+$00BF-$0168 3.8k and its two entries $0169-$0196 4.2k, the per-slot call and its `ret` through the dispatch table: 35
+slot visits a frame; ~14 68000 cycles per Z80 instruction).  The natives (Sound, Natives) took the sound 14.8k ->
+7.9k (seed 4, frames 1000-1600: the tick's native alone 9.7k, then the batched ticks and the period routine), 15.9k
+-> 14.4k (seed 1: mostly effects) and in the recorded play 22.8k -> 19.0k (frames 2000-4000); the logic tests' logic
++ sound 65.7k / 66.7k / 78.7k -> 60.3k / 61.9k / 73.8k (seeds 1 / 4 / 9); the pictures in play 19.0 -> 21.0
+(median), 22.6 -> 24.6 (mean).  What is left in play is the effects' own work: the engine's sweep ($056F-$0585: the
+period + 16 every tick, then `snd_period`), the period writes (~3.1k), the YM mix-down `snd_ym` (~3.1k), the table
+jumps and the handlers' returns through the dispatch table.  Further: `-D NOSOUND=1` (the old speed); which to keep is
+the user's call (AGENTS.md: drop costly effects only with the user's OK).
 
-What made it fast, newest first (2026-10-25):
+What made it fast, newest first (the sound's natives 2026-12-15, the rest 2026-10-25):
+* **The sound's natives** (2026-12-15, Hyper Sports' carried over; Sound): the sound 14.8k -> 7.9k cycles an arcade
+  frame (seed 4), the recorded play's logic + sound 80.2k -> 76.0k; Hatari's recorded play 19.0 -> 21.0 pictures a
+  second (median), 3,813 -> 4,058 pictures in the run.
 * **Sprites**: the generated code per shape and pass-type pattern with mask streams (Picture): a picture ~211k CPU +
   55k Blitter -> ~73k + 30k together with the tile and score-band changes; the steps are measured in
   [sprite preparation](../../docs/sprite-preparation.md#what-the-ports-found).

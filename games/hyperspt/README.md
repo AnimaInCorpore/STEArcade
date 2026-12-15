@@ -19,7 +19,7 @@ and pole vault.
 ```sh
 python port.py cover hyperspt               # coverage: ref/cover.py seeds 1-12 (~1 min in parallel)
 python port.py build hyperspt               # -> run/hyperspt/HYPERSPT.PRG
-python port.py test hyperspt                # lock-step (seeds 1, 5, 9), render (seed 5), sprite edges, natives
+python port.py test hyperspt                # lock-step (seeds 1, 5, 9), render (seed 5), sprite edges, natives, sound (seed 1)
 python port.py run hyperspt shot@30         # Hatari (F030Arcade build), screenshot at 30 s
 python port.py mame hyperspt                # the reference against MAME 0.289 (ref/mame_cmp_hyperspt.py)
 python games/hyperspt/tools/prepare.py      # verify assets/roms/hyperspt.zip, unpack to assets/roms/extracted/hyperspt/
@@ -164,7 +164,10 @@ DAC waveform and the SN: tune 0 4.5 s (a game's start; the only one the game's c
   envelope's counter, the speech queue's check, the VLM's pins in 68000 code; the translated code entered only where
   there is work, with return addresses $FFE0-$FFEA on the Z80 stack whose dispatch entries come back: `sndgen.py`
   TICK_TOKENS) and the channels' note step (`snd_note`: the handlers $0E76 / $0E7E / $0E86 and $0C03 / $0C2E while
-  the note's counter runs); the idle-tick native (`snd_idle`) and the pins' store skipped when unchanged.
+  the note's counter runs); the idle-tick native (`snd_idle`) and the pins' store skipped when unchanged.  Since
+  2026-12-15 the note step's entries (`snd_note1`-`3`: IX, the return addresses, the code after `ret nz`) are generated
+  by `sndgen.py` from the step table's handlers (`note_handlers`, the same values as the hand-written ones before) and
+  shared with Track & Field, whose tick is a native too (its README, Sound); `sound_test.py` seeds 1, 5, 9 equal.
 * **DMA**: 73 phrases (29.5 s) and the 8 tunes (77.9 s) at 12,517 Hz: 1,344 KB.  With the sound the program grew from
   381,843 to 2,154,009 bytes (the samples 1,344 KB, the dispatch table 256 KB, the 64 KB block).
 * Not done: the DAC's pulses outside the tunes (the $400B envelope: 600-8,300 pulses in a 20,000-frame game seed, the
