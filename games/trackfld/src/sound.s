@@ -320,6 +320,14 @@ snd_idle:
 ; C in bits 8-15, B in 0-7), HL (d3); the flags are written before they are read where each part goes on (the
 ; continuations here, $033D, $0328, $0451 and $02D8 write them first).  -D SND_TICK_TRANSLATED=1: the translated tick
 ; (to measure).
+;
+; The note fast path (2026-12-15, Track & Field's): a channel whose effect's step handler is a note step (snd_notes,
+; sndgen.py note_handlers: $0E76 / $0E7E / $0E86 `ld ix,$407B / $4086 / $4091; call $0C03; ret`, $0C03 `ld a,(ix+0);
+; cp $FF; ret z; call $0C2E; xor a; ret`, $0C2E `dec (ix+1); ret nz`) with (ix+0) not $FF and (ix+1) not 1 is done
+; here: (ix+1) decremented, A = 0 (`xor a`, then $0341's `or a; ret z` back to the tick), HL = the handler (the table
+; jump's), IX = nn; B, C and DE as they were.  Else the step through the translated code as before.  (Measured, not
+; kept: a range check of the note effects, $24-$35, before the look-up: Musashi seeds 1 / 5 / 9 45.6k / 80.9k / 70.0k
+; against 45.0k / 81.3k / 70.0k without it; Hatari's AUTOPLAY 3,792 against 3,817 pictures.)
 SND_TK1 = $E0FF				; ($FFE0 .. $FFEA, byte swapped as the Z80 stack holds them)
 SND_TK2 = $E2FF
 SND_TK3 = $E4FF
@@ -333,7 +341,23 @@ SND_CH	macro				; \1 the channel (1-3), \2 the return token
 	beq.s	.off\@
 	tst.b	d0			; ($033B: or a; ret z)
 	beq.s	.n\@
-	move.w	#\2,-(a5)
+	moveq	#0,d7
+	move.b	d0,d7
+	add.w	d7,d7
+	lea	snd_notes,a1
+	add.w	d7,a1
+	move.w	(a1),d5			; the note step's IX (0: another handler)
+	beq.s	.go\@
+	cmp.b	#$FF,0(a6,d5.w)		; (the channel's end: the handler's own code)
+	beq.s	.go\@
+	cmp.b	#1,1(a6,d5.w)		; (the count runs out: the same)
+	beq.s	.go\@
+	subq.b	#1,1(a6,d5.w)		; dec (ix+1); ret nz; xor a; ret; ret; or a; ret z
+	move.w	d5,d4			; IX
+	move.w	512(a1),d3		; HL
+	clr.b	d0			; A
+	bra.s	.n\@
+.go\@:	move.w	#\2,-(a5)
 	jmp	X033D
 .off\@:	move.w	#\2,-(a5)
 	jmp	X0328

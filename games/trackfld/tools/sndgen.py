@@ -262,16 +262,16 @@ def translate(game):
     out += ['SND_NOTE_RET = %s\t\t; $%04X: the return address of `call $%04X` in $%04X, byte swapped'
             % (swapped(sub + 9), sub + 9, dec, sub),
             'snd_note_out = X%04X\t\t; after `dec (ix+1); ret nz`' % (dec + 4)]
+    # the native ticks' note fast path (src/sound.s SND_SLOT, SND_SCAN; Hyper Sports' SND_CH)
+    steps = {e: rom_img[STEP_TABLE[game] + 2 * e] | rom_img[STEP_TABLE[game] + 2 * e + 1] << 8 for e in range(128)}
+    row = [(notes[steps[e & 0x7F]], steps[e & 0x7F]) if steps[e & 0x7F] in notes else (0, 0) for e in range(256)]
     extra = TICK_TOKENS if game == 'hyperspt' else TICK_RETURNS
     out += ['\tsection data,data'] + dispatch_table(code, em, extra) + jump_tables(rom_img, em)
-    if game == 'trackfld':
-        out.append('snd_notes:\t; effect byte -> the IX of its note step handler (0: another; the table jump reads A & '
-                   '$7F), then (+512) the handler')
-        steps = {e: rom_img[STEP_TABLE[game] + 2 * e] | rom_img[STEP_TABLE[game] + 2 * e + 1] << 8 for e in range(128)}
-        row = [(notes[steps[e & 0x7F]], steps[e & 0x7F]) if steps[e & 0x7F] in notes else (0, 0) for e in range(256)]
-        for k in (0, 1):
-            for e in range(0, 256, 16):
-                out.append('\tdc.w ' + ','.join('$%04X' % r[k] for r in row[e:e + 16]))
+    out.append('snd_notes:\t; effect byte -> the IX of its note step handler (0: another; the table jump reads A & '
+               '$7F), then (+512) the handler')
+    for k in (0, 1):
+        for e in range(0, 256, 16):
+            out.append('\tdc.w ' + ','.join('$%04X' % r[k] for r in row[e:e + 16]))
     seen = [u for u in em.unsupported if u[0] in pcs]
     if seen:
         raise RuntimeError('observed sound instructions cannot be translated: %s' % seen)
