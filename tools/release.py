@@ -87,8 +87,9 @@ GAMES = [
      "  all 256 x 240 pixels in 16 colours; music and effects on the YM, the voices and hits on the DMA sound",
      "punch: Space, Z, joystick fire, pad A.  kick: Alternate, X, pad B.  jump: Control, C, pad C."),
     ("timeplt", "TIMEPLT.PRG", "Time Pilot (Konami 1982)",
-     "work in progress: the arcade's full speed, 24-33 pictures a second in play (Hatari); exact logic, the turned\n"
-     "  224 x 256 picture in 16 fitted colours; no sound yet",
+     "work in progress: the arcade's full speed, 14-19 pictures a second in play (Hatari); exact logic, the turned\n"
+     "  224 x 256 picture in 16 fitted colours; the sound board's driver translated: music and effects on the YM\n"
+     "  (three of the six AY channels; not listened to)",
      "fire: Space, Control, Z, joystick fire, pad A.  The joystick turns the plane."),
     ("dkongjr", "DKONGJR.PRG", "Donkey Kong Junior (Nintendo 1982)",
      "full speed (50 frames a second), exact logic and picture; sound (the 8035 board as DMA sound, walk/jump/climb/\n"
@@ -242,7 +243,7 @@ No port is certified Complete by this release.  1942 and Donkey Kong passed assi
 regressions in native Hatari; natural complete playability, ordinary controls and sound remain unverified
 by those tests.  1942: 51,176 inputs / 426 RAM checkpoints; Donkey Kong: 38,200 / 318.
 Galaga runs the real 51XX MCU program since 2026-10-21 (the 54XX's explosions are still
-simulated); its full-game verification is pending.  Time Pilot has no sound yet.  Donkey Kong Junior, Pac-Man,
+simulated); its full-game verification is pending.  Time Pilot's sound is new (not listened to).  Donkey Kong Junior, Pac-Man,
 Pooyan, Mr. Do!, Moon Patrol, Track & Field and Hyper Sports are new: their logic and picture are checked against
 the reference, their full-game verification is pending.  Mario Bros., Mikie, Yie Ar Kung-Fu, Super Basketball,
 Donkey Kong 3, Roc'n Rope, Juno First, Super Xevious and Jail Break are newer still: logic and picture are checked

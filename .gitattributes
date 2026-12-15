@@ -1,0 +1,6 @@
+# The repository's text files are LF.  Python on Windows writes CRLF unless told otherwise (the builds rewrite
+# docs/*.json): git takes these as LF whatever the working file has, so a rewrite with CRLF is no change.
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.s text eol=lf

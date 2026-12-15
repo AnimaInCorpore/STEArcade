@@ -429,7 +429,7 @@ register, Dig Dug's six frames in five VBLs (`round5`), Hyper Sports' `video_inl
 |---|---|---|---|---|
 | 1 | Donkey Kong, DK Junior | six arcade frames in five VBLs (Dig Dug `round5`; Pac-Man's six-to-five) | both VBL-locked at 83% with 35% of a frame used (`dkong` README Speed, `dkongjr` README Speed); Dig Dug 82% -> 90% | the DMA sound's timing, late frames in Hatari |
 | 2 | Galaga | leaves in place, then `round5` (Dig Dug) | Dig Dug: leaves -5.5%, `round5` 82% -> 90% | all three CPUs in lock-step, the star throttle; `round5` costs pictures |
-| 3 | Track & Field, Time Pilot | sound natives `snd_idle` / tick / notes (Hyper Sports) | Hyper Sports 77.2k -> 74.0k, 24.6 -> 26.9 pictures/s; Track & Field's natives are enabled for Hyper Sports only (`trackfld/tools/sndgen.py`), its sound 15.3k of 35.0k | `sound_test.py`, the sound comparison |
+| 3 | Track & Field, Time Pilot | sound natives `snd_idle` / tick / notes (Hyper Sports) | Hyper Sports 77.2k -> 74.0k, 24.6 -> 26.9 pictures/s; Track & Field's natives are enabled for Hyper Sports only (`trackfld/tools/sndgen.py`), its sound 15.3k of 35.0k; Time Pilot's new sound (2026-12-15, no natives): play 32.5 -> 19.0 pictures/s (median), the driver 12.2k a frame | `sound_test.py`, the sound comparison |
 | 4 | Frogger | the Z80 cycle budget in d4's upper word (Pengo) | Frogger charges `subi.l #n,z80_cyc` in memory at every block (`frogger/tools/gen.py` `_charge`): 28-36 cycles instead of 16; Pengo 182k -> 107k with the frame-wait skip | the reference's charges (`budget.json`) |
 | 5 | Gun.Smoke, Black Tiger; 1942, 1943, Commando, Gun.Smoke, Trojan | the kernel scan native (1943); no flags at the idle hooks (Black Tiger) | 1943's scan 69,145 -> 66,503; Black Tiger -2.5% | lock-step, and that no handler reads the flags |
 | 6 | Gyruss | `fast_forms` on the sub CPU, sound natives | logic-bound at about 55%, sound 39% of the logic | 3.47 of 3.7 MB loaded already |
@@ -520,8 +520,8 @@ port's tests, faster in CPU plus Blitter cycles, then in Hatari.  Ordered roughl
 frames/s), Moon Patrol's mountain parallax, Mr. Do!'s title and intermission stripe scroll, Trojan's far background,
 1943's sea, Splatterhouse stage 2's wall, Gauntlet's shadows.
 
-**Sound from another port**: Time Pilot <- Pooyan's `sndgen.py` + `sound.s` (the same board; ~21k cycles a frame, ~8% of
-the pictures); the Namco System 1 ports <- Double Dragon's YM2151 recordings (`engine/opm.py` -> capsnd streams);
+**Sound from another port**: Time Pilot <- Pooyan's `sndgen.py` + `sound.s` (the same board; done 2026-12-15 from Roc'n
+Rope's copy: the driver 12.2k a frame, play 32.5 -> 19.0 pictures/s); the Namco System 1 ports <- Double Dragon's YM2151 recordings (`engine/opm.py` -> capsnd streams);
 Commando's effects as tables in the shared capsnd for 1943, Gun.Smoke and Trojan.
 
 **Colours**: the default fitter has not been tried in 1942, 1943, Trojan (a RAM-palette port like Black Tiger; level 5's
