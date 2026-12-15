@@ -67,8 +67,8 @@ missing: a program built without it crashes where only that play went.  Paths ar
 * Missing: the flip screen (cocktail) is not modelled; play (coins, start, the stages played) not compared against
   MAME itself, only against the reference board.
 * The music is the YM2151 reduced to three square-wave voices.
-* The load size with the 2026-11-05 checker-pair tables: text + data + BSS + 256 = 3,671,698 bytes (2026-11-07),
-  within the release's 3,700,000 (28 KB left;
+* The load size: text + data + BSS + 256 = 3,676,194 bytes (2026-12-15, the coverage with the four recorded plays;
+  3,671,698 on 2026-11-07 with the checker-pair tables), within the release's 3,700,000 (23 KB left;
   [porting-guide.md "Memory and release"](../../docs/porting-guide.md#memory-and-release)).
 
 ## How it works

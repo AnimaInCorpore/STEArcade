@@ -1443,7 +1443,8 @@ class Emitter:
             self.e("bra %s" % self.lab(tg[0]))
             return
         tslot = target >> 13
-        if not saved and tg and live:
+        if not saved and live:
+            # (also with no known target page: the pc load below sets the 68000's flags, which the dispatcher keeps)
             self.e("move.w sr,d5")
             saved = True
         if len(tg) == 1 and self.fixed_slot(tslot):

@@ -265,7 +265,9 @@ Techniques other ports use that may apply:
   object not compacted, 17 RAM bytes different 13,000 frames into a game.  `gen.py keep_flags_at_dispatch` kept them
   (2 sites here); since 2026-12-15 the engine does (`fallthrough`: `move.w sr,d5` / the load / `move.w d5,ccr`, the
   same code), for every 6809 port: Hyper Sports 2 sites, Track & Field, Mikie and Super Basketball 3, Jail Break,
-  Juno First and Roc'n Rope 1, Double Dragon 4.  Seeds that only reach the first stages never executed it.
+  Juno First and Roc'n Rope 1, Double Dragon 5; and a branch into another slot to a target the coverage never saw
+  there (`jump_to` with no target page: Mikie 2, Track & Field 1, Double Dragon 2).  Seeds that only reach the first
+  stages never executed it.
 * **Cheats must not fight the game**: MAME's infinite energy writes $508C only every 300 frames; set every frame it kept
   Buchu's round from ever ending.  An instruction-level trace (`TRACE=<frame> logic_test.py`) compares the reference's
   registers with the translation's at each instruction label (NOPs share an address: one false alarm).
