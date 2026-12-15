@@ -1328,9 +1328,18 @@ class Emitter:
                 self.e(line)
         nv = self.next_v(v, ins)
         if nv is None:
-            # the code runs into the next slot: dispatch through its page
+            # the code runs into the next slot: dispatch through its page.  The move sets the 68000's flags, which the
+            # dispatcher keeps as the 6809's: they are kept around it where any are live (the liveness does not follow
+            # the code into the next slot: all of them; Yie Ar's CMPU at $BFFF lost its Z, games/yiear/README.md)
+            live = self.live_flags(v)
+            if live:
+                self.e("move.w sr,d5")
             self.e("move.w #$%04X,d7" % ((self.p.cpu_pc(v) + ins.length) & 0xFFFF))
-            self.e("jmp %s_dispatch" % self.p.name)
+            if live:
+                self.e("move.w d5,ccr")
+                self.e("jmp %s_dispatch" % self.p.name)
+            else:
+                self.dispatch_jump(0)
             return
         if nv not in self.code:
             self.e("bra %s" % self.lab(nv))

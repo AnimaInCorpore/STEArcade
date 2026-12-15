@@ -31,7 +31,7 @@ python games/jailbrek/ref/mame_cmp_jailbrek.py [frame ...]  # the reference agai
 
 Supply `assets/roms/jailbrek.zip` (MAME's parent set; `docs/rom_manifest.json` has the files' sizes, CRCs and
 SHA-1s).  Nothing ROM-derived is in git: the graphics, colours and ROM image are made into `build/jailbrek/` and
-assembled into the program.  The program is 3,583,298 bytes to load (text + data + BSS + 256, the 262 KB of speech included) (`tools/release.py` MAX_LOAD 3,700,000).  Paths
+assembled into the program.  The program is 3,601,324 bytes to load (text + data + BSS + 256, the 262 KB of speech included; 2026-12-15) (`tools/release.py` MAX_LOAD 3,700,000).  Paths
 are relative to this folder; `engine/`, `tools/`, `port.py` and `docs/` at the top are the repository's.
 
 ## Controls
@@ -145,8 +145,9 @@ other Konami ports.
 
 `src/render.s` is Hyper Sports' with the playfield shown through the Shifter's fine scroll (see the speed table; `src/render_rows.s` is the version before, which copies each row at its exact scroll). The rest of this section describes the row version: a 64 x 32 tilemap in a 768-pixel-wide playfield of STE planes, a tile cache, three
 display buffers whose rows are copied at their scroll (+ 8: the picture starts at bitmap column 8; 15 words a line),
-a sprite cache baked on first use, generated code per (transparency class, code, flips) shape (544 shapes of the
-coverage, 100% of the draws: 7,457 routines, 477 k lines, 682 KB of end-mask streams), Blitter HOP 2 / OP 3 passes with
+a sprite cache baked on first use, generated code per (transparency class, code, flips) shape (523 of the
+coverage's 578 shapes, 99.99% of the draws: 7,396 routines, 476 k lines, 682 KB of end-mask streams; `tools/assets.py`
+SHARE, the load budget: the rarest 55 take the row path), Blitter HOP 2 / OP 3 passes with
 the opaque pixels as end masks (no AND + OR pairs), rows grouped by mask, clipped at the picture's group-aligned edges
 (screen x 48 and 288).  Jail Break differs in the geometry (240 pixels, left edge at group 3: bands of 48 and 32
 pixels), the 9-bit sprite x, the first-to-last order (the last on top), 512 sprite codes, no tile flips.
@@ -206,7 +207,7 @@ cycles an arcade frame (108,000 before the SN native), a picture 78,000 CPU cycl
   | 6809 inline_calls | applied for the 5 direct `JSR $AF96` sites (`_nf` forms); the `JMP $AF96` tail calls cannot | 93.8k -> 92.2k |
   | call_summaries, fast_forms, ret_weights, fixed_slots, video_inline | applied (translation settings) | - |
   | Window guards at coverage sites only | n/a (one flat 64 KB block) | - |
-  | Hardware scroll (`src/render.s`, the default since 2026-11-08; `-D REN_ROWS=1` builds the older `render_rows.s`): the picture's 16 groups copied unshifted at the scroll's 16-pixel step, the fine part in HSCROLL (LINEWID -4), the side slivers cleared with end-mask passes, tile writes restore only their groups | applied, exact (render_test, sprite_test, lock-step) | picture 78k CPU + 75k Blitter -> 81k + 61k Musashi; Hatari 3,001 VBLs: 2,429 frames / 926 pictures -> 2,401 / 937 (a tie: -1.2% frames, +1.2% pictures); a halftone-masked copy (HOP 3) crashed Hatari (RAM corrupted after ~2,000 VBLs) and was replaced by a plain copy + clear; not checked on a real STE |
+  | Hardware scroll (`src/render.s`, the default since 2026-11-08; `-D REN_ROWS=1` builds the older `render_rows.s`): the picture's 16 groups copied unshifted at the scroll's 16-pixel step, the fine part in HSCROLL (buffer lines of 168 bytes since 2026-12-15: LINEWID 0 with a fine scroll, 4 without; see Lessons), the side slivers cleared with end-mask passes, tile writes restore only their groups | applied, exact (render_test, sprite_test, lock-step) | picture 78k CPU + 75k Blitter -> 81k + 61k Musashi; Hatari 3,001 VBLs: 2,429 frames / 926 pictures -> 2,401 / 937 (a tie: -1.2% frames, +1.2% pictures); a halftone-masked copy (HOP 3) crashed Hatari (RAM corrupted after ~2,000 VBLs) and was replaced by a plain copy + clear; not checked on a real STE |
   | Tile column spans instead of whole-row redraws on a tile write | applied (in the option only) | whole rows 6.3 a picture -> spans |
   | Sprite programs (reordered-source passes), per-slot sprite cache, guard rows, damage by rows/groups | applied (before this audit) | - |
   | Palette stamps, colour cycling, parallax, two layers | n/a (one 16-colour palette, one scrolling layer) | - |
@@ -219,8 +220,8 @@ cycles an arcade frame (108,000 before the SN native), a picture 78,000 CPU cycl
   $AF96's RTS (six compared, the rest through `main_dispatch`).
 * The generated sprite code against the row path (`-D REN_GEN=0`, `render_test.py 1600 --seed 3 --start 1000`, 600
   pictures, Musashi, exact both): 91.6k CPU + 86.5k Blitter bus cycles -> 79.7k + 84.7k (kept).
-* The code for all of the coverage's 544 shapes: 7,457 routines, 477 k lines; the order table is computed where a
-  sprite is baked (`bake_sprite`).
+* The code for 523 of the coverage's 578 shapes (2026-12-15; all 578: 7,884 routines and ~150 KB more, over the load
+  budget): 7,396 routines, 476 k lines; the order table is computed where a sprite is baked (`bake_sprite`).
 
 ## Tests and tools
 
@@ -231,6 +232,19 @@ cycles an arcade frame (108,000 before the SN native), a picture 78,000 CPU cycl
 
 ## Lessons
 
+* **LINEWID is unsigned** (2026-12-15): the hardware-scroll renderer (the default since 2026-11-08) wrote -4 to
+  $FF820F so that 160-byte buffer lines could be shown with a fine scroll (the shifter then reads 168 bytes a line).
+  The STE adds the register as an unsigned byte (Hatari's `video.c`: `uint8_t LineWidth`, `+ LineWidth * 2`): 504
+  bytes a line, the picture squeezed into four bands in every Hatari run with a fine scroll since then.  0.8's
+  program showed a black screen instead (built without the coverage: no colours).  `render_test.py` and
+  `sprite_test.py` passed all along: their picture model stepped LB a line and never read the register.  Now the
+  buffer lines are 168 bytes (LINEWID 0 with a fine scroll, 4 without; the 21st group is never drawn and stays
+  black), and both tests call the program's `vbl_video` and read the picture through the video registers it wrote
+  (base, HSCROLL, LINEWID, as the shifter steps): the old build fails them.
+* **The video base alone is a frame late** (2026-12-15): the STE loads the base into the video counter before the
+  VBL, so a base written in the VBL shows next frame, while HSCROLL and LINEWID apply at once.  `vbl_video` writes
+  the counter ($FF8205-$FF8209) too, as Gun.Smoke and Black Tiger do (not in the Musashi build): before, 12 of 60
+  consecutive Hatari frames showed the picture 3 pixels off; after, 180 of 180 at the right place.
 * **A chip's busy pin is game state** (2026-11-07): the NMI handler polls the VLM5030's BSY at $6000 and clears a
   flag ($170D) when it falls; with BSY always 0 the reference left the RAM and the picture of MAME at the first speech
   (frame ~800).  Modelling it as `vlm5030.cpp` does put the speech sequences right; the port counts it in NMIs, with a
@@ -248,6 +262,15 @@ cycles an arcade frame (108,000 before the SN native), a picture 78,000 CPU cycl
 Playtest evidence: the Musashi tests above; the hidden Hatari run (`tools/hatari.ps1`: coin, start and play to a score of 400 and beyond, in 3,001 VBLs, no crash, no late border event; the
 stills are in `run/jailbrek_hatari/` (not in git)).  The full-game
 status stays **Incomplete** (no playthrough; sound by measurement only); see the [status policy](../../docs/port-status.md).
+
+**The picture in Hatari (2026-12-15)**: the runs below (2026-11-08) counted frames and pictures right but showed the
+picture squeezed into four bands (Lessons: LINEWID).  With 168-byte lines and the video counter written: the title
+and the attract play (stage 4's bridge) as the arcade's at VBLs 1,000 and 3,000; the picture's edges at screen x 48
+and 288 in 180 consecutive frames (VBLs 2,900-2,959 and 9,000-9,119); `render_test.py 1000 --seed 3 --start 700
+--every 3` (100 pictures) and `1500 --seed 13 --start 400 --every 7` (158) exact through the video registers;
+`sprite_test.py` 154 pictures exact.  The recorded play (`hatari.ps1 -Frames 20000 -Avi 0 -Extra -D,PLAYBACK=1`):
+20,001 VBLs, 20,145 arcade frames (50.4 a second, 83%), 7,657 pictures (19.1 a second), no crash, no late border
+event (2 fallbacks): the speed as before.
 
 **Recorded play, long run (2026-11-08)**: `tools/play_search.py 60000` (`engine/playbot.py`: snapshot/rewind search on the reference machine, infinite lives, progress = the playfield's scroll) records 60,000 ticks (46 KB: 22 lost lives in the first 20,000, 76 in all; the bot walks right, shoots and selects weapons) as `build/jailbrek/play_inputs.bin`; the port replays it (`-D PLAYBACK=1`, `pb_inputs`: ports and the lives cheat from tick 420, as the recording).  Hatari ran 20,002 VBLs = 20,133 arcade frames of it with no crash, no bad pc and no late border event (figures in Speed).  The coverage (`ref/cover.py` seed 13) adds 31 never-executed instructions' addresses to seeds 1-12's, all already translated.  **It stays in the first stage** (the street: pictures at ticks 20,000-59,900 show stage 1 and the score keeps rising; the stage's end needs the hostages freed and the exit, which the bot does not learn from the scroll): no later stage's code ran.  Of the 6,598 translated 6809 instructions 1,052 (16%) were never executed by any of the 13 coverage runs (85 address ranges: `$8044`, `$871E-$87DB`, `$9081-$915D`, `$A116-$A19A`, ...): they are reachable by the translator's flow analysis (jump tables included) but their behaviour is unchecked against the reference, and the I/O and page assumptions of unexecuted sites are the translator's defaults.  To close this: a smarter bot (Go-Explore, `docs/go-explore.md`, with a stage/hostage cell) or the stage variable (not found among the RAM bytes that change slowly; $1573 and $15A9 are kill / time counters; no MAME cheat file for it was available).
 

@@ -234,7 +234,9 @@ a2 = PB[7], each kept by the runtime when its slot changes.
 * **Control flow**: branches inside a page are 68000 branches; JSR pushes the 6809 return address and branches (into
   another slot after checking its page); RTS compares the popped address with its callers' return points (the page
   checked unless the slot is fixed), else the dispatcher (the slot's page table, 32 KB a code page).  `JSR [B,X]` after
-  `LDX #table` uses a 68000 table of the entries when they are code in a fixed slot or in the same page.
+  `LDX #table` uses a 68000 table of the entries when they are code in a fixed slot or in the same page.  Code that runs
+  on into the next slot loads the pc into d7 and goes through the dispatcher, which takes the CCR as the 6809's flags:
+  the load is wrapped in `move.w sr,d5` / `move.w d5,ccr` (2026-12-15; before, a compare's Z was lost there: Yie Ar).
 * **Natives** replace a pc with a hand-written routine; the translation stays under `<label>_t` (fallback, tests).
 
 **68030 forms** (`m6809x.CPU = 68030`, default the `STE_XCPU` environment variable: F030Arcade's Falcon ports): the

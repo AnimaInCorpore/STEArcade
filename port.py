@@ -69,7 +69,8 @@ COVER = {
     "mario": [("ref/cover.py", list(range(1, 13)), 20000)],       # 1-3 play, 4-6 + 11-12 free play and lives, 7 two players, 8-9 DIPs, 10 service mode
     "xevious": [("ref/cover.py", [1, 2, 3, 4, 5, 6, 7, 8, 9], 20000),      # 1-3 play, 4-5 two players, 6 the attract mode, 7-9 DIPs
                 ("ref/cover.py", [11, 12, 13, 14], 60000),               # infinite lives (MAME cheat)
-                ("ref/cover.py", [31, 32, 33, 34], 60000)],              # invincible (MAME cheat, a ROM patch of the reference): the later areas
+                ("ref/cover.py", [31, 32, 33, 34], 60000),               # invincible (MAME cheat, a ROM patch of the reference): the later areas
+                ("ref/pens.py", [1, 6], 20000), ("ref/pens.py", [31, 32, 33, 34], 40000)],   # the colours shown, for the palette fit (tools/assets.py; 31-34 invincible: the later areas)
     "mpatrol": [("ref/cover.py", list(range(1, 10)), 20000)],    # 1-2 play (2: two players), 3-6 courses by cheats,
                                                                 # 7 sector selection, 8 stop mode, 9 DIPs
     "pooyan": [("ref/cover.py", list(range(1, 14)), 20000),       # 1-3 play, 4-8 lives, 9 high score, 10-11 two players,
@@ -90,7 +91,8 @@ COVER = {
     "trackfld": [("ref/cover.py", list(range(1, 13)), 20000),    # 1-3 play, 4-9 start event + qualify + lives, 10-11 two players, 12 DIPs
               ("shared:games/trackfld/ref/cover_sound.py", list(range(1, 13)) + [101, 102, 103], 20000)],   # the sound Z80 (seeds 1-12 the game's commands, 101-103 random)
     "sbasketb": [("ref/cover.py", list(range(1, 23)), 20000)],   # 1-3 play, 4-5 two players, 6-9 DIPs, 10-11 fast input, 12 the service mode, 13-14 late or no coin, 15-20 patterns, 21 the AUTOPLAY script, 22 the same with the score held high
-    "timeplt": [("ref/cover.py", list(range(1, 14)), 20000)],     # 1-3 play, 4-8 lives + start stage, 9 invincible, 10-11 two players, 12 DIPs, 13 10+ lives
+    "timeplt": [("ref/cover.py", list(range(1, 14)), 20000),      # 1-3 play, 4-8 lives + start stage, 9 invincible, 10-11 two players, 12 DIPs, 13 10+ lives
+                ("ref/cover_sound.py", list(range(1, 14)) + [101, 102, 103], 20000)],   # the sound Z80: the game's commands of ref/cover.py's seeds 1-13 (run again), 101-103 random
     "gyruss": [("ref/cover.py", list(range(1, 13)), 20000),        # 1-3 play, 4-9 infinite lives, 10-11 two players, 12 DIPs
                ("ref/cover_sound.py", [0], 20000),                 # the sound Z80: the game's commands (seed 1's play)
                ("ref/cover_sound.py", [1, 2, 3], 30000)],          # random commands
@@ -117,7 +119,7 @@ COVER = {
     "1942": [("ref/cover.py", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 60000)],   # 5-8: cheats (later stages), 9-12: two players, 13-16: lives only
     "blktiger": [("ref/cover.py", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 20000)],   # 4-11: cheats, one stage each
     "kungfum": [("ref/cover.py", list(range(1, 14)), 20000)],     # floors and bosses by MAME's cheat, high score, ending, DIPs
-    "trojan": [("ref/cover.py", list(range(0, 52)), 20000)],      # 0 AUTOPLAY, coins/play, levels 1-6 by DIP + cheats
+    "trojan": [("ref/cover.py", list(range(0, 53)), 20000)],      # 0 AUTOPLAY, coins/play, levels 1-6 by DIP + cheats, 52 the attract mode alone
     "ddragon": [("ref/cover.py", [0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21], 20000),   # attract, play, lives, 2 players
                 ("ref/cover.py", [-1, -3], 40000), ("ref/cover.py", [-2], 90000),     # recorded plays (missions 2-3)
                 ("ref/cover.py", [-4], 66000)],                                     # helped, to the ending
@@ -300,7 +302,8 @@ TESTS = {
                 ("tools/logic_test.py", ["6000", "--seed", "9"], None),    # invincible: many stages
                 ("tools/render_test.py", ["3000", "--start", "1000", "--every", "3"], None),
                 ("tools/render_test.py", ["4000", "--seed", "8", "--start", "1000", "--every", "5"], None),
-                ("tools/sprite_test.py", [], None)],               # edges, 16 shifts, holes, bands, 64 KB crossings
+                ("tools/sprite_test.py", [], None),                # edges, 16 shifts, holes, bands, 64 KB crossings
+                ("tools/sound_test.py", ["3000", "--seed", "4", "--tag", "timeplt_sim"], None)],   # the translated driver, AYs and YM against tools/sound.py
     "gyruss": [("tools/prepare.py", [], None),
                ("tools/build.py", ["--sim"], None),
                ("tools/logic_test.py", ["{n}"], 3000),
@@ -480,6 +483,10 @@ TESTS["bombjack"] = [("tools/prepare.py", [], None),
                      ("tools/sprite_test.py", [], None),          # edges, 16 shifts, 32x32 halves, holes, 64 KB
                      ("tools/sound_test.py", ["3000"], None)]     # the sound driver against sound.py
 assert set(COVER) == set(TESTS) == set(GAMES)
+# coverage scripts that read the other seeds' output (Scramble's and Frogger's sound: the cover<seed>.pkl sound logs;
+# Juno First's: sndlog*.pkl): `cover` starts them when the rest are done (started together, a first run found no
+# commands: Frogger's random seeds sent the driver into data, Scramble's seed 0 had 16 of 20 commands; 2026-12-15)
+AFTER_REST = ("games/scramble/ref/cover_sound.py", "games/junofrst/ref/cover_sound.py")
 
 
 def game_script(game, rel):
@@ -566,9 +573,11 @@ def main():
                 jobs.append([PY, game_script(game, script), str(s), str(frames)] + [str(x) for x in (extra[0] if extra else [])])
         if wanted and len(jobs) < len(wanted):
             sys.exit("port.py cover %s: not every seed is in COVER[%r]" % (game, game))
+        later = [j for j in jobs if Path(j[1]).as_posix().endswith(AFTER_REST)]
         with ThreadPoolExecutor(max_workers=os.cpu_count()) as ex:
-            codes = list(ex.map(lambda j: call(j, cwd=ROOT), jobs))
-        return max(codes)
+            codes = list(ex.map(lambda j: call(j, cwd=ROOT), [j for j in jobs if j not in later]))
+            codes += list(ex.map(lambda j: call(j, cwd=ROOT), later))
+        return max(codes, default=0)
     if cmd == "test":
         for script, args, default in TESTS[game]:
             n = rest[0] if rest and default is not None else str(default)

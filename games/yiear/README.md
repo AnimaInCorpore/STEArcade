@@ -262,9 +262,10 @@ Techniques other ports use that may apply:
 * **A page-crossing fall-through lost the flags** (lock-step seed 23, frame 13,728): `engine/m6809x.py` ends an
   instruction at an 8 KB page boundary with `move.w #pc,d7` / `jmp main_dispatch`, and the `move` changes the 68000
   flags that the dispatcher saves as the 6809's: Yie Ar's `CMPU #$5110` at $BFFF lost its Z before `BEQ` at $C003, one
-  object not compacted, 17 RAM bytes different 13,000 frames into a game.  `gen.py keep_flags_at_dispatch` keeps them
-  (2 sites here); the engine has the same flaw, other ports with an instruction across a page boundary may have it
-  (not changed here).  Seeds that only reach the first stages never executed it.
+  object not compacted, 17 RAM bytes different 13,000 frames into a game.  `gen.py keep_flags_at_dispatch` kept them
+  (2 sites here); since 2026-12-15 the engine does (`fallthrough`: `move.w sr,d5` / the load / `move.w d5,ccr`, the
+  same code), for every 6809 port: Hyper Sports 2 sites, Track & Field, Mikie and Super Basketball 3, Jail Break,
+  Juno First and Roc'n Rope 1, Double Dragon 4.  Seeds that only reach the first stages never executed it.
 * **Cheats must not fight the game**: MAME's infinite energy writes $508C only every 300 frames; set every frame it kept
   Buchu's round from ever ending.  An instruction-level trace (`TRACE=<frame> logic_test.py`) compares the reference's
   registers with the translation's at each instruction label (NOPs share an address: one false alarm).

@@ -24,7 +24,7 @@ from machine68k import Register as R
 from sim import Sim, TRAP1
 from machine import Video
 from paths import ROOT, build_dir
-from render_test import ste_picture, fine_of, LB, PIC_TOP, LEFT, PICW
+from render_test import ste_picture, fine_of, shown, call, LB, PIC_TOP, LEFT, PICW
 
 BUILD = build_dir('jailbrek')
 SLOTS = list(range(0, 0xC0, 4))
@@ -90,14 +90,14 @@ class Harness:
         self.run_to({sym['sim_render_ret']})
         cpu.w_reg(R.A7, a7)
         ready = mem.r8(sym['frame_ready'])
-        mem.w16(sym['prev_idx'], mem.r16(sym['shown_idx']))
-        mem.w8(sym['frame_ready'], 0)
-        mem.w16(sym['shown_idx'], ready - 1)
+        call(self, 'vbl_video')
         return mem.r32(sym['buf_base'] + 4 * (ready - 1))
 
     def check(self, label):
         base = self.render()
-        got = ste_picture(self.mem, base, fine_of(self.mem, self.sym, base))
+        vbase, fine, lw = shown(self.s)          # (as the shifter shows it: the registers vbl_video wrote)
+        assert vbase == base and fine == fine_of(self.mem, self.sym, base), (hex(vbase), hex(base), fine)
+        got = ste_picture(self.mem, base, fine, lw)
         full = self.v.render_raw(self.tmem)[16:240, 8:248]
         exp = self.pmap[full]
         self.sprite_pixels += int((full >= 256).sum())

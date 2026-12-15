@@ -32,16 +32,17 @@ player 2; Jaguar pads as the other ports.
 
 ## State
 
-* Reference machine (`tools/machine.py`): the picture equals MAME's within a few pixels (`ref/mame_cmp_mario.py`, the
-  WolfMAME 0.248 binary; 0 / 1 / 4 pixels differ in frames 1500 / 2500 / 700, fast sprites a step ahead).
+* Reference machine (`tools/machine.py`): the picture equals MAME 0.286's (`ref/mame_cmp_mario.py`: 0 pixels differ in
+  frames 700, 1500 and 2500, 2026-12-15; the WolfMAME 0.248 binary showed 0 / 1 / 4, fast sprites a step ahead).
 * Translation: 10450 instructions, 0 unsupported; lock-step against the reference over 8000 frames.
 * Picture: `tools/render_test.py` (seeds 1 and 5, 967 frames each) and `tools/sprite_test.py` (316 pictures, both screen
   orientations) show 0 differing pixels in the simulator.
 * Sound: MAME's recordings of the board on the DMA channel; checked in the simulator only, **not listened to**.
 * Not done: a coverage that reaches the later phases, full-game checks (`docs/port-status.md`), the DMA's bus cycles (6
   clocks a byte are modelled), the mid-frame latch writes (the title screen writes the gfx and palette bank at line 19),
-  the cocktail flip, the MAME 0.286 palette (the pens come from WolfMAME 0.248, a binary; the 0.286 source tree is
-  authoritative, AGENTS.md).
+  the cocktail flip.
+* Palette: the pens were dumped from WolfMAME 0.248; MAME 0.286 (the authoritative version, AGENTS.md: the resistor
+  network of `mario.cpp`, `compute_res_net_all`) gives the same 256 pens (2026-12-15).
 
 ## How it works
 

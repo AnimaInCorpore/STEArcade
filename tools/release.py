@@ -123,8 +123,9 @@ GAMES = [
      "fire (the power ball): Space, Control, Z, joystick fire, pad A/B/C.  The players take turns: both joysticks\n"
      "  and both pads move Mr. Do!.  coins: 5 / 6."),
     ("ladybug", "LADYBUG.PRG", "Lady Bug (Universal 1981)",
-     "work in progress: exact logic and picture against the reference, the turned 192 x 240 picture in 16 fitted\n"
-     "  colours; the two SN76489s' tones and noise on the YM",
+     "the arcade's full speed in play, 48-50 pictures a second (Hatari; the enemies plan their paths a little less\n"
+     "  often than the arcade's); exact logic and picture against the reference, the turned 192 x 240 picture in 16\n"
+     "  fitted colours; the two SN76489s' tones and noise on the YM",
      "Lady Bug has no button.  Arrows, either joystick or pad: move (the players take turns).  start: 1 / 2.\n"
      "  coins: 5 / 6."),
     ("mpatrol", "MPATROL.PRG", "Moon Patrol (Irem 1982)",
@@ -153,7 +154,8 @@ GAMES = [
      "move: arrows, joystick, pad D-pad.  shoot (button 1): Space, Control, Z, joystick fire, pad A.  pass (button 2):\n"
      "  X, pad B.  button 3: C, pad C.  Joystick 1 / pad A player 1, joystick 0 / pad B player 2."),
     ("jailbrek", "JAILBREK.PRG", "Jail Break (Konami 1986)",
-     "work in progress: exact logic, the 240 x 224 picture in 16 fitted colours, sound (see the game's README)",
+     "work in progress: about 83% of the arcade's speed, 19 pictures a second (Hatari, a recorded play); exact logic\n"
+     "  and picture (240 x 224 in 16 fitted colours); the SN76489 on the YM, the speech on the DMA (not listened to)",
      "move: the arrows, joystick, pad D-pad.  fire: Space, Control, joystick fire, pad A / C.  select weapon: X,\n"
      "  Alternate, pad B.  Player 2: joystick 0, pad B, W A S D Q E.  coins: 5 / 6, start: 1 / 2."),
     ("dkong3", "DKONG3.PRG", "Donkey Kong 3 (Nintendo 1983)",
@@ -176,6 +178,17 @@ GAMES = [
      "  translated, two AYs); later stages not reached",
      "left / right / up / down: the arrows, joystick, pad.  Button 1 (Space, Z, fire, pad A / C), button 2\n"
      "  (Control, X, pad B).  1/2 start, 5/6 coins."),
+    ("zaxxon", "ZAXXON.PRG", "Zaxxon (Sega 1982)",
+     "about 96% of the arcade's speed in play, about 21 pictures a second (Hatari); exact logic and picture\n"
+     "  (224 x 256, the screen turned as the arcade's), two 16-colour palettes (the background's colour banks); no\n"
+     "  sound (the arcade's discrete circuits)",
+     "steer: the arrows, joystick, pad D-pad (up dives, down climbs).  fire: Space, Control, Z, joystick fire,\n"
+     "  pad A / B / C.  coins: 5 / 6, start: 1 / 2."),
+    ("pengo", "PENGO.PRG", "Pengo (Sega 1982)",
+     "about 84% of the arcade's speed, 27 pictures a second (Hatari); exact logic (with the Z80's own time) and\n"
+     "  picture, 274 of the 288 lines; the WSG's voices on the YM",
+     "the arrows, the joystick or a pad move Pengo; Space, Control, Alternate, Z, fire or pad A / B / C push.\n"
+     "  One player at a time: both joysticks and both pads move him.  5 / 6 coin, 1 / 2 start."),
     ("galaxian", "GALAXIAN.PRG", "Galaxian (Namco 1979)",
      "work in progress: ~93% of the arcade's speed, ~27 pictures a second (Hatari); exact logic and picture\n"
      "  (the stars too), the turned 224 x 256 picture; the discrete sound board modelled on the YM",
@@ -189,16 +202,6 @@ GAMES = [
      "work in progress: ~78% of the arcade's speed, ~17 pictures a second (Hatari); exact logic (by the Z80's\n"
      "  cycles) and picture, the turned 224 x 256 picture; the sound board's Z80 translated, its AY on the YM",
      "the arrows / joystick / pad hop the frog.  coins: 5 / 6, start: 1 / 2."),
-    ("zaxxon", "ZAXXON.PRG", "Zaxxon (Sega 1982)",
-     "work in progress: exact logic and picture (224 x 256, the screen turned as the arcade's), two 16-colour\n"
-     "  palettes (the background's colour banks); no sound (the arcade's discrete circuits); speed: the game's README",
-     "steer: the arrows, joystick, pad D-pad (up dives, down climbs).  fire: Space, Control, Z, joystick fire,\n"
-     "  pad A / B / C.  coins: 5 / 6, start: 1 / 2."),
-    ("pengo", "PENGO.PRG", "Pengo (Sega 1982)",
-     "about 84% of the arcade's speed, 27 pictures a second (Hatari); exact logic (with the Z80's own time) and\n"
-     "  picture, 274 of the 288 lines; the WSG's voices on the YM",
-     "the arrows, the joystick or a pad move Pengo; Space, Control, Alternate, Z, fire or pad A / B / C push.\n"
-     "  One player at a time: both joysticks and both pads move him.  5 / 6 coin, 1 / 2 start."),
 ]
 # registered ports left out of the release: R-Type needs more than 4 MB while it is developed (all eight stages'
 # sprites pre-coloured); the user took it out on 2026-11-01 until it fits again
@@ -241,10 +244,15 @@ by those tests.  1942: 51,176 inputs / 426 RAM checkpoints; Donkey Kong: 38,200 
 Galaga runs the real 51XX MCU program since 2026-10-21 (the 54XX's explosions are still
 simulated); its full-game verification is pending.  Time Pilot has no sound yet.  Donkey Kong Junior, Pac-Man,
 Pooyan, Mr. Do!, Moon Patrol, Track & Field and Hyper Sports are new: their logic and picture are checked against
-the reference, their full-game verification is pending.  Mario Bros., Mikie, Yie Ar Kung-Fu, Super Basketball, Jail
-Break, Donkey Kong 3, Roc'n Rope, Juno First and Super Xevious are newer still: logic and picture are checked against
-the reference, their sound was not listened to and they were not played through; Juno First and Super Xevious are
-slow.  Dig Dug (3.66 MB, 18-33 pictures a second) is not in this release.
+the reference, their full-game verification is pending.  Mario Bros., Mikie, Yie Ar Kung-Fu, Super Basketball,
+Donkey Kong 3, Roc'n Rope, Juno First, Super Xevious and Jail Break are newer still: logic and picture are checked
+against the reference, their sound was not listened to and they were not played through; Juno First and Super
+Xevious are slow.  Jail Break's picture is new on the STE: 0.8's program showed a black screen, and the picture was
+wrong in Hatari until this release (its README, Lessons).
+Lady Bug, Galaxian, Scramble, Frogger, Zaxxon and Pengo are the newest: logic and picture are checked against the
+reference, their sound was not compared with the arcade's by ear (Zaxxon has none) and they were not played
+through.  Dig Dug (3.66 MB, 18-33 pictures a second) and Bomb Jack (new, its sound not yet listened to) are not in
+this release.
 R-Type is not part of this release: while it is developed it needs more than 4 MB of
 RAM.  See the source README for the five-color status
 legend and each port's limitations.  The performance descriptions below are prior per-port measurements,

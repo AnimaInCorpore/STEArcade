@@ -2,8 +2,8 @@
 
     python port.py mame mario [frames...] [--keep DIR]       # default 700 1500 2500
 
-One MAME run (engine/mame_frames.lua through engine/mame_cmp.py; MAME in the MAME environment variable, default the
-wolfmame-0248 of the F030Arcade checkout; ROM zips in assets/roms) dumps $6000-$77FF and the screenshot at each frame
+One MAME run (engine/mame_frames.lua through engine/mame_cmp.py; MAME in the MAME environment variable, default MAME
+0.286 (the authoritative version, AGENTS.md; WolfMAME 0.248 gives the same pens); ROM zips in assets/roms) dumps $6000-$77FF and the screenshot at each frame
 and logs the writes to the scroll register ($7D00) and the LS259 latch ($7E80-$7E87): the reference renders the dumped
 memory with the latches' values at the frame's end and the number of differing pixels is printed (0 = equal to MAME).
 """
@@ -13,7 +13,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "tools"), os.path.join(HERE, "..", "..", "..", "engine")]
-os.environ.setdefault("MAME", r"C:\Arbeit\F030Arcade\third_party\wolfmame-0248\mame.exe")
+os.environ.setdefault("MAME", r"C:\Arbeit\AmigaUniWarS\build\mame\mame.exe")
 import mame_cmp
 import machine
 from mario_pens import PENS

@@ -42,8 +42,10 @@ if _saved is not None:
 BUILD = build_dir('jailbrek')
 CODES = 512                                 # sprite codes (the key: code << 8 | colour << 2 | flip x << 1 | flip y)
 PREFIX = 'jb'
-SHARE = 1.0                                 # code for the most drawn shapes up to this share of the
-                                            # coverage's draws (the load budget: tools/release.py MAX_LOAD)
+LB = 168                                    # a buffer line's bytes (src/render.s LB)
+SHARE = 0.9999                              # code for the most drawn shapes up to this share of the
+                                            # coverage's draws (the load budget: tools/release.py MAX_LOAD; 2026-12-15:
+                                            # 523 of 578 shapes, ~150 KB less, the rest on the row path)
 
 
 def histogram():
@@ -170,7 +172,7 @@ def sprite_programs(v):
     cls, sets = transparency(v)
     keys, got = coverage_shapes(cls, SHARE)
     shapes = {shape_id(k, code, fx, fy): shape_masks(v, code, fx, fy, sets[k]) for k, code, fx, fy in keys}
-    progs, stream, st = sp.programs(shapes, len(sets) * CODES * 4, table=PREFIX + '_shapes',
+    progs, stream, st = sp.programs(shapes, len(sets) * CODES * 4, line=LB, table=PREFIX + '_shapes',
                                     stream_sym=PREFIX + '_sstream')
     print('transparency classes: %d %s; generated code: %%(routines)d routines (%%(code_lines)d lines) for %%(shapes)d '
           'shapes x 16 shifts x 3 clips (%.1f%%%% of the draws); stream blocks %%(stream_blocks)d, %%(stream_bytes)d '

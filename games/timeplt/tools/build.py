@@ -1,6 +1,8 @@
 """Build TIMEPLT.PRG for a 4 MB Atari STE (--sim: the Musashi build for the tests).
 
     python tools/build.py [--sim] [--debug] [--assets] [--frames N] [-D NAME=VALUE ...] [--tag T]
+
+-D NOSOUND=1: without the sound driver (tools/sndgen.py, src/sound.s; it needs ref/cover_sound.py's coverage).
 """
 from pathlib import Path
 import argparse
@@ -38,7 +40,16 @@ def main():
           len(report['unsupported']), 'unsupported')
     defs = list(args.defines)
     if not any(d.startswith('NOSOUND') for d in defs):
-        defs.append('NOSOUND=1')              # (no sound driver yet)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))     # (assets put Gyruss' tools on the path too)
+        for m in ('sndgen', 'sound'):
+            sys.modules.pop(m, None)
+        import sndgen                         # (the sound: ref/cover_sound.py's coverage)
+        from sound import ROM_SIZE
+        (build / 'snd.rom').write_bytes(sndgen.image()[:ROM_SIZE])
+        stext, srep = sndgen.generate()
+        (build / 'snd_code.s').write_text(stext)
+        print('sound: instructions', srep['instructions'], 'unsupported', len(srep['unsupported']), 'missing',
+              len(srep['missing']), 'helpers', srep['helpers'])
     tag = args.tag or ('timeplt_sim' if args.sim else 'timeplt')
     out = ROOT / 'run' / tag / 'TIMEPLT.PRG'
     out.parent.mkdir(parents=True, exist_ok=True)

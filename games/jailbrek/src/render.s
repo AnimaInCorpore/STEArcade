@@ -11,7 +11,7 @@
 ; there when its code or colour changed: its 8 rows converted on first use per (code, colour) into the tile cache (a
 ; long a row: the four planes' bytes, movep.l).  The colour RAM is $0000-$07FF, the video RAM $0800-$0FFF.
 ;
-; Display buffers (three) of BL lines x 160 bytes: buffer line = PIC_TOP + picture line Y, screen x = LEFT + X (X 0-239
+; Display buffers (three) of BL lines x LB (168) bytes: buffer line = PIC_TOP + picture line Y, screen x = LEFT + X (X 0-239
 ; = bitmap column - 8); 16 guard lines below the picture (and PIC_TOP above) for whole sprites.  A buffer is brought
 ; to the new picture row by row: tile row r (raw row 2 + r, picture lines 8r-8r+7) is copied from the playfield at its
 ; scroll + 8 ($2000 + row, bit 8 at $2020 + row: bitmap x shows playfield x + scroll) when it differs from what the
@@ -35,7 +35,8 @@
 ; culled.  Top and bottom: whole into the guard lines (cleared before the buffer's next picture).
 
 BL = PIC_TOP+224+16			; buffer lines
-LB = 160
+LB = 168				; a line's bytes: 21 groups, as many as the shifter reads with a fine scroll (LINEWID 0 then,
+					; 4 words without; LINEWID is unsigned: a 160-byte line cannot be shown with a fine scroll)
 BUFSZ = BL*LB
 NBUF = 3
 PIC0 = PIC_TOP*LB			; the picture's line 0 in a buffer
@@ -47,7 +48,7 @@ PF_LB = 384				; the playfield's bytes a line
 TC_SLOTS = 2048				; tile cache slots (32 bytes)
 SC_SLOTS = 1024				; sprite cache slots
 CODES = 512				; sprite codes (tools/assets.py CODES: the shape number)
-SC_SIZE = 8+2+16*6+16*8+16*8		; the shape record, the aligned plane words' address, n, (row * 160, mask << 16) a row, the 4 plane words a row (the row path), the same aligned (the generated code)
+SC_SIZE = 8+2+16*6+16*8+16*8		; the shape record, the aligned plane words' address, n, (row * LB, mask << 16) a row, the 4 plane words a row (the row path), the same aligned (the generated code)
 	ifnd REN_GEN
 REN_GEN = 1				; 1: the generated shape code (tools/assets.py sprite_programs); 0: every sprite on the row path (to measure)
 	endc
@@ -155,8 +156,8 @@ init_render:
 	move.b	2(sp),$ffff8203.w
 	move.b	3(sp),$ffff820d.w
 	addq.l	#4,sp
-	clr.b	$ffff8265.w		; (no fine scroll, the line width 160 bytes)
-	clr.b	$ffff820f.w
+	clr.b	$ffff8265.w		; (no fine scroll: the shifter reads 160 bytes, LINEWID skips the rest of the line)
+	move.b	#(LB-160)/2,$ffff820f.w
 	rts
 
 cache_flush:
@@ -201,15 +202,20 @@ vbl_video:
 	move.b	1(sp),$ffff8201.w
 	move.b	2(sp),$ffff8203.w
 	move.b	3(sp),$ffff820d.w
+	ifnd SIM			; (as Gun.Smoke, Black Tiger: the STE loads the base into the video counter before the VBL,
+	move.b	1(sp),$ffff8205.w	; so the base alone would show the buffer a frame later, under the fine scroll and line
+	move.b	2(sp),$ffff8207.w	; width written now: Hatari showed 12 of 60 frames 3 pixels off)
+	move.b	3(sp),$ffff8209.w
+	endc
 	addq.l	#4,sp
 	lsr.w	#1,d1			; (d1 = the index * 4: the buffer's fine scroll, a word each)
 	lea	buf_fine,a0
 	move.w	(a0,d1.w),d0
 	move.b	d0,$ffff8265.w
-	moveq	#0,d1			; the line width: 4 words less with a fine scroll (the shifter reads a group more)
-	tst.w	d0
-	beq.s	.lw
-	moveq	#-4,d1
+	moveq	#(LB-168)/2,d1		; the line width: the shifter reads a group more with a fine scroll (LINEWID is an
+	tst.w	d0			; unsigned byte: it can only add, so the line holds that group)
+	bne.s	.lw
+	moveq	#(LB-160)/2,d1
 .lw:	move.b	d1,$ffff820f.w
 	addq.w	#1,pic_shown
 .out:	movem.l	(sp)+,d0-d1/a0
@@ -1196,7 +1202,7 @@ draw_cell:
 	bra.w	.mr
 .out:	rts
 
-	; a row: (row * 160).w, (mask << 16).l; lsr.l by the shift: the first word's end mask in the upper word, the
+	; a row: (row * LB).w, (mask << 16).l; lsr.l by the shift: the first word's end mask in the upper word, the
 	; second's in the lower
 	; two words: X count 2, NFSR, DXI 8, DYI -6
 .m2:	move.w	#2,B_XC.w
@@ -1206,7 +1212,7 @@ draw_cell:
 	move.w	#-6,B_DYI.w
 	or.b	#NFSR,d1
 	move.b	d1,B_SKEW.w
-.r2:	move.w	(a0)+,d0		; row * 160
+.r2:	move.w	(a0)+,d0		; row * LB
 	move.l	(a0)+,d1		; mask << 16
 	cmp.l	d1,d7
 	beq.s	.s2
@@ -1310,7 +1316,7 @@ sprite_baked:
 	rts
 
 ; bake_sprite: d2 = the key (code << 6 | colour << 2 | flip x << 1 | flip y), a0 = the slot.
-; n, (row * 160, mask << 16) for the opaque rows in row order, then their 4 plane words.  jb_spr: per code 16 rows of
+; n, (row * LB, mask << 16) for the opaque rows in row order, then their 4 plane words.  jb_spr: per code 16 rows of
 ; 8 bytes (two pens a byte, the leftmost in the high nibble); MAME's flip x reverses the columns, flip y the rows.
 bake_sprite:
 	moveq	#0,d0
@@ -1451,7 +1457,7 @@ bake_sprite:
 	subq.w	#1,d1
 	bmi.s	.none
 .ord:	moveq	#0,d0
-	move.b	(a4)+,d0		; the row: (row * 160, mask << 16), its planes
+	move.b	(a4)+,d0		; the row: (row * LB, mask << 16), its planes
 	move.w	d0,d3
 	mulu	#10,d3
 	lea	bake_rows,a3

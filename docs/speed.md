@@ -167,7 +167,9 @@ register in the FAST maps).
 * **Horizontal scroll** (Gun.Smoke's D802, Kung-Fu Master, Trojan, Black Tiger, Double Dragon, Splatterhouse, R-Type,
   Dragon Spirit): keep the tiles at fixed buffer x and move the Shifter's window (video address + `$ffff8265`, the line
   width 4 words less with a fine scroll); twin columns (x and x + the ring's width) do horizontally what twin lines do
-  vertically.  The window's edges are then anywhere in a word: side bar clears need end masks, and text cannot use
+  vertically.  LINEWID ($ffff820f) is an unsigned byte: a buffer line must be at least 168 bytes (-4 on a 160-byte
+  line adds 504 bytes a line: Jail Break's four squeezed bands until 2026-12-15).  In the VBL write the video counter
+  ($ffff8205-$ffff8209) with the base: the base alone shows the new buffer a frame after the fine scroll written with it.  The window's edges are then anywhere in a word: side bar clears need end masks, and text cannot use
   `movep` at the screen.  Gun.Smoke's in-place software shift was slower (441k against 238k).
 * **Incremental virtual screens**: check only the cells that scrolled in; draw a new tile to its twins one page away too
   (outside the window), so the next page is ready; per display ring a damage list restored from the clean screen.
@@ -413,6 +415,44 @@ not been re-measured in Hatari since).
 | Rolling Thunder | H + V by the Shifter (R-Type's twin columns and lines, 64 pixel / 32 line margins, three display buffers) | `sprites.s`: parts made at build time (702) or on first use, row groups of one mask, a HOP 2 / OP 3 pass a row (c + 1 words, Y count 4, NFSR) | rectangles copied back from the clean buffer | the fixed layer's cells as runs of four, parts in a 2-way cache | one fixed 16 colours (fitted to seeds 0-5) |
 | Galaxian, Scramble, Frogger | per tile column: a strip (32 cells turned, twice: 512 pixels) composed with a skewed HOG Blitter copy a plane when its scroll or cells change (Scramble's landscape: every band every frame, ~35k a picture) | `sprite_programs` (row path for the line buffer's top clip) | rectangles and star pixels restored from the strips (no clean screen) | tiles | PROM exact (a second black keeps Galaxian's and Scramble's stars behind black tile pixels) |
 | Zaxxon | none: the sheared background (a 4096-line pixmap read with a 2:1 shear, wrapping every 256 lines) is pre-sheared once into a 256 x 4352 strip and copied per picture into the character layer's transparent runs only (a HOP 2 / OP 3 pass a run, skew from the window; the runs as generated code with immediates, made when they stay unchanged: ~75k Blitter + ~29k CPU a picture in play, 75k CPU interpreted); a ring was estimated dearer (black side bands, twin columns and lines kept per step) | `sprite_programs` per 16-pixel half of the 32 x 32 sprites (per-slot cache) | drawn lines from the character image F | characters composed into F (cell list); priority: F's opaque pixels copied back over each sprite half through a per-line opacity mask | two palettes (the background bank), 8 bank-pair slots + 7 sprite / text slots |
+
+## Carry-overs between ports: the survey of 2026-12-15
+
+All port READMEs, this file and the translators' options read again for what one port measured that another lacks.
+Most of the 2026-11-07 list below is still open: only Black Tiger and Frogger pass `flags_at=set()` (the others keep
+the flags at their idle hooks), only 1942 / 1943 have the Capcom kernel's scan native, only Bomb Jack uses `ldir_const`,
+only Jail Break `site_chains`, only Yie Ar and Double Dragon `static_write`.  New since then: Pengo's cycle budget in a
+register, Dig Dug's six frames in five VBLs (`round5`), Hyper Sports' `video_inline` and sound natives, Bomb Jack's
+`ldir_const`, Jail Break's per-site return chains.  Ranked by the evidence (none measured in the receiving port yet):
+
+| # | Port(s) | Technique, from | Evidence | Re-verify |
+|---|---|---|---|---|
+| 1 | Donkey Kong, DK Junior | six arcade frames in five VBLs (Dig Dug `round5`; Pac-Man's six-to-five) | both VBL-locked at 83% with 35% of a frame used (`dkong` README Speed, `dkongjr` README Speed); Dig Dug 82% -> 90% | the DMA sound's timing, late frames in Hatari |
+| 2 | Galaga | leaves in place, then `round5` (Dig Dug) | Dig Dug: leaves -5.5%, `round5` 82% -> 90% | all three CPUs in lock-step, the star throttle; `round5` costs pictures |
+| 3 | Track & Field, Time Pilot | sound natives `snd_idle` / tick / notes (Hyper Sports) | Hyper Sports 77.2k -> 74.0k, 24.6 -> 26.9 pictures/s; Track & Field's natives are enabled for Hyper Sports only (`trackfld/tools/sndgen.py`), its sound 15.3k of 35.0k | `sound_test.py`, the sound comparison |
+| 4 | Frogger | the Z80 cycle budget in d4's upper word (Pengo) | Frogger charges `subi.l #n,z80_cyc` in memory at every block (`frogger/tools/gen.py` `_charge`): 28-36 cycles instead of 16; Pengo 182k -> 107k with the frame-wait skip | the reference's charges (`budget.json`) |
+| 5 | Gun.Smoke, Black Tiger; 1942, 1943, Commando, Gun.Smoke, Trojan | the kernel scan native (1943); no flags at the idle hooks (Black Tiger) | 1943's scan 69,145 -> 66,503; Black Tiger -2.5% | lock-step, and that no handler reads the flags |
+| 6 | Gyruss | `fast_forms` on the sub CPU, sound natives | logic-bound at about 55%, sound 39% of the logic | 3.47 of 3.7 MB loaded already |
+| 7 | Mario, Donkey Kong 3 | writer marks (Yie Ar 62.2k -> 52.6k), per-sprite setup with drawn-lines damage (Time Pilot 114.4k+37.3k -> 73.2k+30.4k) | the tile compare 7-8%, sprite cells 31%, row restores 25% of a picture | `logic_test` mark check, `render_test`, `sprite_test` |
+| 8 | Jail Break, Super Basketball | `static_write` (Yie Ar -3.5%), `site_chains` (Jail Break -3.5%) | `main_io_w` 4.4k (Jail Break); I/O writes 4.3%, return dispatch 2.7% (Super Basketball) | lock-step on the recorded play |
+| 9 | Moon Patrol | leaves (Kung-Fu Master -3.4%), row marks (the 14k text compare), `sprite_programs` | sprite rows 30k of a 284k picture | lock-step, render tests |
+| 10 | Xevious | twin-line vertical hardware scroll (Commando 962k -> 255k) | a build without the picture copy: 34-37 arcade frames, 8.4-9.2 pictures/s against 29.6 / 7.4 (an upper bound; about +10-12% net, estimated) | a rewrite of `render.s`: every render test, Hatari |
+
+Tried and not worth it (do not repeat without a new reason): generated sprite code in Black Tiger (-2.7% for +2.5 MB),
+Galaga (94.1k -> 95.6k), Splatterhouse (`REN_GEN`, Hatari 13.96 -> 12.54) and Galaga '88 (`REN_SB2`, 9.74 -> 9.78); row
+reordering in Kung-Fu Master, Gyruss and Gauntlet (within 0.4%; Gauntlet 263.0k -> 270.3k); hardware scroll for the
+sprite-bound Super Basketball (100.4k+97.6k -> 135.8k+120.5k) and Jail Break (a tie); unshifted text as OP 3 in
+Commando (25.0k -> 26.4k); Double Dragon's restore from clean twins (608k -> 613k); Galaga's `CACHESPRITES`; Kung-Fu
+Master's front-cell stamps (30.21 -> 29.99); Xevious's narrower shared-RAM copy (-6.4% in Musashi, Hatari 28.8 -> 26.8);
+1943's `front_map` as words; 1942's sprites as bit planes (+12%); Yie Ar's 2-line passes (52.6k -> 54.8k); Dragon Spirit
+`PIC_EVERY` 8 and Bubble Bobble `TICK60` (fewer pictures); Rolling Thunder's coverage-weighted returns (5% slower);
+Defender's stars native; Bomb Jack's leaves of 32/64; Lady Bug's search budgets below 30.  Each figure is in the port's
+README.  Benchmarks: Bomb Jack's AUTOPLAY bench moved from 30.5 to 24.1 pictures/s because the build shifted 3 KB, and
+Gyruss's gave 36.0 / 13.6 against 33.4 / 12.7 for the same program on two trees: compare recorded plays (PLAYBACK) with
+fixed buffer layouts.  Super Basketball's 4-line compose passes are to be checked against the 256-cycle rule.
+
+Two need the user's decision first: Double Dragon's HUD as its own image (it changes the picture; its redrawn text costs
+~150k after a scroll) and leaving guard rows unerased outside R-Type (`AGENTS.md` allows it for R-Type only).
 
 ## Techniques that look applicable elsewhere (2026-11-07)
 

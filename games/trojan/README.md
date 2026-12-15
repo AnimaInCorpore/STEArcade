@@ -37,8 +37,11 @@ attack, **B** jump, **Option** coin, **Pause** start, keypad **1/2/5/6**, **\***
 
 ## State
 
-* Open: in Hatari the attract mode stops at an untranslated Z80 address, `$03C0` (z80_badpc, CRASH.TXT), after about
-  115 s (2026-11-07; release 0.7 stops there too): a coverage gap.
+* Fixed 2026-12-15: in Hatari the attract mode stopped at an untranslated Z80 address (z80_badpc, CRASH.TXT) after
+  about 115 s (releases 0.7 and 0.8 too).  The note said `$03C0`, but that is CRASH.TXT's count of untouched stack
+  longs; the target is d7 = `$0000B53D` (bank 0, `$B53D`, a `jp (hl)`): attract-mode code no seed reached, since all
+  of them coin from frame 700 or 900.  Seed 52 (the attract mode alone) covers it: 20,000 VBLs of the attract mode in
+  Hatari with no CRASH.TXT, the attract cycling back to the title.
 * Reference board equal to MAME 0.289 (one run, `engine/mame_frames.lua`): the picture 0 pixels and the pens 0 differ
   at 14 frames from 60 to 3600 and at 5000-13800; RAM, sprite buffer, registers, pens and the sound latch identical
   at every 10th frame through 3600 and every 250th through 13800; every stack write with MAME's value and beam
@@ -50,7 +53,7 @@ attack, **B** jump, **Option** coin, **Pause** start, keypad **1/2/5/6**, **\***
   word.  `sprite_test.py`: 2 rings x 16 fine scrolls, 17 sprites (both edges at every alignment, guards, flips,
   holes, a 64 KB crossing): all equal.  `native_test.py`: every in-place helper and the native equal to the Z80.
 * Hatari: every Blitter pass HOG and at most 256 bus cycles (`BLIT_STATS=256`: 0 over); border events late: 0 of
-  8000 VBLs.  Load size 2,779,608 bytes (text + data + BSS + 256; under the budget of
+  8000 VBLs.  Load size 2,781,430 bytes (text + data + BSS + 256; under the budget of
   [porting-guide.md "Memory and release"](../../docs/porting-guide.md#memory-and-release)).
 * Missing: speed (90% of the arcade's rate, 10-18 pictures a second, fewer while the game catches up; see Speed).
 * Missing: the ADPCM voices (shouts); flip screen (cocktail) is not drawn; one palette for the whole game
@@ -90,10 +93,10 @@ the schedule the STE runs (on `engine/z80.py`, flags as the translation keeps th
 `tools/gen.py`, coverage by `ref/cover.py SEED [FRAMES]` on the port schedule (build/trojan/cover*.pkl, kept as
 `docs/coverage.json` so a build needs no pickles): seed 0 the AUTOPLAY schedule, 1-3 and 16-21 coins, starts and
 random play that dies, 4-15 and 22-51 each level 1-6 from the starting-level DIP switch with MAME's cheats (lives
-`$CDA0`, energy `$C078`, time `$C079`) and input changes every 8-40 frames, -1 the recorded play: 15,059 bank/pc
-pairs (the last 50,000-frame seeds added 53).
+`$CDA0`, energy `$C078`, time `$C079`) and input changes every 8-40 frames, 52 the attract mode alone (no coin), -1
+the recorded play: 15,552 bank/pc pairs (the last 50,000-frame seeds added 53, seed 52 493).
 
-The translation (Black Tiger's bank-aware scheme): 16,543 instructions, the banked code at virtual addresses (banks
+The translation (Black Tiger's bank-aware scheme): 16,687 instructions, the banked code at virtual addresses (banks
 0, 1, 3 hold code), a jump into the window through the selected bank's dispatch table, a ret to a window return point
 direct when its bank is selected, the window's data through `g_winbase` (static reads always, indirect reads at the
 135 sites the coverage saw), `ld (nn),a` to $F808 / $F80C / $F80D / $F80E calls the runtime (a bank switch from

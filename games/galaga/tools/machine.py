@@ -107,14 +107,14 @@ class Gfx:
             c = prom[i]
             r = 0x21 * (c & 1) + 0x47 * ((c >> 1) & 1) + 0x97 * ((c >> 2) & 1)
             g = 0x21 * ((c >> 3) & 1) + 0x47 * ((c >> 4) & 1) + 0x97 * ((c >> 5) & 1)
-            # blue has two resistors only; MAME's colours reach 255 (0x51 + 0xAE), not 0xDE (checked against a
-            # MAME snapshot, ref/mame_cmp_galaga.py; the old source of galaga_v.cpp says 0x47 + 0x97)
-            b = 0x51 * ((c >> 6) & 1) + 0xAE * ((c >> 7) & 1)
+            # blue has two resistors only: 0x47 + 0x97 (at most 0xDE), as the authoritative MAME 0.286 source
+            # (galaga_v.cpp, AGENTS.md) and its binary; the MAME 0.289 binary shows 0x51 + 0xAE (ref/mame_cmp_galaga.py
+            # maps them)
+            b = 0x47 * ((c >> 6) & 1) + 0x97 * ((c >> 7) & 1)
             self.palette.append((r, g, b))
         for i in range(64):              # the stars
             m = (0x00, 0x47, 0x97, 0xde)
-            mb = (0x00, 0x51, 0xAE, 0xFF)
-            self.palette.append((m[i & 3], m[(i >> 2) & 3], mb[(i >> 4) & 3]))
+            self.palette.append((m[i & 3], m[(i >> 2) & 3], m[(i >> 4) & 3]))
         self.char_lut = [(v & 0x0f) | 0x10 for v in load("prom-4.2n")]     # colour*4+pen -> palette
         self.sprite_lut = [v & 0x0f for v in load("prom-3.1c")]
         self.rgb = np.array(self.palette + [(0, 0, 0)], np.uint8)        # index 96: black fill

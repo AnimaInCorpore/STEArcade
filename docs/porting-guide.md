@@ -74,8 +74,9 @@ Donkey Kong's reference had two errors that this found on 2026-10-08, neither vi
   `pen_color()` for the 256 pens.  Do the same for any game whose reference computes colours from PROM weights.
 
 The 2026-10-08 checks of Galaga found that `decode_gfx` made the first plane the *least* significant bit (MAME: the
-most significant; pixel values 1 and 2 of every character and sprite were swapped) and a wrong blue (0x47/0x97 against
-MAME's 0x51/0xAE).  Bubble Bobble needed nothing.  All three now show 0 differing pixels
+most significant; pixel values 1 and 2 of every character and sprite were swapped) and a blue that differed from MAME
+0.289's (0x47/0x97 against 0x51/0xAE; 0.286, the authoritative version, has 0x47/0x97: see below).  Bubble Bobble
+needed nothing.  All three now show 0 differing pixels
 (`games/<game>/ref/mame_cmp_<game>.py`).
 
 How (`engine/mame_dump.lua`, `games/dkong/ref/mame_cmp_dkong.py`; MAME is `/opt/homebrew/bin/mame`, 0.289; the ROM
@@ -92,7 +93,9 @@ with the reference and count differing pixels (`venv/bin/python games/dkong/ref/
   log (Bubble Bobble's PAL dumps nobody has).
 * **Binaries and the authoritative source can differ** (Galaga's blue: the 0.286 source says 0x47/0x97, MAME 0.289
   produces 0x51/0xAE).  The source is the truth (`AGENTS.md`); a binary is still useful for pictures and traces of the
-  drivers whose source is the same in both.  Galaga's reference still uses 0.289's blue (not changed yet).
+  drivers whose source is the same in both.  Galaga's reference has 0.286's blue since 2026-12-15 (its compare tool maps
+  a later MAME's blue); a MAME 0.286 binary with all drivers draws it so (0 pixels differ), and gives Mario the same pens
+  as the WolfMAME 0.248 its table was dumped from.
 * **Several frames in one run, write logs with the beam line** (`engine/mame_frames.lua` + `engine/mame_cmp.py`; Track
   & Field, Hyper Sports, Gyruss): dumps of any CPU's ranges, snapshots and pens at a list of frames, and a log of the
   writes to TAPS ranges.  A write tap installed while the autoboot script loads is silently lost (install it at the
@@ -186,7 +189,10 @@ discovery"; where a port has recordings, its schedule has to leave them as the a
 * **Every phase of the game, not only the attract mode and the play**: Galaga 0.2 stopped at the high-score name
   entry, whose two jump tables no coverage run had reached.  Seed the states a short run never gets to (a high score, a
   game over, the ending) by poking the arcade's RAM in `ref/cover.py`, and keep a crash dump (CRASH.TXT) that names the
-  unknown pc.
+  unknown pc.  Include a seed that never inserts a coin: Trojan's attract mode stopped after about 115 s in Hatari
+  (releases 0.7 and 0.8) because every seed coined at frame 700 or 900 (fixed by seed 52, 2026-12-15).  Read the pc
+  from the dump's registers (Trojan's `z80_badpc`: d7 = pc | bank << 16), not the count of untouched stack longs
+  that follows the stack words (`$03C0` there was taken for the pc).
 * **MAME's cheats reach the later stages** (`third_party/mamecheats/cheat.7z`, the set's xml: lives, invincibility, a
   level skip).  Coverage and the lock-step test need them.  Cheats that patch code (Gun.Smoke's start round changes an
   operand) need the same patch in the translated instruction for a lock-step test.

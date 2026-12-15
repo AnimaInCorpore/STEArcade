@@ -127,7 +127,7 @@ def coverage():
     doc = DOCS / 'coverage.json'
     covers = sorted(BUILD.glob('cover*.pkl'))
     if covers:
-        require_coverage('trojan', [f'cover{s}.pkl' for s in range(52)])    # (some only: the committed facts would shrink)
+        require_coverage('trojan', [f'cover{s}.pkl' for s in range(53)])    # (some only: the committed facts would shrink)
         pcs, wread, stores = set(), set(), {}
         for p in covers:
             d = pickle.loads(p.read_bytes())

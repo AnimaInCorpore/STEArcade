@@ -1,5 +1,5 @@
 """Mario Bros.' 256 pens (0xRRGGBB), dumped from MAME (wolfmame 0.248, `mario`, Nintendo monitor): palette:pen_color(i), see
-ref/mame_cmp_mario.py.  The palette is the resistor network of mario.cpp (compute_res_net_all, darlington stages), not a sum
+ref/mame_cmp_mario.py; MAME 0.286 (the authoritative source's version, AGENTS.md) gives the same 256 pens (2026-12-15).  The palette is the resistor network of mario.cpp (compute_res_net_all, darlington stages), not a sum
 of weighted bits.  Bytes 0-255 of the colour PROM, inverted; the pens of the standard-monitor setting are not used."""
 PENS = [
     0x000000, 0x2b4b08, 0x9cb612, 0xfefcff, 0xe8070a, 0x70710c, 0x032403, 0x000000,

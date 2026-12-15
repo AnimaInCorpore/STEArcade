@@ -10,7 +10,7 @@
 # separately, from the first arcade frame on.
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
-PY=venv/bin/python
+PY=${PY:-venv/bin/python}
 FRAMES=${1:-6000}
 BENCH=run/timeplt_bench; mkdir -p $BENCH
 MODE="-D AUTOPLAY=1"; [ -n "$PLAY" ] && MODE="-D PLAYBACK=1"
@@ -21,7 +21,7 @@ rm -f $BENCH/COUNTERS.BIN $BENCH/RATE.BIN $BENCH/CRASH.TXT
 HATARI=${HATARI:-/Users/saschaspringer/Work/F030Arcade/third_party/hatari/build/src/hatari}
 TOS=${TOS:-/Users/saschaspringer/Work/F030Arcade/third_party/tos/tos206de.img}
 (cd $BENCH && exec "$HATARI" --machine ste --memsize 4 --tos "$TOS" --fast-boot true --cpu-exact true --compatible true \
-  --sound off --confirm-quit off --statusbar false --fast-forward true --log-file hatari.log TIMEPLT.PRG) > /dev/null 2>&1 &
+  --sound ${SOUND:-off} --confirm-quit off --statusbar false --fast-forward true --log-file hatari.log TIMEPLT.PRG) > /dev/null 2>&1 &
 HP=$!
 for i in $(seq ${WAIT:-600}); do sleep 1; [ -f $BENCH/COUNTERS.BIN ] || [ -f $BENCH/CRASH.TXT ] && break; kill -0 $HP 2>/dev/null || break; done
 sleep 1

@@ -68,9 +68,9 @@ joysticks and both pads move the fighter.  Jaguar pad / PowerPad (STE enhanced p
 * Missing: a lock-step test of the main and sub CPU's translated code against the reference (`schedule_test.py`
   checks the reference only; translator changes are checked with `engine/xdiff.py` against the build before).
 * Missing: the 54XX's program on the STE (it runs in the reference only; the STE simulates the explosion).
-* Open: the reference's blue is MAME 0.289's (`0x51 / 0xAE`, checked against a MAME snapshot); the authoritative 0.286
-  source says `0x47 / 0x97` ([porting guide](../../docs/porting-guide.md#against-mames-picture-every-port)): not
-  changed yet.
+* Palette: blue `0x47 / 0x97` (at most `0xDE`), as the authoritative MAME 0.286 source and binary (2026-12-15:
+  `ref/mame_cmp_galaga.py` against MAME 0.286, 0 of 580 pens and 0 pixels differ in frames 900 and 1500).  MAME 0.289
+  draws `0x51 / 0xAE` (up to `0xFF`); the reference had that until 0.9, so the STE's blues are a little darker now.
 * Open: which 11 of the 288 lines to lose (the STE shows 277 from `CROP_TOP` = 24).
 * Open: the starfield change of 2026-11-02 is not measured in Hatari; no PPO profile yet (`engine/ppo_profiles.py`).
 

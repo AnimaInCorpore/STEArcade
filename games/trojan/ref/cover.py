@@ -3,7 +3,7 @@
     python games/trojan/ref/cover.py SEED [FRAMES]       -> build/trojan/cover<SEED>.pkl
 
 Seeds 1-3: the attract mode, then coins, starts and random play (the game's own lives: game overs, the high score
-entry when a score makes it).  Seeds 22-45: every level again with input periods 8, 20, 40, 16 frames.  Seeds 4-15: a game from the starting level (the DIP switch SWB 6-8, levels 1-6:
+entry when a score makes it).  Seed 52: the attract mode alone, never a coin (its later scenes: bank 0 $B53D).  Seeds 22-45: every level again with input periods 8, 20, 40, 16 frames.  Seeds 4-15: a game from the starting level (the DIP switch SWB 6-8, levels 1-6:
 seed 4 + level - 1 and seed 10 + level - 1) with MAME's cheats (infinite lives $CDA0, energy $C078, time $C079: every
 level's code runs, its boss included), the play mostly walking right with random attacks, jumps and turns (seeds
 10-15 change the input faster).  Records (bank or -1, pc) of every instruction executed, the sites that read the ROM
@@ -30,6 +30,8 @@ def schedule(seed):
     if seed == 0:
         from logic_test import auto_inputs
         return None, False, lambda f: auto_inputs(f)[:2]
+    if seed == 52:                              # the attract mode alone (no coin: the other seeds coin from frame 700 or
+        return None, False, lambda f: (0xFF, 0xFF)   # 900; Hatari stopped at bank 0 $B53D after ~115 s of it, 2026-11-07)
     if seed == -1:                              # (the recorded play, tools/play_search.py: its lives kept)
         import playbot
         play = playbot.load(build_dir('trojan') / 'play_inputs.bin')
