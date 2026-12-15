@@ -44,11 +44,12 @@ cheats does not count as a full playthrough: see the [status rules](docs/port-st
 
 ## Download
 
-[Release 0.8](https://github.com/AnimaInCorpore/STEArcade/releases/tag/v0.8) (2026-11-20): `STEArcade-0.8.zip` holds
-one ready-to-run program per game (no ROM files needed), a bootable floppy disk image in `DISKS/` for each game that
-fits on one disk, and a README.TXT with the controls. You need an Atari STE with 4 MB. Not included: R-Type (needs
-more memory while it is developed), Dig Dug (on hold), Rolling Thunder (not playable yet) and the experimental games
-other than Juno First and Super Xevious. The sources here may be newer than the release.
+[Release 0.9](https://github.com/AnimaInCorpore/STEArcade/releases/tag/v0.9) (2026-12-15): `STEArcade-0.9.zip` holds
+one ready-to-run program for each of its 36 games (no ROM files needed), a bootable floppy disk image in `DISKS/` for
+each game that fits on one disk, and a README.TXT with the controls. You need an Atari STE with 4 MB. Not included:
+R-Type (needs more memory while it is developed), Dig Dug (on hold), Bomb Jack (its sound not yet listened to),
+Rolling Thunder (not playable yet) and the experimental Defender, Splatterhouse, Galaga '88, Mr. HELI and Dragon
+Spirit. The sources here may be newer than the release.
 
 ## Controls
 
