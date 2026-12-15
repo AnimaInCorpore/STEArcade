@@ -553,18 +553,23 @@ vbl:
 	; register state afterwards is dropped: the handler restores every Z80 register
 	; itself, and the interrupted code may hold a half-done value in d5 / d7.  While
 	; the runtime renders (this VBL interrupted the renderer, not the main CPU), the
-	; main CPU's registers are in main_ctx.
+	; main CPU's registers are in main_ctx.  A VBL between the two byte moves of a
+	; push af / pop af finds the Z80 SP (a5) odd: the token and the handler's word
+	; pushes would fault, so the IRQ waits for the next VBL, as after a di.
 
 	tst.b	G_IO1+$6820
 	beq.s	.no_irq1
 	tst.b	g1_iff			; the program's ei / di
 	beq.s	.no_irq1
-	clr.b	g1_iff			; (the handler's ei sets it again)
 	movem.l	(sp),d0-d7/a0-a6
 	tst.b	in_render
 	beq.s	.regs1
 	movem.l	main_ctx,d0-d7/a0-a6
 .regs1:
+	move.w	a5,d7
+	btst	#0,d7
+	bne.s	.no_irq1
+	clr.b	g1_iff			; (the handler's ei sets it again)
 	move.w	#TOKEN,-(a5)
 	move.l	#.after_irq1,g1_ret_to
 	st	in_irq1

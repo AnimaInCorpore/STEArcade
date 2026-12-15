@@ -414,6 +414,18 @@ venv/bin/python games/galaga/tools/n51_test.py 3000        # the build's 51XX tr
 
 ## Lessons
 
+### 2026-12-15: an interrupt between the two bytes of a push af
+
+Donkey Kong crashed when a VBL fell between the two byte moves of a translated `push af` / `pop af` (the Z80 SP odd,
+the handler's word pushes fault: its README, Lessons).  Galaga's VBL runs the main CPU's IRQ on the interrupted main
+thread the same way (the token is a word push).  The reference (`machine.py`, 8000 frames of attract and random play)
+runs the main CPU's `push af` / `pop af` with the interrupts on only at `$0A63` / `$0A67`, twice in all; the others
+ran with the interrupts off (the NMI and IRQ handlers, `$2296`) or not at all (`$1D6D`).  An odd-SP counter in the VBL
+found none in 96000 Hatari VBLs of attract mode (60000; 30000 without sound; 6000 with a histogram of the saved SP's
+low byte, which showed the main thread's real depths).  The VBL now tests the interrupted a5 anyway (three
+instructions): odd, the IRQ waits for the next VBL, as after a `di`.  The 06XX NMIs start at the control write, a whole
+instruction; the sub and sound CPUs run from saved contexts.
+
 ### 2026-10-21: the reference against MAME with the real MCUs
 
 * The reference's main CPU writes the latch that releases the 54XX 16.4 lines earlier than MAME's (frame 699, line

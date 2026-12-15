@@ -270,8 +270,9 @@ two bytes of a `push af` / `pop af` leaves it odd, and the NMI's `push bc` raise
 Besides the NMI's own the program has 11 (`$05A0-$060C`, `$1B16-$1B2C`).  The window was there with one NMI a VBL
 too (that build ran 20000 VBLs clean once; not explained why the new timing met it).  The VBL now tests the saved
 a5 and owes such a frame to the hook, which runs at a whole stack (`NMIs deferred` in `frametimes.py`: 2 in one
-3000-frame attract run; three runs of 30000 VBLs clean).  Galaga and Dig Dug run interrupt handlers on interrupted
-translated code the same way: not checked there.
+3000-frame attract run; three runs of 30000 VBLs clean).  Galaga and Dig Dug run the main CPU's IRQ on the interrupted
+thread the same way: no odd SP met in their Hatari runs, the window real in the reference (Dig Dug's main thread uses
+`push af` all the time); their VBLs test a5 now too (their READMEs, Lessons; `docs/porting-guide.md`).
 
 ### 2026-10-12: clipping at the side edges costs nothing
 
