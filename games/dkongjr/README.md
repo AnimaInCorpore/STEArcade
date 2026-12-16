@@ -208,4 +208,16 @@ $0747), among them the title logo ($07CB: palette cycling, tile bank 1, the only
 No playtest beyond the attract mode and the first stages in Hatari yet; the render test covers all four stages by
 `$6227`.
 
+A recorded expert game (MARP, 2026-12-15; [docs/marp.md](../../docs/marp.md)): `dkg_dkongjr_1323200_wolf106.zip`
+(WolfMAME 0.106, raw, 736,041 frames).  `ref/marp_replay.py` is Donkey Kong's harness with Junior's board and lock-step
+pair (`games/dkong/ref/marp_replay.py`: MAME's Z80, the 0.106 60 Hz frame of 51,200 cycles where MAME 0.286's source
+has 50,688, recording frame n + 1 driving reference frame n).  The reference follows the recorded game to its end:
+level 22, **1,323,200 points, MARP's listed score**.  `cut`: its 244 snapshots into `tools/logic_test.py`'s lock-step
+pair, 600 frames each (the last one 532, the recording ends): 146,332 frames exact, levels 1-22.  The first run of the
+cuts stopped at snapshots 138 (frame 418,766, level 14) and 185 (frame 560,622): the translation had no code at
+`$5E26`.  The `rst $28` table at `$1648` (index `$6388`) was bounded to 6 entries in `tools/gen.py` (the word after
+the seventh, `$3A00`, leads the discovery into data); the seventh, `$5E26`, is code with a table of its own (`$5E2A`,
+3 entries), and the recorded game takes it with `$6388` = 6 (the coverage seeds never did).  `rst28_counts` is now `{$1648: 7, $5E2A: 3}`
+(9,666 translated instructions, 205 more).
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

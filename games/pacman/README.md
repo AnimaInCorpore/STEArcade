@@ -252,6 +252,18 @@ wave 5 at 16, so the period has to be divided by the harmonic itself.
 
 ## Verification
 
+A recorded expert game (MARP, 2026-12-15; [docs/marp.md](../../docs/marp.md)): `jhp_puckman_3333360_wolf178.zip`
+(WolfMAME 0.178, MAMEINP 3.5, 1,415,424 frames; DSW1 $CD: 5 lives, bonus at 10,000).  It is a game of `puckman`
+(Namco's ROMs: the same board and RAM as the port's `pacman`); `ref/marp_replay.py ref` runs `tools/machine.py`'s board
+(engine/z80.py, MAME's schedule) with puckman's program ROMs from `assets/roms/puckman.zip`, recording frame n driving
+reference frame n.  It follows the recorded game to its end: level 256's split screen, **3,333,360 points, MARP's
+listed score** (the six-digit score wraps; the harness counts the millions), 5 h 35 min in Python.  MAME 0.286's
+playback of the recording agrees: the reference's RAM equals MAME's at frames 50,000, 100,000, 150,000, 200,000 and
+250,000 (scores 31,370 to 205,020) but for one to three stack bytes below SP (`$4FA4`, `$4FBC`, `$4FBE`: where the
+IRQ found the CPU); MAME was not run further.  `ref/marp_replay.py cut`: its 471 snapshots into the translated program (the `--sim` build on
+Musashi) and the port's reference (Midway's ROMs) in lock-step, 600 frames each: 282,600 frames, RAM, latch, vector,
+IFF1, WSG registers and sprite coordinates exact every frame, every video RAM change marked, levels 1-256.
+
 The coverage seeds (random play to the game over, levels 1-28 and 250-255 and the intermissions by MAME's cheats, two
 players, the DIP switches, the rack test) and two random-play seeds outside the coverage are the lock-step and render
 evidence above; AUTOPLAY runs in Hatari reached the game over.  Wanted for **Complete**: a natural playthrough in Hatari

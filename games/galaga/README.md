@@ -488,6 +488,20 @@ Musashi's `render_test.py` finds 0.
 
 ## Verification
 
+A recorded expert game (MARP, 2026-12-16; [docs/marp.md](../../docs/marp.md)): `bar_galaga_6169130_wolf183.zip`
+(WolfMAME 0.183, MAMEINP 3.5, 851,948 frames, 3 h 54 min; DSWA $F6, DSWB $C7: difficulty 2 (MAME's "Hardest"), 1 coin 1 credit, no
+bonus, 5 fighters).  `ref/marp_replay.py ref` runs `tools/machine.py`'s board (three engine/z80.py CPUs, the real
+51XX and 54XX) with the recording's ports mapped as the 0.184 driver hands them to the 51XX (IN0L fire and starts,
+IN0H coins, IN1L the joystick).  Two coins (frames 997 and 1010) and start 2 (1049) start a two-player game, in the
+reference and in MAME 0.286's playback alike; the player's first move is at 1503, the first shot at 3095.  It does
+**not follow the recording**: with the real 51XX the scores stay small; with `--hle` (the 51XX as MAME 0.183 had it:
+namco51.cpp's C simulation, the MB8843 not run; `machine.Namco51`) the first turn's player reaches 39,140 by frame
+11,000 and both games are over by about frame 16,000 (39,590 and 1,470 points); recording frame n + 1 driving frame n
+does worse (4,810 and 950).  MAME 0.286 (real 51XX) leaves it too: 3,010 and 1,750, both games over before frame
+20,000.  WolfMAME 0.169 does not start a game from it.  So the recording needs 0.183's simulated 51XX and 0.183's
+CPU interleave; the frame where the reference first parts from it is not located (no 0.183 build to compare).  No
+cut: the port has no lock-step driver of its translated CPUs against the reference (Missing, above).
+
 Hatari runs of the attract mode (9,000 VBLs), random keys with `-D RESETTRAP=1`, the name entry with a forced score;
 coverage seeds 1-7 (20,000-30,000 frames).  No recorded natural play and no full playthrough; no PPO profile.
 
