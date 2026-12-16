@@ -301,6 +301,25 @@ not reached, and level 12 ended in a bus error. It follows the 7 tables now. Bec
 Lock-step of the patched program against the original over attract mode and random plays of 1-4 players in levels
 3-30, the reference board against MAME's traces and memory over two loops of the attract mode, the picture and sprite
 tests, the sound tests and a Hatari recording; Hatari runs of the attract mode and scripted level-1 play. No full
-playthrough, MARP replay or play against MAME yet.
+playthrough or play against MAME yet.
+
+A recorded expert game (MARP): `ter_gauntlet_1126715_wolf106.zip` (WolfMAME 0.106 raw, 593,731 frames, 165 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py`:
+
+* **The reference follows it to about frame 11,500** (`marp_replay.py ref`, 2026-12-16): `tools/machine.Gauntlet`
+  (68010, 6502, POKEY, TMS5220, the slapstic, the EEPROM blank at power-on) with the recording's ports 0-3 at
+  $803000-$803006, port 4's service bit at $803008 and port 5 as the 6502's coin byte; one coin in slot 4, so the
+  Elf plays alone.  Record k + 5 drives frame k: the game is frame-locked from the join and repeats every 16 frames of
+  shift, and only shifts 5 mod 16 keep the Elf alive (the random number at $904846 is never set: the attract mode's
+  history before the join decides it).  Level 2 from frame ~7,800, 2,670 points at frame 12,000; from ~11,500 the
+Elf's health drains (dead before frame 18,000 with 3,780 points):
+  where crowds build up, the frames the game loses depend on CPU cycles, and `engine/m68kmame` (Musashi 0.289) charges
+  no cycles per shifted bit below the 68030, where the 0.286 source and 0.106 charge 2 (the source is authoritative;
+  a core with the per-bit cycles did not follow either).
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 29 snapshots, one per 1,000 frames of a 30,000-frame run
+  (levels 1-2, then the attract mode), at the main loop's idle point ($40C22-$40C28, nothing pending), each loaded
+  into the original and the patched program (`stemodel.PortModel`, the pair `tools/logic_test.py` compares; the
+  pointer longs moved to the STE map) and run 600 frames in lock-step: 17,400 frames, video RAM, palette, work RAM,
+  EEPROM, sound commands, idle points and the writers' marks exact.
 
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

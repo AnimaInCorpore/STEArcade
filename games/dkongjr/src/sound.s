@@ -23,7 +23,9 @@
 ; starts a patch; fall stops when $7D81 drops (the game holds it 41-48 frames).
 ;
 ; The game's own driver (Z80 $00E0, in the NMI) rewrites the ports every frame, so
-; sound_update only compares them with the last frame.
+; sound_update only compares them with the last frame: it runs after every NMI (six in
+; five VBLs: some pins are held for one frame only), the YM patches step once a VBL
+; (ym_play: they are measured in 50 Hz frames).  The clips play in real time.
 ;
 ; ------------------------------------------------------------------------------
 
@@ -111,10 +113,10 @@ stop_sound:
 	clr.b	$ffff8901.w
 	bra.s	ym_silence
 
-; Once a frame after the Z80 NMI.  a6 = z80_block.  d0-d4/a0-a2 are used.
+; After every Z80 NMI (and in a VBL without one).  a6 = z80_block.  d0-d4/a0-a2 are used.
 
 sound_update:
-	bsr	ym_update
+	bsr	ym_edges
 
 	; $7C00: a change to a one-shot tune starts it; leaving a background tune stops it.
 	moveq	#$1f,d0
@@ -187,11 +189,11 @@ sound_update:
 .done:	rts
 
 ; The YM channels.  A rising edge on $7D00 (walk, A; walk2 when $7D07 is set), $7D01 (jump,
-; B), $7D02 (climb, C), $7D81 (fall, A) starts the patch; each frame writes its next
-; (period, volume), and a frame of volume 0 after the last entry.  Fall ends early when
-; $7D81 drops.
+; B), $7D02 (climb, C), $7D81 (fall, A) starts the patch (ym_edges, after every NMI); each
+; VBL writes its next (period, volume), and a frame of volume 0 after the last entry
+; (ym_play).  Fall ends early when $7D81 drops.
 
-ym_update:
+ym_edges:
 	moveq	#0,d0			; the latches take bit 0 of the data
 	pin_bit	$7d81			; bit 3
 	pin_bit	$7d02			; bit 2
@@ -207,7 +209,7 @@ ym_update:
 	move	#1,ym_chan+4
 .held:	not.b	d1
 	and.b	d1,d0			; rising edges
-	beq.s	.play
+	beq.s	.none
 	lea	ym_patches,a0
 	btst	#0,$7d07(a6)		; walk: the second form while $7D07 is set
 	beq.s	.walk1
@@ -233,8 +235,12 @@ ym_update:
 	addq	#1,d2
 	tst.b	d0
 	bne.s	.start
+.none:	rts
 
-.play:	lea	ym_chan,a1
+; Once a VBL, after its NMIs.  d0-d4/a0-a1 are used.
+
+ym_play:
+	lea	ym_chan,a1
 	moveq	#0,d2			; channel
 .ch:	move	4(a1),d3		; frames left (with the silent one)
 	beq.s	.next

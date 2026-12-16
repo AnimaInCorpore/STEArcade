@@ -11,7 +11,8 @@ Memory-mapped I/O: the inputs $9000-$9003 and IN2 $E000 are read from the block 
 store into $B000-$CFFF (the SN76489s: `ld (hl),n`, `ld (nn),a` ...) is followed by a call that hands the stored byte
 (read back from the block) to the sound ring (lb_snd_*); the video latch $A000-$A007, the sprite RAM $7000-$73FF and
 the video RAM are plain stores the renderer reads; the stores to the video RAM ($D000-$D7FF, the coverage's write
-sites) list the cell they hit (lb_mark_*: the address & $3FF).  `rrd` / `rld` of the ROM (the sound driver reads its
+sites, and every store of code no seed ran: discover.uncovered_writes) list the cell they hit (lb_mark_*: the
+address & $3FF).  `rrd` / `rld` of the ROM (the sound driver reads its
 tables' nibbles: `rrd` then `rld` of the same byte, which on the board leave it as it is) and of DSW1 ($9003, the coin
 handlers) are translated without their store (no_store: MAME ignores writes there).  `ld sp,$67FF` starts the stack
 at $67FE (machine.LadyBugPort.SP_FIX: word pushes need even addresses).  `ld a,($8000)` (the IRQ's "interrupt enable?"
@@ -187,9 +188,15 @@ def tile_marks(code, writes):
     return out
 
 
+#: colour RAM stores no coverage seed reaches, (pc, an address it writes): $30F4's colour 7 for a letter not yet
+#: collected, $3154's top multiplier step ($609F / $60A2 >= 3; the MARP recording, docs/marp.md)
+STATIC_WRITES = {(0x310F, 0xD4BD), (0x318E, 0xD6BD), (0x3190, 0xD6BD)}
+
+
 def generate():
     rom = image()
     pcs, jumps, writes, io, ports, halts = coverage()
+    writes = writes | STATIC_WRITES
     pcs = {p for p in pcs if p < ROM_END}
     roots = {0, 0x38, 0x66} | set(HOOKS) | {j for j in jumps if j < ROM_END}
     cache = {}
@@ -215,7 +222,8 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    extra = discover.uncovered_writes(code, pcs, 0xD000, 0xD800)    # (MARP: $08FB's bonus value at $D1F0 / $D210)
+    marks = tile_marks(code, writes | extra)
     for pc, m in sound.items():
         marks.setdefault(pc, []).extend(m)
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=LEmitter, ijmp_flags=True, flags_at=set(HOOKS),

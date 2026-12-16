@@ -180,5 +180,27 @@ from 0x40 matched only at small positions.  Check a derived formula against the 
 
 ## Verification
 
+A recorded expert game (MARP): `fw666_zaxxon_2077100_wolf184.zip` (WolfMAME 0.184, MAMEINP 3.5, 446,242 frames, 124
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py`:
+
+* **The reference follows it** (`marp_replay.py ref`, 2026-12-16): `machine.Zaxxon.run_frame` in MAME's schedule with
+  the recording's ports (sorted by tag: COIN, DSW02 $7F, DSW03 $33, SERVICESW, SW00, SW01, SW100; a coin key sets its
+  latch while U55 enables it), recording frame n driving reference frame n (MAME reads the first record at time 0).
+  It plays the whole recording: 2,077,100 points, MARP's listed score (P1's six BCD digits at $6032 wrap twice).  It
+  follows only with MAME's T-states for the (ix+d) instructions (`engine/z80.py` counted them 4 too many until
+  2026-12-16): the task loop's rounds ($600C) feed the random number ($19AE), and with the old count the reference
+  lost its lives within 9,000 frames.  100 minutes in Python (74 frames a second).
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 148 snapshots of that run, one about every 3,000 frames where
+  the next IRQ finds the foreground idle in its task loop ($01F4-$020F, the queue empty), each given to the port's
+  reference (`ZaxxonPort`) and the translated program (`run/zaxxon_sim`, Musashi) and run 600 arcade frames in
+  lock-step with the recording's inputs: 88,800 frames, RAM, video and sprite RAM, U56, the background position, the
+  8255 and the coin latches exact, every video RAM change marked.  Six runs side by side, ~3 minutes each.  The first
+  cuts found four `rst $28` handlers untranslated, where the STE program would have stopped (`z80_badpc`): $2B91,
+  $2C29 and $38B7 (the discovery ended a table at its smallest entry, which in Zaxxon lies before the table:
+  `rst28_forward`, `engine/discover.py`) and $600A's state 13, $2C3C (the table at $090C has code among its unused
+  entries: `RST28_COUNTS` in `tools/gen.py`).  Since the Lady Bug and Mr. Do! cuts the stores of code no seed ran
+  list their cells too (`discover.uncovered_writes`; a scan had found 12 unmarked video RAM stores here, e.g. $0CF6,
+  $3560); all 148 cuts again on that build: exact.
+
 No playthrough yet; the AUTOPLAY run in Hatari reaches play in the first fortress and space.  The game has no PPO
 profile.  See the [status and full-game verification policy](../../docs/port-status.md).

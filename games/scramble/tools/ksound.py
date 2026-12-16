@@ -51,7 +51,11 @@ RAM_BASE = {'scramble': 0x8000, 'frogger': 0x4000}       # (the RAM's own addres
 AY_MASK = (0xFF, 0x0F, 0xFF, 0x0F, 0xFF, 0x0F, 0x1F, 0xFF, 0x1F, 0x1F, 0x1F, 0xFF, 0xFF, 0x0F, 0xFF, 0xFF)
 GAMES = {'scramble': dict(roms=('ot1.5c', 'ot2.5d', 'ot3.5e'), chips=2, loop=0x02B2, tick=0x02C7, tick_cycles=5120),
          'frogger': dict(roms=('frogger.608', 'frogger.609', 'frogger.610'), chips=1, loop=0x0136, tick=0x014D,
-                         tick_cycles=2560)}
+                         tick_cycles=2560,
+                         # the sound commands' handlers: `ld hl,$01A7 / call $019D` (add a,a ... jp (hl)), which the
+                         # discovery's hl_tables does not take for a jump; the coverage missed 6 of them ($06EB: the
+                         # MARP recording, 2026-12-16)
+                         tables=((0x01A7, 25),))}
 
 
 def rom(game):

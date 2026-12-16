@@ -9,8 +9,8 @@ and high jump.
 
 * The game's logic and picture match the arcade exactly in tests (the colours as close as the STE's 16 allow).
 * Sound effects, speech and the music play; a few short sounds outside the tunes are still missing.
-* It runs at about 95% of the arcade's speed, 42 pictures a second on average with sound, dipping briefly when the
-  screen changes (measured 2026-10-29; later speed-ups are not yet measured on the STE).
+* It runs at about 96% of the arcade's speed, 43.5 pictures a second on average with sound, dipping briefly when the
+  screen changes (measured 2026-12-15).
 * Not yet done: a check of a complete game, the cocktail-table screen flip, the service mode and players 3 and 4.
 * It fits on one 720 KB floppy.
 
@@ -19,7 +19,7 @@ and high jump.
 ```sh
 python port.py cover trackfld               # coverage: ref/cover.py seeds 1-12 (~1 min in parallel)
 python port.py build trackfld               # -> run/trackfld/TRACKFLD.PRG
-python port.py test trackfld                # lock-step (seeds 1, 6, 10), render (seed 6), sprite edges
+python port.py test trackfld                # lock-step (seeds 1, 6, 10), render (seed 6), sprite edges, sound (seed 1)
 python port.py run trackfld shot@30         # Hatari (F030Arcade build), screenshot at 30 s
 python port.py mame trackfld                # the reference against MAME 0.289 (ref/mame_cmp_trackfld.py)
 python games/trackfld/tools/prepare.py      # verify assets/roms/trackfld.zip, unpack to assets/roms/extracted/trackfld/
@@ -60,7 +60,8 @@ continues after the last event, no bonus, the records kept, normal difficulty, d
   edges at every shift, holes, flips, overlaps, MAME's x - 256 wrap, the guard lines, 64 KB crossings, 60 pictures in
   a row with moving sprites, scrolls and tiles).  `BLIT_STATS=256`: every pass HOG, the longest 132 bus cycles.  The
   reference equals MAME (How it works).
-* **Sound**: `tools/sound_test.py`: the STE player equals its model every frame (seeds 1, 6, 8); `ref/sound_cmp.py`:
+* **Sound**: `tools/sound_test.py`: the STE player equals its model every frame (seeds 1, 6, 8; with the tick and note
+  natives of 2026-12-15 seeds 1, 6, 8 and 10, 6,000 frames each); `ref/sound_cmp.py`:
   98.0% of the SN voices' audible states equal to the MAME-timed board's; the AVI from Hatari has the effects, the
   speech and tune 0 (Sound).
 * **Hatari** (F030Arcade build, STE, 4 MB, TOS 2.06): boot, attract, coin, the name entry, the 100 m dash, deaths;
@@ -77,10 +78,9 @@ driver is translated too: its SN76489A's tones and noise play on the STE's YM214
 tunes are rendered offline and played on the DMA sound (Hyper Sports uses the same player).  The picture is MAME's,
 256 x 224, centred in the 320-pixel screen with the top and bottom borders open, sprites by generated code
 (`engine/sprite_programs.py`), exact against the reference in the shown colours; one 16-colour palette by the shared
-default fitter, flat.  Speed: 95% of the arcade's rate (median 60 arcade frames a second), 41.9 pictures a second on
-average, median 47.5, 10th percentile 23, with the sound (Hatari, `tools/bench.sh 6000`, the AUTOPLAY script, DEBUG
-build, 4 MB, 2026-10-29); the 2026-11-02 changes (logic -6%, a picture -12.5% on Musashi) are not yet measured in
-Hatari.
+default fitter, flat.  Speed: 96% of the arcade's rate (median 60 arcade frames a second), 43.5 pictures a second on
+average, median 49, 10th percentile 22.5, with the sound (Hatari, `SOUND=1 tools/bench.sh 6000`, the AUTOPLAY script,
+DEBUG build, 4 MB, 2026-12-15).
 
 ### The board and the reference
 
@@ -169,8 +169,19 @@ and tune 1 (4.0 s, the DAC alone).
   sn76496_base_device::write keeps it), the VLM's data byte, the command latch, BSY (`snd_bsy`); the 8 sites that set
   the VLM's pins with `ld (hl),a` call `snd_vlm_pins` with HL; the `rst $10` jump table is emitted at its calls
   (Pooyan's helper).  Natives (`src/sound.s`): the tune routine (`snd_tune`: its measured effect, its samples on the
-  DMA) and the tick's start (`snd_idle`: a tick with every channel idle, no speech queued and no DAC envelope does at
-  once what the driver's code does, and the frame's further idle ticks, which change nothing, pass at once).
+  DMA) and, since 2026-12-15 (Hyper Sports' carried over), the tick (`snd_tick` at the tick's start, $01B8: the three
+  channels' slots, $4008 := k; the state $4001 + 2k - 2 clear: the start handler through the table at $0429; else the
+  effect $4000 + 2k - 2 through the step table at $0485; then the speech queue $032A, the DAC envelope $0205, C :=
+  ($4000) | ($4002), the tune check $01A1).  An idle slot (effect 0) is skipped; a note step (the handlers $0753 / $075B
+  / $0763: `ld ix,$402A / $4034 / $403E; call $04E1; ret`, $04E1 `ld a,(ix+0); cp $FF; ret z; call $050B; xor a; ret`,
+  $050B `dec (ix+1); ret nz`) whose count does not run out is counted down in place (`snd_note`, shared with Hyper
+  Sports; `sndgen.py note_handlers` finds the handlers in the step table and makes their entries).  Every other slot
+  enters the driver's code with the Z80 stack as its two calls leave it (the tick's real return address, whose
+  dispatch entry comes back to the native: `TICK_RETURNS`).  Ticks at once (which also does the old `snd_idle`'s idle
+  ticks): with no tune to start, no phrase queued and no DAC envelope, when every slot is idle or a note step that goes
+  on, the frame's remaining ticks (no more than the least note allows) only count the notes down and pass in one step,
+  their time taken off the VLM's busy time as `snd_next` would; after a tick in which a slot ran an effect of its own
+  the check is skipped.
 * **Player** (`src/sound.s`, shared): `snd_frame` before each IRQ: the commands of `snd_ring`, the frame's ticks in one
   run (the hook at the loop's head starts the next tick while the time allows), then `snd_ym`: the SN's four voices on
   the YM's three channels, the three loudest (ties: the lower voice), a voice keeping its YM channel while chosen (Mr.
@@ -193,6 +204,8 @@ and tune 1 (4.0 s, the DAC alone).
 
 | Date | Setup | Logic | Pictures | Musashi cycles |
 |---|---|---|---|---|
+| 2026-12-15 | Hatari, `SOUND=1 tools/bench.sh 6000` (the AUTOPLAY script; no recorded play for this port yet), DEBUG build, 4 MB, with the sound and **its tick and note natives** (Sound) | 96%: 57.4 arcade frames a second (2-s windows: median 60, 10th percentile 49, least 28.5) | mean 43.5, median 49.0, 10th percentile 22.5, least 16.5; 5,215 pictures in 6,001 VBLs | logic with the sound 24.2k / 44.5k / 39.6k an arcade frame (`logic_test.py` seed 1 3,000 frames, seed 6 20,000, seed 10 8,000; before 33.4k / 47.7k / 42.9k); seed 1, frames 1000-1600: the sound 30.0k -> 9.9k, the logic with it 43.2k -> 23.1k |
+| 2026-12-15 | the same before the natives (c88fd29) | 95%: 57.2 (median 60, 10th percentile 49, least 28.5) | mean 43.0, median 48.5, 10th percentile 22.0, least 17.0; 5,159 pictures in 6,001 VBLs | |
 | 2026-11-02 | Musashi, seed 6's play (`render_test.py 4000 --seed 6 --start 1000 --every 4`; the logic `logic_test.py 3000 --seed N`) | | | logic with the sound 39.7k an arcade frame (seed 6), 33.4k (seed 1); a picture CPU + Blitter mean 66.1k, median 52.5k, p90 106.5k |
 | 2026-10-29 | Hatari, `tools/bench.sh 6000` (the AUTOPLAY script: coin, start, the name, running), DEBUG build, 4 MB, with the sound | 95%, median 60 arcade frames a second | 41.9 on average, median 47.5, 10th percentile 23 | |
 | 2026-10-29 | the same without the sound (`EXTRA="-D NOSOUND=1"`) | 95% | 44.0, median 49, 10th percentile 30 | |
@@ -203,9 +216,14 @@ Blitter bus cycles; of the CPU's, the tiles ~21.6k (`tile_draw`, `render_tiles`)
 sprites ~17k (`draw_sprites` 6.6k, `draw_cell` 6.5k, the generated code 3.9k).  The sound's cost (`logic_test.py`,
 Musashi, with / without the sound, 2026-10-29): seed 1 35.0k / 19.7k cycles an arcade frame, seed 6 42.2k / 31.9k
 (3,000 frames; 20,000 frames of seed 6: 50.4k / 37.5k); in Hatari the logic keeps its 95%, the pictures 44.0 -> 41.9 a
-second.
+second.  With the tick and note natives (2026-12-15) the sound is small (seed 1, frames 1000-1600: 9.9k, of it the YM
+mix-down `snd_ym` 2.0k, the tick 1.9k, the SN writes 0.8k), but the AUTOPLAY bench gains little (43.0 -> 43.5 pictures
+a second): its slow windows are the screen changes, not the sound.
 
 What made it fast, newest first:
+* **The sound's tick and note natives** (2026-12-15, Hyper Sports' carried over; Sound): the logic with the sound
+  24.2k / 44.5k / 39.6k (seeds 1 / 6 / 10; before 33.4k / 47.7k / 42.9k); Hatari's AUTOPLAY 43.0 -> 43.5 pictures a
+  second, the logic 95% -> 96%.
 * **Sprite damage restores only the sprites' groups** (2026-11-02; Rows above): a picture, CPU + Blitter, mean 75.5k
   -> 66.1k (-12.5%), median 60.8k -> 52.5k (-13.6%), p90 105.0k -> 106.5k (+1.5%: the pictures with many changed rows
   pay the span bookkeeping and gain little); the Blitter 32.9k -> 19.9k, the CPU 42.6k -> 46.2k.
@@ -216,7 +234,7 @@ What made it fast, newest first:
   the row path, 27k CPU for the sprites); Hatari 40.8 -> 41.9 pictures a second (median 47.5 both, 10th percentile
   22 -> 23).
 * **The translator's flag work** (2026-10-29, `fixed_slots`, `call_summaries`): 10-17% off the logic.
-* **The sound's idle native** (`snd_idle`): the frame's idle ticks pass at once.
+* **The sound's idle native** (`snd_idle`): the frame's idle ticks pass at once (since 2026-12-15 part of `snd_tick`).
 
 Measured, not kept: nothing recorded for this port.
 
@@ -234,8 +252,9 @@ Techniques other ports use that may apply:
   records the AVI and WAV).
 * `tools/sound_test.py N --seed S` (2026-10-29): the STE player against `STEBoard` every frame (the sound RAM, the SN's
   registers, the YM's registers and channel choice, the schedule's time, the VLM's busy time, the DMA's last
-  request): seeds 1, 6 and 8, 6,000 frames each, equal (13, 12 and 35 phrases, tune 0).  The logic, render and sprite
-  tests pass with the sound build (`port.py test`'s list).
+  request): seeds 1, 6 and 8, 6,000 frames each, equal (13, 12 and 35 phrases, tune 0); with the tick and note natives
+  (2026-12-15) seeds 1, 6, 8 and 10 (seed 10: 17 phrases).  The logic, render, sprite and sound tests pass with the
+  sound build (`port.py test`'s list; seed 1's sound test in it since 2026-12-15).
 * `ref/sound_cmp.py GAME SEED N`: the STE's sound schedule against the MAME-timed board (Sound).
 * `ref/cover_sound.py GAME SEED N`: the sound Z80's coverage (shared with Hyper Sports).
 * `ref/mame_cmp_trackfld.py [frame ...]`: the reference against MAME.

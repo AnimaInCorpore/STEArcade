@@ -7,9 +7,10 @@
 Nintendo's 1981 classic: Mario climbs the girders to rescue Pauline from the ape.  The picture matches the arcade
 pixel for pixel, the game's logic matches the arcade exactly in tests, and it plays with keyboard, joysticks or pads.
 The music and effects are played back from recordings of the arcade board; walking, jumping and stomping are
-imitated by the STE's sound chip and sound a little brighter than on the arcade.  It runs at about 83% of the
-arcade's speed with a smooth 50 pictures a second in play (measured 2026-10-12).  A helped run reached the game's
-repeating final levels; a natural full playthrough with picture, sound and controls checked is still to be done.
+imitated by the STE's sound chip and sound a little brighter than on the arcade.  It runs at the arcade's speed
+(60.2 of its 60.6 frames a second) with about 49 pictures a second in play (measured 2026-12-15).  A helped run
+reached the game's repeating final levels; a natural full playthrough with picture, sound and controls checked is
+still to be done.
 
 ## Build and run
 
@@ -48,12 +49,13 @@ joysticks and both pads move Mario (fire jumps).  Jaguar pad / PowerPad (STE enh
   MAME's screenshot ([porting guide](../../docs/porting-guide.md#against-mames-picture-every-port)).
   `tools/sprite_test.py`: 2048 edge cases exact, side bands untouched; `engine/sprite_blit_test.py`: 8192
   shape/skew/direction checks and 48 renderer comparisons.
-* **Hatari** (F030Arcade build, STE, 4 MB): 50 pictures a second in play; 5000 VBLs without a crash file; the Dreamer
-  playtests reached the difficulty loop with assistance (Verification).
+* **Hatari** (F030Arcade build, STE, 4 MB): the arcade's frame rate (60.2 a second, 99.3%) and 49 pictures a second
+  in play; 30000 VBLs without a crash file in each of three runs (2026-12-15: a coin at VBL 150, at 400, the attract
+  mode alone); the Dreamer playtests reached the difficulty loop with assistance (Verification).
 * **Sound**: recorded from MAME, loudness and pitch within 1 dB a frame of the arcade; the YM's discrete sounds are
   brighter than the arcade's circuits (Sound).
 * Not done: a natural full playthrough with graphics, sound and control checks; the 16-sprites-per-scanline limit and
-  the sprite wrap-around of the arcade hardware; the arcade's full rate (one NMI per 50 Hz VBL: 83%).
+  the sprite wrap-around of the arcade hardware.
 
 ## How it works
 
@@ -63,9 +65,9 @@ MAME set `dkong` (`nintendo/dkong.cpp`, `dkong_v.cpp`, `dkong_a.cpp`).  The main
 the discrete walk, jump and stomp circuits are YM2149 patches measured from the same recordings.  The picture is the
 project's first renderer: the tile map compared with a shadow, generated Blitter code per sprite line; it equals the
 reference renderer and MAME pixel for pixel.  Verification pending: assisted loop replay verified, full-game checks
-pending.  Speed: one arcade frame per 50 Hz VBL, 50 arcade frames a second (83% of the arcade's 60.6 Hz), 50
-pictures a second in play, 0.8% of the frames late (Hatari, `-D TIMES=1 -D AUTOSTART=150`, 3000 frames, 4 MB,
-2026-10-12).
+pending.  Speed: six arcade frames in five 50 Hz VBLs, 60.2 arcade frames a second (99.3% of the arcade's 60.6 Hz;
+49.1 with one a VBL), 48.8 pictures a second, 1.1% of the frames late (Hatari, `-D TIMES=1 --debug
+-D AUTOSTART=150`, 3000 frames, 4 MB, 2026-12-15).
 
 ### The board and the reference
 
@@ -89,11 +91,23 @@ finds the palette pens.  The other ports' translator figures:
 
 ### Schedule
 
-VBL-locked ([architecture](../../docs/architecture.md#the-schedules-in-use)): the VBL switches the screens, starts
-the border timers (`engine/rt/borders.s`), copies the inputs, runs the Z80 NMI ($0066, return token $4001) when the
-NMI mask `$7D84` is set, then draws; the main thread (the idle loop, head $02BD) runs below the VBL level.  A frame
-that takes longer than a VBL is interrupted by the next one, which only restarts the border timers (`vbl_skip`).
-One NMI per 50 Hz VBL: 5/6 of the arcade's rate.
+VBL-locked, six arcade frames in five VBLs ([architecture](../../docs/architecture.md#the-schedules-in-use)): the
+VBL switches the screens, starts the border timers (`engine/rt/borders.s`), copies the inputs, runs the Z80 NMI
+($0066, return token $4001) when the NMI mask `$7D84` is set, then draws; the main thread (the idle loop, head $02BD)
+runs below the VBL level.  About every fifth VBL owes a second arcade frame (Dig Dug's `round5`, counted to the exact
+rate as Moon Patrol's `ARCADE_FRAC`: 60.606 frames on the PAL STE's 50.053 VBLs, 1 + 13818 / 65536 a VBL), and the
+main thread runs its NMI: the translated loop calls `z80_hook` at `$02E1` (`tools/gen.py` `FRAME_HOOK`), its jump
+back to the head after the per-frame work.  That work (`$037F`, the difficulty timer, and `$03A2`) runs once for
+every change of the NMI's counter `$601A`, so two NMIs back to back would merge it (Dig Dug's back-to-back rounds
+would run it 50 times a second against 60 NMIs): the owed NMI waits until the loop has done it.  A VBL that still finds a frame owed runs it
+before its own, as the arcade merges the work when its main thread is late.  A frame that takes longer than a VBL is
+interrupted by the next one, which only restarts the border timers and owes its frame (`vbl_skip`; the hook's NMI
+sets `vbl_busy` too): the game keeps its pace and the picture drops, up to four frames owed (`MAX_OWED`; after a
+full redraw the game catches up while the picture stands).  A VBL that interrupted the main thread between the two
+bytes of a translated `push af` / `pop af` (the Z80 SP odd: Lessons, 2026-12-15) owes its frame to the hook as well.
+The sound driver looks at the ports after every NMI (some pins are held for one frame), the YM patches step once a
+VBL (they are measured in 50 Hz frames, `ym_play`), the clips play in real time.  `-D NOSIXFIVE=1` builds the
+schedule before 2026-12-15: one NMI a VBL, 5/6 of the arcade's rate, a late frame lost.
 
 ### Picture
 
@@ -177,10 +191,17 @@ stomp's real cycles change every 4-6 ms).
 
 | Date | Setup | Logic | Pictures | Musashi cycles a frame |
 |---|---|---|---|---|
+| 2026-12-15 | Hatari, `-D TIMES=1 --debug --frames 3000`, AUTOSTART=150, 4 MB, `tools/frametimes.py` | 60.2 arcade frames a second, 99.3% (60.3-60.5 a stretch of 800 VBLs; the boot and the full redraws cost the rest); the same tree with `-D NOSIXFIVE=1`: 49.1, 80.9% | 3000 in 3074 VBLs (48.8 a second; 49.1 with one NMI a VBL), 1.1% of the frames late (0.7%); a frame takes 36% of the 50 Hz frame (Z80 NMI 11%, drawing 25%), the hook's NMIs 2.1% more | logic 10.8k a VBL with the sixth frame's NMI, picture 31.7k (`draw_sprites` 19.4k) (`tools/perf_test.py 1200 200`) |
+| 2026-12-15 | the same without a coin (the attract mode: title wipe, logo colour cycle, demo) | 60.1, 99.2% (`NOSIXFIVE`: 47.5, 78.4%) | 3000 in 3125 VBLs, 1.9% late (3.1%); 33% + 1.9% | |
 | 2026-10-12 | Hatari, `-D TIMES=1 --debug`, AUTOSTART=150, 3000 frames, 4 MB | 50 arcade frames a second, 83% | 50 a second, 0.8% of the frames late (the full redraws); drawing 59.0 Timer D ticks a frame | logic 15.4k, picture 34.8k (`draw_sprites` 24.4k), total 50.2k (`tools/perf_test.py 3000 200`) |
 | 2026-10-09 | Hatari, TIMES, 4096 frames of `port.py cover dkong`'s coverage | 83% | a frame takes 35% of the 50 Hz frame on average (Z80 NMI 9%, drawing 26%), 2.6% run into the next VBL | |
 
 What made it fast, newest first:
+* **Six arcade frames in five VBLs** (2026-12-15, Dig Dug's `round5` counted as Moon Patrol's `ARCADE_FRAC`, the
+  extra NMI run by the main thread's hook: Schedule): 49.1 -> 60.2 arcade frames a second (80.9% -> 99.3%, Hatari,
+  AUTOSTART=150, 3000 frames, the same tree with `-D NOSIXFIVE=1`); pictures 49.1 -> 48.8 a second, late frames
+  0.7% -> 1.1%, the hook's NMIs 2.1% of a frame more.  Six in five exactly with at most two frames owed gave 59.4
+  (98.0%; six in five is 60.06 at most on a 50.05 Hz VBL); the exact rate with two owed 59.9 (98.9%), with four 60.2.
 * **Translator** (2026-10-08): `z80x.FAST`; `engine/xprof.py dkong` (1500 NMI frames of `logic_test.py`): translated
   code 5.2k -> 4.8k cycles a frame (1.08x, the direct returns and the flags).
 * **Selective palette bank redraw** (2026-10-09, with the translator speed-up): average 44% -> 35% of a frame.  The
@@ -224,10 +245,12 @@ Techniques other ports use that may apply:
   can then be compared with `tools/machine.py`'s `render_raw()` of the same memory.  `--dumpbank N`: the same at the
   Nth palette bank change (20 and 21 are in the title logo's colour cycle).  With TIMES, give `--frames` more than the
   run reaches: the frame count goes on while the game stands still.  `-D TIMES=1 --debug --frames N`: MFP Timer D
-  (81 us ticks) is started at every VBL and its count recorded when the NMI and when the drawing end, with the
-  skipped-VBL count and the palette bank; `TIMES.BIN` is written when the program quits after N frames
-  (`python games/dkong/tools/frametimes.py TIMES.BIN` prints the histogram); run with `--run-vbls` of about
-  N*5/4+600.  `--nosprites`: no sprite drawing.  `-D NAME=VALUE`: any define.  `-D AUTOSTART=150` with Hatari's
+  (81 us ticks) is started at every VBL and its count recorded when the NMI(s) and when the drawing end, with the
+  skipped-VBL count, the palette bank, the NMIs so far, the hook's NMI ticks, the frames owed and the NMIs deferred
+  (8 bytes a frame); `TIMES.BIN` is written when the program quits after N frames (`python
+  games/dkong/tools/frametimes.py TIMES.BIN` prints the histogram and the arcade-frame rate); run with `--run-vbls`
+  of about N*5/4+600.  `-D NOSIXFIVE=1`: one NMI a VBL (the schedule before 2026-12-15); `-D MAX_OWED=n`.
+  `--nosprites`: no sprite drawing.  `-D NAME=VALUE`: any define.  `-D AUTOSTART=150` with Hatari's
   `--avirecord true --sound 44100 --run-vbls 3000` records coin, intro, How high, the barrels loop and the deaths
   (the AVI says 60 fps for the 50 Hz frames).
 * Profile: in the Hatari debugger `profile on` at one VBL breakpoint and `profile save` at a later one; Hatari 2.6
@@ -237,6 +260,19 @@ Techniques other ports use that may apply:
   show different game phases.  What compares exactly is a frozen frame of one build against the reference renderer.
 
 ## Lessons
+
+### 2026-12-15: an interrupt between the two bytes of a push af
+
+The VBL runs the NMI on top of the interrupted main thread.  The translation pushes AF byte by byte (A and F live
+in two registers) and every other pair as a word (`move.w d1,-(a5)`), which needs an even Z80 SP: a VBL between the
+two bytes of a `push af` / `pop af` leaves it odd, and the NMI's `push bc` raised an address error (CRASH.TXT in a
+20000-VBL run of the first six-in-five build, AUTOSTART=150; the PC in `Z0066`, the access at the odd Z80 SP).
+Besides the NMI's own the program has 11 (`$05A0-$060C`, `$1B16-$1B2C`).  The window was there with one NMI a VBL
+too (that build ran 20000 VBLs clean once; not explained why the new timing met it).  The VBL now tests the saved
+a5 and owes such a frame to the hook, which runs at a whole stack (`NMIs deferred` in `frametimes.py`: 2 in one
+3000-frame attract run; three runs of 30000 VBLs clean).  Galaga and Dig Dug run the main CPU's IRQ on the interrupted
+thread the same way: no odd SP met in their Hatari runs, the window real in the reference (Dig Dug's main thread uses
+`push af` all the time); their VBLs test a5 now too (their READMEs, Lessons; `docs/porting-guide.md`).
 
 ### 2026-10-12: clipping at the side edges costs nothing
 
@@ -281,6 +317,20 @@ missing translation or port crash was found ([the loop regression report](docs/d
 Limits: keyboard/pad handling, sound, full renderer equivalence and natural full-game progression were not verified
 there (sampled guest framebuffers showed gameplay); the Dreamer project's `docs/stearcade-playtesting.md` describes
 the commands, instrumentation and limits.  This establishes assisted progression, not a natural clear.
+
+A recorded expert game (MARP, 2026-12-15; [docs/marp.md](../../docs/marp.md)): `up_dkong_1206800_wolf106.zip`
+(WolfMAME 0.106, raw, 702,537 frames; ports IN0, IN1, IN2, DSW0 $80).  `ref/marp_replay.py ref` runs the board
+(`tools/machine.py`) on MAME's Z80 (`engine/z80mame.py`) in the recording MAME's schedule: a 60 Hz frame of 51,200
+cycles on a fixed grid (MAME 0.286's source has 60.606 Hz, 50,688 cycles: with it the game leaves the recording in
+the first stage, because the random byte `$6018` adds the idle loop's pass counter every NMI), the NMI at each frame's
+start, recording frame n + 1 driving reference frame n.  It follows the recorded game to its end: level 22,
+**1,206,800 points, MARP's listed score** (3 h 21 min in Python).  `engine/z80.py` left the recording in the first
+stage too, until its (IX+d) T-states were corrected (2026-12-16, [docs/marp.md](../../docs/marp.md)): since then it
+runs the game instruction for instruction and T-state for T-state like `engine/z80mame.py` and follows the recording
+to the same end (1,206,800, 1 h 58 min; Donkey Kong Jr.'s too, 1,323,200).  `ref/marp_replay.py
+cut`: its 232 snapshots (one about every 3,000 frames, at an NMI that interrupts the loop head `$02BD`) cut into
+`tools/logic_test.py`'s lock-step pair, 600 frames each: 139,200 frames, registers and RAM exact at every pass of
+`$02BD` and after every NMI, levels 1-22.
 
 PPO exploration: `venv/bin/python port.py ppo dkong test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

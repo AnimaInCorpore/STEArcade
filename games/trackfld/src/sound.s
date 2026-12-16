@@ -87,7 +87,7 @@ snd_next:				; the next tick if the frame's time allows it (TickBoard.run_frame)
 	sub.l	d7,snd_busy
 	bpl.s	.t
 	clr.l	snd_busy
-.t:	jmp	snd_tick_label
+.t:	jmp	snd_idle		; (snd_tick_label: jmp snd_idle)
 snd_back:
 	movem.l	d0-d4/d6/a2/a5,snd_regs
 	move.l	snd_sp0,sp
@@ -241,13 +241,16 @@ snd_sn_w:
 	movem.l	(sp)+,d1-d2
 	rts
 
-; snd_idle: the native at the tick's start (TICK, `di`): a tick with nothing to do is done at once, else the
-; translated tick runs (from the instruction after the `di`).  Idle: every channel started ($4001, $4003, $4005 set)
-; with effect 0 ($4000, $4002, $4004 clear: the handler returns at once), no fast ticks / DAC envelope ($400B), no
-; phrase queued (Track & Field $400F, Hyper Sports $4015).  What the driver's code then does: $4008 = 3, Hyper Sports
-; $4010 = 0 and the VLM pins' word $402E with H bit 0 and L bits 6-7 set and stored to (03F4 with A = 0, C = 1); the
-; registers it leaves (A, C, HL); on to the tune check before the loop's head (01A1 / 0231).  (SND_TICK_FX is a power of
-; two: the remaining ticks' time is acc & -SND_TICK_FX.)
+; snd_idle: the native at the tick's start (TICK, `di`).  Track & Field: snd_tick (its scan does the idle ticks, and
+; more).  Hyper Sports: a tick with nothing to do is done at once, else the native tick runs (snd_tick, from the
+; instruction after the `di`).  Idle: every channel started ($4001, $4003, $4005 set) with effect 0 ($4000, $4002,
+; $4004 clear: the handler returns at once), no fast ticks / DAC envelope ($400B), no phrase queued ($4015).  What the
+; driver's code then does: $4008 = 3, $4010 = 0 and the VLM pins' word $402E with H bit 0 and L bits 6-7 set and stored
+; to (03F4 with A = 0, C = 1); the registers it leaves (A, C, HL); on to the tune check before the loop's head (0231).
+; (SND_TICK_FX is a power of two: the remaining ticks' time is acc & -SND_TICK_FX.)
+	ifeq	SND_HS
+snd_idle = snd_tick
+	else
 snd_idle:
 	tst.b	$4000(a6)
 	bne.s	.slow
@@ -263,7 +266,6 @@ snd_idle:
 	beq.s	.slow
 	tst.b	$400B(a6)
 	bne.s	.slow
-	ifne	SND_HS
 	tst.b	$4015(a6)
 	bne.s	.slow
 	move.b	#3,$4008(a6)
@@ -288,16 +290,6 @@ snd_idle:
 	else
 	bra	snd_tick
 	endc
-	else
-	tst.b	$400F(a6)
-	bne.s	.slow
-	move.b	#3,$4008(a6)
-	moveq	#0,d0			; A = 0
-	andi.w	#$00FF,d1		; C = 0
-	bsr.s	.rest
-	jmp	X01A1
-.slow:	jmp	X01B8
-	endc
 ; The next idle ticks change nothing (the same stores, no command comes within a frame; unless a tune is to start): the
 ; frame's remaining whole ticks (normal ones: $400B is clear) pass at once, their time counted off the VLM's busy time
 ; as snd_next would.
@@ -313,6 +305,7 @@ snd_idle:
 	bpl.s	.r
 	clr.l	snd_busy
 .r:	rts
+	endc
 
 	ifne	SND_HS
 	ifnd	SND_TICK_TRANSLATED
@@ -327,6 +320,14 @@ snd_idle:
 ; C in bits 8-15, B in 0-7), HL (d3); the flags are written before they are read where each part goes on (the
 ; continuations here, $033D, $0328, $0451 and $02D8 write them first).  -D SND_TICK_TRANSLATED=1: the translated tick
 ; (to measure).
+;
+; The note fast path (2026-12-15, Track & Field's): a channel whose effect's step handler is a note step (snd_notes,
+; sndgen.py note_handlers: $0E76 / $0E7E / $0E86 `ld ix,$407B / $4086 / $4091; call $0C03; ret`, $0C03 `ld a,(ix+0);
+; cp $FF; ret z; call $0C2E; xor a; ret`, $0C2E `dec (ix+1); ret nz`) with (ix+0) not $FF and (ix+1) not 1 is done
+; here: (ix+1) decremented, A = 0 (`xor a`, then $0341's `or a; ret z` back to the tick), HL = the handler (the table
+; jump's), IX = nn; B, C and DE as they were.  Else the step through the translated code as before.  (Measured, not
+; kept: a range check of the note effects, $24-$35, before the look-up: Musashi seeds 1 / 5 / 9 45.6k / 80.9k / 70.0k
+; against 45.0k / 81.3k / 70.0k without it; Hatari's AUTOPLAY 3,792 against 3,817 pictures.)
 SND_TK1 = $E0FF				; ($FFE0 .. $FFEA, byte swapped as the Z80 stack holds them)
 SND_TK2 = $E2FF
 SND_TK3 = $E4FF
@@ -340,7 +341,23 @@ SND_CH	macro				; \1 the channel (1-3), \2 the return token
 	beq.s	.off\@
 	tst.b	d0			; ($033B: or a; ret z)
 	beq.s	.n\@
-	move.w	#\2,-(a5)
+	moveq	#0,d7
+	move.b	d0,d7
+	add.w	d7,d7
+	lea	snd_notes,a1
+	add.w	d7,a1
+	move.w	(a1),d5			; the note step's IX (0: another handler)
+	beq.s	.go\@
+	cmp.b	#$FF,0(a6,d5.w)		; (the channel's end: the handler's own code)
+	beq.s	.go\@
+	cmp.b	#1,1(a6,d5.w)		; (the count runs out: the same)
+	beq.s	.go\@
+	subq.b	#1,1(a6,d5.w)		; dec (ix+1); ret nz; xor a; ret; ret; or a; ret z
+	move.w	d5,d4			; IX
+	move.w	512(a1),d3		; HL
+	clr.b	d0			; A
+	bra.s	.n\@
+.go\@:	move.w	#\2,-(a5)
 	jmp	X033D
 .off\@:	move.w	#\2,-(a5)
 	jmp	X0328
@@ -417,22 +434,182 @@ snd_tk5 = snd_badpc
 snd_tk6 = snd_badpc
 	endc
 
-; snd_note1-3: the channels' note step handlers $0E76 / $0E7E / $0E86 (`ld ix,$407B / $4086 / $4091; call $0C03;
-; ret`, reached through the channel's jump table).  $0C03: ld a,(ix+0); cp a,$FF; ret z; call $0C2E (dec (ix+1); ret
-; nz); xor a,a; ret.  Done here while the note's counter (ix+1) has not run out (the flags as the translated code keeps
-; them, then the handler's own `ret`); when it runs out, the Z80 stack is made as the two calls make it ($0E7D, $0C0C)
-; and the translated code goes on at $0C32.
-snd_note1:
-	move.w	#$407B,d4
-	move.w	#$7D0E,d7		; ($0E7D: the return address of the handler's call, byte swapped)
-	bra.s	snd_note
-snd_note2:
-	move.w	#$4086,d4
-	move.w	#$850E,d7
-	bra.s	snd_note
-snd_note3:
-	move.w	#$4091,d4
-	move.w	#$8D0E,d7
+	else
+; snd_tick: Track & Field's tick ($01B8-$01A8, after the `di`; 2026-12-15, Hyper Sports' natives carried over) in
+; 68000 code.  Each slot k = 1-3 as the driver's code: $4008 := k; its state ($4001 + 2k - 2) clear: call $025B (the
+; effect's start handler); set: call $026E with A = the effect ($4000 + 2k - 2): `or a; ret z` for 0 (an idle slot:
+; nothing more), else the step handler through the table at $0485.  Here an idle slot, and a note step that goes on
+; (snd_notes: the effects whose handler is a note step, snd_note's form: (ix+0) not $FF, (ix+1) above 1: decremented,
+; A = 0, HL = the handler as the table jump leaves it, IX = nn).  The rest enters the driver's code with the Z80 stack
+; as its calls leave it: the tick's real return address ($01C9 ... $0202, sndgen.py TICK_RETURNS: their dispatch
+; entries are snd_s2 .. snd_s4 here) and the rst's ($0274 / $025F, translated), then the table jump into the handler.
+; A slot done here writes neither $4008 nor A: the next slot's code writes both before anything reads them, so only
+; slot 3's end does ($4008 = 3; A is written next).  Then the speech queue ($032A: returns at once when $400F is 0,
+; else on at $032F with its return $0205: snd_s5), the DAC envelope ($0205: when $400B, the translated code on at
+; $020B to the loop's head), C = ($4000) | ($4002) ($0236; A then only goes to stores to no device), the tune check
+; ($01A1: $4009 set, the tune at $0251) and the loop's head (snd_next: the next tick if the time allows).  The
+; registers the driver's code leaves: A (d0.b), C (d1, bits 8-15), HL (d3.w), IX (d4.w); the flags are written before
+; they are read (each slot's `or a`, the table jump's, $032F's, $020B's, $01A1's).  d5, d7, a0, a1: scratch.
+;
+; Ticks at once (the scan at snd_tick, which also does snd_idle's idle ticks): when no tune is to start, no phrase is
+; queued, no DAC envelope runs, and every slot is idle or a note step that goes on (its count c: c - 1 ticks before it
+; runs out, 255 for 0), the next k ticks (this one and the frame's next ones, no more than the least note allows; no
+; command comes between them) do nothing but count the notes down: each count - k, $4008 = 3, C = ($4000) | ($4002),
+; A = 0, HL and IX the last note slot's, the time and the VLM's busy time of k - 1 more ticks taken as snd_next would.
+; After a tick in which a slot ran an effect of its own (snd_gen) the scan is skipped: it would stop at that slot.
+SND_SLOT macro				; \1 the slot, \2 / \3 the tick's return from $026E / $025B (byte swapped)
+snd_s\1:
+	tst.b	$4001+2*\1-2(a6)	; ld a,(state); or a; ld a,(effect); jr z
+	beq.s	.st\@
+	moveq	#0,d7
+	move.b	$4000+2*\1-2(a6),d7
+	beq.s	.nx\@			; ($026E: or a; ret z)
+	add.w	d7,d7
+	lea	snd_notes,a1
+	add.w	d7,a1
+	move.w	(a1),d5			; the note step's IX (0: another handler)
+	beq.s	.gx\@
+	cmp.b	#$FF,0(a6,d5.w)		; (the channel's end: the handler's own code)
+	beq.s	.go\@
+	cmp.b	#1,1(a6,d5.w)		; (the count runs out: the same)
+	beq.s	.go\@
+	subq.b	#1,1(a6,d5.w)		; dec (ix+1); ret nz; xor a; ret; ret; or a; ret z
+	move.w	d5,d4
+	move.w	512(a1),d3
+	bra.s	.nx\@
+.gx\@:	st	snd_gen			; (an effect of its own: the next tick's scan would stop at it)
+.go\@:	move.b	#\1,$4008(a6)		; ld a,k; ld ($4008),a
+	move.b	$4000+2*\1-2(a6),d0
+	move.w	#\2,-(a5)		; call $026E; ld hl,$0485; rst $10
+	move.w	#$7402,-(a5)
+	lea	snd_jt0485,a0
+	bra	snd_tjump
+.st\@:	move.b	#\1,$4008(a6)
+	move.b	$4000+2*\1-2(a6),d0
+	move.w	#\3,-(a5)		; call $025B; ld hl,$0429; rst $10
+	move.w	#$5F02,-(a5)
+	lea	snd_jt0429,a0
+	bra	snd_tjump
+.nx\@:
+	endm
+
+SND_SCAN macro				; \1 the slot: d5 = k so far, a1 = the last note slot's snd_notes entry
+	tst.b	$4001+2*\1-2(a6)
+	beq	snd_s1			; (a start: the slots' code)
+	moveq	#0,d7
+	move.b	$4000+2*\1-2(a6),d7
+	beq.s	.n\@			; (idle)
+	add.w	d7,d7
+	lea	(a0,d7.w),a1
+	move.w	(a1),d7			; IX
+	beq	snd_s1			; (another handler)
+	cmp.b	#$FF,0(a6,d7.w)
+	beq	snd_s1			; (the channel's end)
+	move.b	1(a6,d7.w),d7
+	subq.b	#1,d7			; the ticks it goes on
+	beq	snd_s1
+	cmp.b	d7,d5
+	bls.s	.n\@
+	move.b	d7,d5
+.n\@:
+	endm
+
+SND_DEC	macro				; \1 the slot (idle or a note step): its note count - k (d5)
+	moveq	#0,d7
+	move.b	$4000+2*\1-2(a6),d7
+	beq.s	.n\@
+	add.w	d7,d7
+	move.w	(a0,d7.w),d7
+	sub.b	d5,1(a6,d7.w)
+.n\@:
+	endm
+
+snd_tick:
+	tst.b	snd_gen			; (a slot ran an effect of its own last tick: no scan this tick)
+	beq.s	.scan
+	clr.b	snd_gen
+	bra	snd_s1
+.scan:	tst.b	$4009(a6)		; (a tune after this tick)
+	bne	snd_s1
+	tst.b	$400F(a6)		; (the speech queue)
+	bne	snd_s1
+	tst.b	$400B(a6)		; (the DAC envelope)
+	bne	snd_s1
+	move.l	snd_acc,d5		; k: this tick and the frame's next ones (the time of this one is taken already)
+	moveq	#SND_TICK_LOG2,d7
+	lsr.l	d7,d5
+	addq.w	#1,d5
+	lea	snd_notes,a0
+	sub.l	a1,a1
+	SND_SCAN 1
+	SND_SCAN 2
+	SND_SCAN 3
+	move.l	a1,d7
+	beq.s	.idle
+	SND_DEC	1
+	SND_DEC	2
+	SND_DEC	3
+	move.w	(a1),d4			; IX, HL: the last note slot's
+	move.w	512(a1),d3
+.idle:	move.b	#3,$4008(a6)
+	move.b	$4000(a6),d0		; C = ($4000) | ($4002)
+	or.b	$4002(a6),d0
+	move.w	d1,-(sp)
+	move.b	d0,(sp)
+	move.w	(sp)+,d1
+	clr.b	d0			; A = ($4009)
+	subq.w	#1,d5			; the ticks done here after this one: their time
+	beq.s	.x
+	moveq	#SND_TICK_LOG2,d7
+	lsl.l	d7,d5
+	sub.l	d5,snd_acc
+	tst.l	snd_busy
+	ble.s	.x
+	sub.l	d5,snd_busy
+	bpl.s	.x
+	clr.l	snd_busy
+.x:	bra	snd_next
+	SND_SLOT 1,$C901,$CE01
+	SND_SLOT 2,$E301,$E801
+	SND_SLOT 3,$FD01,$0202
+	move.b	#3,$4008(a6)		; (slot 3 done here)
+snd_s4:	move.b	$400F(a6),d0		; call $032A: ld a,($400F); or a; ret z
+	beq.s	snd_s5
+	move.w	#$0502,-(a5)		; (its return $0205)
+	jmp	X032F
+snd_s5:	move.b	$400B(a6),d0		; $0205: ld a,($400B); or a; jr z,$0236
+	beq.s	.c
+	jmp	X020B
+.c:	move.b	$4000(a6),d0		; $0236: ld a,($4000); ld c,a; ld a,($4002); or a,c; ld c,a
+	or.b	$4002(a6),d0
+	move.w	d1,-(sp)
+	move.b	d0,(sp)
+	move.w	(sp)+,d1
+	move.b	$4009(a6),d0		; $01A1: ld a,($4009); or a; jp nz,$0251
+	bne.s	.tune
+	bra	snd_next		; (the loop's head $01A8)
+.tune:	jmp	X0251
+
+; snd_tjump: the table jump at $0010 (sndgen.py SEmitter.table_jump): a0 = snd_jt<base>, d0 = A -> HL = the entry,
+; A = its low byte, S, Z and C clear, on at its label
+snd_tjump:
+	moveq	#$7F,d7
+	and.b	d0,d7
+	lsl.w	#3,d7
+	move.w	4(a0,d7.w),d3
+	move.b	d3,d0
+	clr.b	d6
+	move.l	(a0,d7.w),a0
+	jmp	(a0)
+	endc
+
+; snd_note: the channels' note step handlers (sndgen.py note_handlers; snd_note1-3 in snd_code.s with d4 = IX, d7 = the
+; return address of the handler's call, byte swapped: Hyper Sports $0E76 / $0E7E / $0E86 `ld ix,$407B / $4086 / $4091;
+; call $0C03; ret`, Track & Field $0753 / $075B / $0763 `ld ix,$402A / $4034 / $403E; call $04E1; ret`, reached
+; through the channel's jump table).  $0C03 / $04E1: ld a,(ix+0); cp a,$FF; ret z; call $0C2E / $050B (dec (ix+1);
+; ret nz); xor a,a; ret.  Done here while the note's counter (ix+1) has not run out (the flags as the translated code
+; keeps them, then the handler's own `ret`); when it runs out, the Z80 stack is made as the two calls make it (the
+; handler's, SND_NOTE_RET) and the translated code goes on after the `ret nz` (snd_note_out).
 snd_note:
 	move.b	(a6,d4.w),d0		; ld a,(ix+0)
 	cmp.b	#$FF,d0			; cp a,$FF; ret z
@@ -447,10 +624,9 @@ snd_note:
 	lsl.l	#2,d7
 	move.l	0(a4,d7.l),a3
 	jmp	(a3)
-.out:	move.w	d7,-(a5)		; (call $0C03 from the handler)
-	move.w	#$0C0C,-(a5)		; (call $0C2E from $0C09)
-	jmp	X0C32
-	endc
+.out:	move.w	d7,-(a5)		; (call S from the handler)
+	move.w	#SND_NOTE_RET,-(a5)	; (call D from S)
+	jmp	snd_note_out
 
 ; snd_tune: the native at the tune routine (sound.py TickBoard.tune): the tune $400A's effect, then the loop's head
 snd_tune:
@@ -735,6 +911,7 @@ snd_sn_latch:	ds.b	1		; the SN's latched register
 snd_cmd:	ds.b	1		; the command latch as the driver reads it
 snd_tail:	ds.b	1
 snd_dirty:	ds.b	1
+snd_gen:	ds.b	1		; a slot ran an effect of its own (not a note step) this tick: no scan next tick
 snd_dma_req:	ds.b	1
 	even
 snd_ymch:	ds.b	4		; per YM channel its voice (-1: none; a long: even)

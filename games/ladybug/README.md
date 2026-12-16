@@ -240,4 +240,23 @@ The coverage seeds (random play to the game over, levels 1-14 by MAME's cheats, 
 in Hatari (every level type, the bonus screens, the high score entry, the build identity and the input recording
 kept; the controls and the sound checked by hand).
 
+A recorded expert game (MARP): `jrv_ladybug_1103500_wolf185.zip` (WolfMAME 0.185, MAMEINP 3.5, 278,334 frames, 77
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to the end**: 1,103,500 points, MARP's listed score, in level 72 (87 minutes in Python,
+  53 frames a second; shift 0).  The enemies take `ld a,r`, so the board must run as 0.185 ran it (`Board185`):
+  frames of exactly 1/60 s with the VBLANK the first 2,500 us of each (`set_refresh_hz(60)`,
+  `set_vblank_time`; the raw screen parameters of the 0.286 source, 60.115 Hz, came in 0.228), the inputs and a
+  coin's NMI at the frame's start, and the scheduler's whole cycles up to the VBLANK timer (that decides the rounds of
+  the wait at $1FD2, and so R).  The 0.286 source stays the port's reference.
+* **Cut and compare**: 92 snapshots, one per 3,000 frames where the main loop waits for the blank ($1FD2 / $1FD4),
+  each given to `LadyBugPort` and the translated program and run 600 frames in lock-step: 55,200 frames exact
+  (RAM, sprite and video RAM, flip, the blank, the SN76489 bytes; every video RAM change marked), levels 1-72.  The
+  cuts found stores without marks: $310F, $318E and $3190 (covered code, colour RAM addresses no seed wrote: the
+  colour 7 of a letter not yet collected, the top multiplier step; `STATIC_WRITES`) and, in level 13, the bonus
+  value at $D1F0 / $D210 ($08FB-$093B, a routine no seed ran).  gen.py now marks every store of uncovered code
+  (`discover.uncovered_writes`, 182 sites).
+* Open: `ref/cover.py`'s `SCORE` is $606A, but the score is $6068-$606A, high byte first (the replay reads it there
+  and reaches the listed score): seed 13's high-score poke writes $606B / $606C, not the score.
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

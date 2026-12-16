@@ -224,6 +224,12 @@ follows the recording; cut and compare from its snapshots; the STE program follo
   object-script handlers reached only through data tables (5-byte records, `00 lo hi` jumps to a handler: F030Arcade
   added ~50 roots, `games/blktiger/docs/main-roots-extra.json`); task starts `ld a,n / ld bc,entry / call $00F6` (BC is
   not followed as code: scan for `01 lo hi cd f6 00`, 29 sites).  The score is at `$E1E8`.
+* **What the MARP replays found in the other ports** (2026-12-16, [marp.md](marp.md#what-the-recordings-found-2026-12-16)):
+  whatever a port takes from the coverage's (pc, address) pairs is missing where no seed ran.  Tile marks: stores of
+  uncovered code into video RAM listed no cell (Lady Bug, Mr. Do!; `discover.uncovered_writes` marks every store of
+  uncovered code, in seven Z80 ports).  Special reads: Mr. Do!'s protection `ld a,($9803)` was translated as such only
+  where a seed had read it (now every one).  Window guards: Bubble Bobble's indirect reads in uncovered code.  Treat
+  every per-site list built from coverage this way: decide statically for the code no seed ran.
 * **Unforeseen entries stop loudly**: a computed jump to a pc the analysis did not count as an entry ends at
   `z80_badpc` with the pc in d7 when the pc is inside a merge.  Make it a join (a table root or a hook).
 * **Random play in Hatari** (keys through `--cmd-fifo`, a few minutes) finds what the coverage seeds did not; an
@@ -261,6 +267,11 @@ runtime have to keep:
   address.  Lock-step tests compare the stack above SP only (and skip the 64 bytes below SP).
 * **An interrupt's `push af` saves d6**, which need not hold the interrupted code's flags (they may be in the CCR): the
   pushed byte is not state, compare it only where the translation makes the flags exact.
+* **An interrupt between the two bytes of a `push af` / `pop af`**: AF goes to the Z80 stack byte by byte, every other
+  pair as a word, so a VBL that runs a handler on the interrupted code's registers can find the Z80 SP (a5) odd, and
+  the token or the handler's first `push` faults (Donkey Kong's CRASH.TXT).  Test the interrupted a5 before starting a
+  handler on it and let the interrupt wait (Galaga, Dig Dug: the next VBL, as after a `di`; Donkey Kong, Junior: the
+  idle hook).  Handlers started from a saved context (a hook, a sub CPU's `ctx`) are safe.
 * **Cooperative kernels** (1942): the arcade's interrupts come at arbitrary points of the tasks.  The VBL only raises a
   flag and the scheduler's idle hook (`$009A`) delivers the interrupts and draws; the Python reference has the same
   schedule.  An interrupt handler that hands the CPU to another task never returns to the token: the hook resets the

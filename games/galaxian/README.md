@@ -155,6 +155,22 @@ render harness must keep them.
 ## Verification
 
 The coverage seeds (waves by cheat, two players, the DIP switches, the attract cycle) are the lock-step and render
-evidence above.  No recorded play yet.
+evidence above.
+
+A recorded expert game (MARP): `inx_galaxian_1769990_wolf106.zip` (WolfMAME 0.106 raw, 1,240,182 frames, 344
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to the end**: 1,769,990 points, MARP's listed score (P1's six BCD digits at $40A2 wrap
+  once), about 480 waves (the wave counter $421C wraps past 255), the game over in the recording's last frames (271
+  minutes in Python, 76 frames a second).  The DIP switches from the first row: the cocktail cabinet (IN0 bit 5), 1
+  coin 1 credit, bonus 7000, 3 lives.  Shifts 0, 1 and 2 play the same game a frame apart over 20,000 frames (wave 7,
+  4 lives, 26,770 / 26,770 / 26,800 points); shift 1 is the raw format's (Time Pilot's).  The run printed $40A8, the
+  high score, which stays at 999,930 after P1's score wraps; P1's score in the run's snapshots reaches 1,769,990
+  (snapshot 407, frame 1,237,132), and the script reads $40A2 since.
+* **Cut and compare**: 409 snapshots, one per 3,000 frames where the NMI interrupts the task loop with the queue
+  empty, each given to `GalaxianPort` and the translated program and run 600 frames in lock-step (the last 47): 244,847
+  frames exact (RAM, video and object RAM, NMI enable, stars, the sound latch; every video RAM change marked), all waves of
+  the game.  A scan had found 4 video RAM stores without marks in code no seed ran; gen.py marks every store of
+  uncovered code since (`discover.uncovered_writes`), and all cuts ran on that build.
 
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

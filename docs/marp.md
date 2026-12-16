@@ -67,12 +67,12 @@ map them per game from the DIP switch values and the driver of that version.
    board's timing, MAME's frame) with the recording's inputs reaches MARP's listed score.  It checks the reference
    and the input mapping, not the STE program.  Recording frame n + 1 drives reference frame n where the recording
    MAME read its inputs at the frame's start (Time Pilot); find the shift that makes the game follow.  Slow in Python
-   (Time Pilot ~25-50 frames a second): run it once and keep snapshots.
+   (Time Pilot 60 frames a second, about the game's own time: 88 minutes): run it once and keep snapshots.
 2. **Cut and compare** (Time Pilot, `games/timeplt/ref/marp_replay.py`): at snapshots of test 1 where the
    foreground is idle at VBLANK, the snapshot's RAM goes into the port's schedule reference and the translated
    program (Musashi), both booted together so their registers agree, and they run in lock-step for some hundred
    frames with the recording's inputs, compared as the port's `logic_test.py` compares.  The port's own schedule
-   leaves the recorded game after a few frames (tasks in zero time, its own random numbers), so each cut tests the
+   does not keep to the recorded game (tasks in zero time, its own random numbers), so each cut tests the
    translation from a real late-game state: stages, enemies and moves the coverage seeds may not reach.  A cut needs
    an idle point where no register is live (a task loop, a halt) and the snapshot's frame stage (here the NMI just
    taken).
@@ -85,15 +85,84 @@ map them per game from the DIP switch values and the driver of that version.
 | Port | Test 1 | Test 2 | Test 3 |
 |---|---|---|---|
 | Black Tiger | (F030Arcade: equal to a WolfMAME 0.184 dump to the end) | - | follows stages 1-6, leaves in stage 7 (1,766,650 of 2,006,700; 2026-12-15 again, 48 s) |
-| Time Pilot | 2026-11-04: to the end, 903,700 on the six-digit counter (2,903,700 with two wraps: the listing's score) | `ref/marp_replay.py cut`: the first 5 snapshots (stages 1-2), 3,000 frames exact; the whole game to follow | - |
+| Time Pilot | 2026-12-16 (again, with MAME's (ix+d) T-states): to the end, stage 54, 2,903,700 (the listing's score; 78 minutes) | 105 snapshots (stages 1-54), 62,847 frames exact | - |
+| Zaxxon | 2026-12-16: to the end, 2,077,100 (the listing's; 100 minutes) | 148 snapshots, 88,800 frames exact (after 2 fixes) | - |
+| Galaxian | 2026-12-16: to the end, about 480 waves, 1,769,990 (the listing's; 271 minutes) | 409 snapshots (all waves), 244,847 frames exact | - |
+| Frogger | 2026-12-16: to the end, 1,033,790 (the listing's; 273 minutes) | 395 snapshots (all levels), 237,000 frames exact (after 2 fixes) | - |
+| Mr. Do! | to scene 49 (803,050 at frame 120,000), then leaves it | 67 snapshots, 40,200 frames exact (after 2 fixes) | - |
+| Lady Bug | 2026-12-16: to the end, level 72, 1,103,500 (the listing's; 87 minutes; in 0.185's 60 Hz schedule) | 92 snapshots (levels 1-72), 55,200 frames exact (after 2 fixes) | - |
+| Bubble Bobble | to about frame 16,500 (rounds 1-7, 172,250), then leaves it | 29 snapshots, 17,400 frames exact (after 4 fixes) | - |
+| Gauntlet | to about frame 11,500 (level 2), then leaves it (3,780) | 29 snapshots, 17,400 frames exact | - |
+| Kung-Fu Master | to frame 11,530 (95,270, the second floor), then leaves it | 4 + 6 snapshots, 6,000 frames exact | - |
+| Scramble | leaves it within 6,000-8,000 frames (`ld a,r`) | 29 snapshots, 17,400 frames exact (stage 1, attract) | - |
+| Moon Patrol | leaves it by frame 7,824 (`ld a,r`) | 101 snapshots, 60,600 frames exact (the first minutes, then the attract mode) | - |
+| Donkey Kong | 2026-12-15: to the end, level 22, 1,206,800 (the listing's), in the recording MAME's 60 Hz frame of 51,200 cycles (MAME 0.286's source, 50,688, leaves it in stage 1); 2026-12-16 the same on `engine/z80.py` with the fixed (IX+d) T-states | 232 snapshots, 139,200 frames exact (levels 1-22) | - |
+| Donkey Kong Jr. | 2026-12-15: to the end, level 22, 1,323,200 (the listing's), Donkey Kong's schedule; 2026-12-16 the same on `engine/z80.py` | 244 snapshots, 146,332 frames exact (levels 1-22), after one translation fix (`rst $28` table `$1648`: 7 entries, `$5E26` is code) | - |
+| Pac-Man (puckman) | 2026-12-15: to the end, level 256, 3,333,360 (the listing's); RAM equal to MAME 0.286's playback at frames 50,000-250,000 | 471 snapshots, 282,600 frames exact (levels 1-256) | - |
+| Mario | 2026-12-16: leaves it in phase 2 (4,830 by frame 3,040; equal to MAME 0.286, which leaves it the same way); 41 schedule variants, the best 20,930; the frame is not located (0.131's Z80 and DMA timing) | 5 snapshots, 3,000 frames exact | - |
+| Donkey Kong 3 | 2026-12-16: follows stage 1, the game over at about frame 6,200 with 25,400 (MAME 0.286: 40,700); 40,000 of 2,440,632 frames run; the frame is not located | 13 snapshots, 7,800 frames exact | - |
+| Galaga | 2026-12-16: does not follow (real 51XX; MAME 0.286 neither); with 0.183's simulated 51XX 39,590 (39,510 with the fixed (IX+d) T-states; the real 51XX then gives MAME 0.286's 3,010 and 1,750); the frame is not located | - (no lock-step driver) | - |
 | the others | not yet | not yet | - |
+
+Test 1 runs at about the game's own speed in Python (50-90 frames a second for the Z80 boards; Gauntlet 43, Bubble
+Bobble 29).  Where the reference leaves the recording, the cut still runs from the states it reaches: the first
+minutes of an expert's game, then the attract mode.
+
+## What the recordings found (2026-12-16)
+
+* **`engine/z80.py` counted 4 T-states too many in every (IX+d) / (IY+d) form**: the forms added 12 to the (HL)
+  form and `_exec` the prefix's 4 again (`ld r,(ix+d)` 23 for MAME's 19, `inc (ix+d)` 27 for 23, `bit n,(ix+d)` 24
+  for 20; `ld (ix+d),n` 23 for 19).  Zaxxon's reference left its recording within minutes; with MAME's T-states it
+  follows to the end.  Time Pilot's run was repeated with them (it had followed with the old ones too).  Donkey Kong
+  and Donkey Kong Jr., whose references had needed MAME's Z80 (`engine/z80mame.py`) to follow, now follow to the end
+  on `engine/z80.py` too (the same scores; per-instruction traces of both cores agree), and Galaga's real 51XX gives
+  MAME 0.286's scores.
+* **`engine/discover.py`: the jump tables after `rst $28`** end at the smallest entry, which is right where a table's
+  entries are routines after it (Donkey Kong) but cut Zaxxon's tables short: $2C38's two entries and $090C's 24
+  (entries 1-3 are code just after the table).  `discover(..., rst28_forward=True)` lets only entries after the table
+  end it, and `rst28_counts` gives a table's length where the code knows it (Zaxxon's gen.py; the four handlers
+  that were untranslated were reached in cuts 1, 61, 94, 106 and 141).
+* **Bubble Bobble** (four): the main CPU's `ld hl,T / call $0DA7 / ex de,hl / jp (hl)` dispatch tables were not
+  followed, so their handlers were missing (gen.py `dispatch_tables`, discovery repeated until nothing new turns up;
+  the tile cache's first part now exceeds the cache, `TC_TAIL`); indirect reads in code no coverage run reached skip
+  the window guard (now every read outside the covered code checks it); two VRAM writers without marks (the code
+  entry's texts at $1D0A / $1D0E and the 2x2 block at $632E-$6346); `bb_snd_put` saved d1's low word only and so lost
+  BC' (the high word, since `exx` is `swap`).
+* **Frogger** (two): the 2x2 block writer at $0A05-$0A15 had no tile marks (no coverage run reached it; gen.py
+  `STATIC_WRITES`), and six of the sound board's command handlers were untranslated (the table at $01A7, 25 entries;
+  sound.s left its translation at $06EB).
+* **Lady Bug**: three stores into colour RAM without marks ($310F, $318E, $3190: covered code, addresses no seed
+  wrote; gen.py `STATIC_WRITES`), and in level 13 a routine no seed ran ($08FB: the bonus value at $D1F0 / $D210).
+* **Mr. Do!**: at scene 27's end a protection read no seed ran (`ld a,($9803)` at $7729, the ROM byte at HL: gen.py
+  translated only the sites the coverage read; now every one), and its routine's video RAM stores had no marks.
+* **Video RAM stores in code no seed ran** (Lady Bug, Mr. Do!; a scan found such stores in Galaxian, Scramble,
+  Frogger, Zaxxon and Kung-Fu Master too): a port's tile marks came only from the coverage's (pc, address) writes.
+  `discover.uncovered_writes(code, covered, lo, hi)` adds every store of uncovered code (through a register: marked
+  whatever the address, the mark routines mask it; static: if it is video RAM; block moves: all), now in all seven.
+* **The references' schedules**: the WolfMAME 0.104-0.106 recordings need the old core's and scheduler's R and VBLANK
+  timing for games that read `ld a,r` (Kung-Fu Master's model was found by trying; Moon Patrol's and Scramble's were
+  not); Lady Bug's 0.185 recording needs that version's 60 Hz screen and 2,500 us VBLANK (0.286: 60.115 Hz from the
+  raw parameters); Gauntlet's m68kmame charges no cycles per shifted bit (0.286's source: 2 a bit).  The 0.286 source
+  stays the ports' reference; the differences are in the ports' READMEs.
 
 ## Adding a game
 
-Copy `games/timeplt/ref/marp_replay.py`: `run_ref` needs the port's MAME-schedule reference (`machine.<Board>`
-`run_frame`), the input ports of the recording mapped to the board's (and the DIP switches from the recording), the
-score's RAM address (search for the BCD of a score the game shows), and the idle test for the snapshots; `Lockstep`
-is the port's `logic_test.py` driver as a class with `cut` (RAM, latches, the random state on both sides, the tile
-marks reset) and `step`.  Report per game: the reference's final score against the listing (and where it leaves the
-recording if it does: compare the shifts, the input mapping, the DIP switches, then the reference's timing), the
-snapshots and frames cut, and any lock-step difference (that is a translation bug: fix it as with a coverage seed).
+`engine/marp_cut.py` is the shared driver: a port's `ref/marp_replay.py` defines a `Game` subclass and calls
+`main(Game())`, which gives it the `ref` and `cut` commands (the score's wraps, the snapshots saved as they come to
+`build/<g>/marp_snaps.npz`, the lock-step loop, `--shift`, `--first` / `--count` for parallel cuts).  The `Game`
+supplies:
+
+* `ref(row0)` and `frame(board, row, f)`: the port's MAME-schedule reference (`machine.<Board>.run_frame`) with the
+  recording's ports mapped to the board's, the DIP switches from the recording;
+* `state(board)`: the score (search RAM for the BCD of a score the game shows; `score_wrap` for a counter that
+  wraps), and stage and lives for the progress lines.  Take the player's score, not the high score: from a fresh
+  boot they are equal until the first wrap, after which the high score stays (Galaxian's run read $40A8 and stopped
+  at 999,930; P1's $40A2 reached the listed 1,769,990);
+* `snapshot(board)`: the state to hand over at an idle point (None elsewhere);
+* `lockstep(tag, row0)`: the port's `logic_test.py` driver as a class (`SimRunner` boots the sim build) with
+  `cut(snap, k)` (RAM, latches, the random state on both sides, the tile marks reset), `step(row)` and `state()`.
+
+Find the shift with short `ref --frames 20000 --snaps ""` runs at shifts 0-2: the right one keeps the expert's game
+going.  Report per game: the reference's final score against the listing (and where it leaves the recording if it
+does: compare the shifts, the input mapping, the DIP switches, then the reference's timing), the snapshots and frames
+cut, and any lock-step difference (that is a translation bug: fix it as with a coverage seed).

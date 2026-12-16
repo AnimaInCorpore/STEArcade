@@ -126,5 +126,22 @@ The driver jumps into data on commands it never gets: the random sound coverage 
 
 ## Verification
 
-The coverage seeds are the lock-step and render evidence above.  No recorded play yet.  Full-game verification
-follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.
+The coverage seeds are the lock-step and render evidence above.
+
+A recorded expert game (MARP): `elf_scramble_1918250_wolf106.zip` (WolfMAME 0.106 raw, 834,878 frames, 232 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference does not follow it.**  `machine.Scramble.run_frame` in MAME's schedule with the recording's PPI 0
+  ports (IN0 $FF, IN1 $FE: 5 lives, IN2 $F1) loses its lives by frame 6,000-8,000 at shifts 0-2 (7,240-13,310
+  points).  The game takes its random numbers from `ld a,r` ($2296, $25FF, $26A3), so R must count as WolfMAME 0.106's
+  core and scheduler did, whose source is not here.  One known difference to the 0.286 source: `engine/z80.py`'s
+  `nmi()` leaves R alone, 0.286's `take_nmi` counts it (`z80.lst`, `m_r++`); not changed, nor tried as the cause.
+* **Cut and compare** (`marp_replay.py cut`): 29 snapshots, one per 1,000 frames of a 30,000-frame run (stage 1, from
+  about frame 7,000 the attract mode), each given to the port's reference and the translated program (the sound board
+  off: the reference has no sound CPU) and run 600 frames in lock-step: 17,400 frames exact (RAM, video and object
+  RAM, NMI enable, stars, background, protection, sound commands; every video RAM change marked).  Since the Lady Bug
+  and Mr. Do! cuts the stores of code no seed ran mark their cells too (`discover.uncovered_writes`, docs/marp.md; a
+  scan had found one unmarked video RAM store, $0493); the 29 cuts again on that build: exact.
+
+Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete
+playthrough.

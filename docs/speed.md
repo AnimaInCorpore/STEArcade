@@ -330,7 +330,7 @@ not been re-measured in Hatari since).
 
 | Port | Rate (Hatari) | Window guards | Leaves in place | Flag summaries / fast forms | Natives | Writer marks | Idle flags |
 |---|---|---|---|---|---|---|---|
-| Donkey Kong, DK Junior | 83% (one round a VBL) / 50 | n/a | - | n/a | - | - (compare) | n/a (VBL-locked) |
+| Donkey Kong, DK Junior | 99.3% (six frames in five VBLs, the sixth's NMI at the main loop's hook) / 48.8 | n/a | - | n/a | - | - (compare) | n/a (VBL-locked) |
 | Dig Dug | 90% avg (83-103, six frames in five VBLs) / 24.9 chasing bot (20-34) | n/a | 32 + rst + jumps | n/a | sub CPU sprite copy, sound sequencer, 51XX/53XX event model | cells (movep rows) | n/a (VBL-locked) |
 | Galaga | ~82% / 31.1 attract | n/a | - | n/a | 51XX read, sound boot | 32-byte blocks | n/a (VBL-locked) |
 | Jail Break | ~83% (50.3 of 60.6 arcade frames over 20,002 VBLs of the recorded play; median 85%, 10th percentile 71%) / 19.1 pictures a second (median 17.0), sound on, 2026-11-08 | video_inline | 6809 inline_calls (the SN write) | call_summaries, fast_forms, ret_weights, fixed_slots, per-site return/RTI/`JMP ,U` chains from the recorded play (`gen.py site_chains`: -6% logic) | SN write (`$AF96`), sprite-RAM copy (`$9272`) | cells + tile column spans | kept |
@@ -340,7 +340,7 @@ not been re-measured in Hatari since).
 | Mr. Do! | ~100% / 44-50 play | n/a | 16 | n/a | - | cells | kept |
 | Bomb Jack | 90% / 30.5 over 6,000 VBLs of autoplay with sound (play: median 100% / 34.5), 2026-11-27 | n/a (flat) | 16 | n/a | 3 + 2 guards (sprite entry copies, abs(HL), an object routine's early exits, a multiply loop), sound: out loop, division | cells, palette flag | kept (the task kernel's wait loops are the hooks) |
 | Lady Bug | ~100% / 48-50 play (2026-11-27; the path search's budget 40 -> 30 steps a frame: 46.3 -> 49.7 pictures, the enemies' paths at ~60% of the arcade's pace) | n/a | 16 | n/a | - | cells | n/a (polls of the blank as hooks) |
-| Time Pilot | 100% / 32.5 play | n/a | 16 | n/a | clouds, checksums | cells | kept |
+| Time Pilot | 99% / 21.0 play with sound (32.5 without), 2026-12-15 | n/a | 16 | n/a | clouds, checksums, sound (tick, notes, period) | cells | kept |
 | Bubble Bobble | 45% / 12.2 | sites | 48 | n/a | 3 + the MCU | VRAM pages | n/a (VBL-locked) |
 | 1942 | 98% / 35.7 autoplay | 97 sites | 32 | n/a | `scan_native` | bg / fg | kept |
 | 1943 | 85% / 7.9 autoplay | 883 sites | yes (61 sites) | n/a | task scan, MCU INT1 | blocks | kept |
@@ -351,11 +351,11 @@ not been re-measured in Hatari since).
 | Kung-Fu Master | 93% / 33.6 play | flat | 16 + rst + jumps | n/a | - | tile rows | kept |
 | Moon Patrol | 95% / 27.0 autoplay | flat | - | n/a | - | - (text compare 14k) | kept |
 | Gyruss | 55% / 12.7 autoplay | n/a | yes (main, sound) | sub: summaries | sub: copies, scans, projections | cells | kept |
-| Track & Field | 95% / 41.9 autoplay | n/a | sound: 6 | both | idle, sound | `video_inline` | n/a (idle native) |
+| Track & Field | 96% / 43.5 autoplay, 2026-12-15 | n/a | sound: 6 | both | idle, sound (tick, notes) | `video_inline` | n/a (idle native) |
 | Mikie | 92% / 35.4 attract + first room (with sound) | n/a (flat) | n/a | both | idle, CWAI, sort, sprite copy, `inline_calls` emitter, sound | `video_inline` | n/a (idle native) |
 | Mario Bros. | 98% / 29.9 autoplay | n/a | - (translated with leaves off) | n/a | - | - (video RAM compared as longs) | kept |
 | Donkey Kong 3 | 84% / 26.9 autoplay (sound, 4 MB) | n/a | leaves in place | n/a | - | - | kept |
-| Hyper Sports | 85% / 26.9 autoplay | n/a | sound | both | idle, copies, division, sound | `video_inline` | n/a (idle native) |
+| Hyper Sports | 89% / 32.3 autoplay, 2026-12-15 | n/a | sound | both | idle, copies, division, sound (tick, notes, the note fast path) | `video_inline` | n/a (idle native) |
 | Juno First | 61% / 8.1 play (MAX_SKIP 6) | n/a | - | both (+1% only) | clears, blit passes | - (planar `vram_wr`) | custom |
 | Double Dragon | 56% / 7.1 play (MAX_SKIPS 8) | n/a (bank contexts) | `inline_calls` (bank selectors) | both + `RET_WEIGHTS` | collision, sprites, banks, MCU | `*_written` | ? |
 | Yie Ar Kung-Fu | 96% / 37.7 autoplay | flat | - | both | sprite RAM builder, idle | `st vram_w` / `vram_n` after coverage-recorded store sites, `static_write` for the sound ports | n/a (idle native) |
@@ -423,13 +423,14 @@ Most of the 2026-11-07 list below is still open: only Black Tiger and Frogger pa
 the flags at their idle hooks), only 1942 / 1943 have the Capcom kernel's scan native, only Bomb Jack uses `ldir_const`,
 only Jail Break `site_chains`, only Yie Ar and Double Dragon `static_write`.  New since then: Pengo's cycle budget in a
 register, Dig Dug's six frames in five VBLs (`round5`), Hyper Sports' `video_inline` and sound natives, Bomb Jack's
-`ldir_const`, Jail Break's per-site return chains.  Ranked by the evidence (none measured in the receiving port yet):
+`ldir_const`, Jail Break's per-site return chains.  Ranked by the evidence (none measured in the receiving port yet,
+except where the row says so: rows 1 and 3, done 2026-12-15):
 
 | # | Port(s) | Technique, from | Evidence | Re-verify |
 |---|---|---|---|---|
-| 1 | Donkey Kong, DK Junior | six arcade frames in five VBLs (Dig Dug `round5`; Pac-Man's six-to-five) | both VBL-locked at 83% with 35% of a frame used (`dkong` README Speed, `dkongjr` README Speed); Dig Dug 82% -> 90% | the DMA sound's timing, late frames in Hatari |
+| 1 | Donkey Kong, DK Junior | six arcade frames in five VBLs (Dig Dug `round5`; Pac-Man's six-to-five) | both VBL-locked at 83% with 35% of a frame used (`dkong` README Speed, `dkongjr` README Speed); Dig Dug 82% -> 90% | **done 2026-12-15**: Hatari, AUTOSTART=150, 3000 frames: Donkey Kong 49.1 -> 60.2 arcade frames a second (80.9% -> 99.3%), DK Junior 49.0 -> 60.2 (80.8% -> 99.3%); pictures 49.1 / 49.0 -> 48.8 a second, late frames 0.7 / 1.0% -> 1.1 / 1.2%.  The extra NMI runs at the main loop's hook (`$02E1`: its per-frame work comes between two NMIs), the count is Moon Patrol's `ARCADE_FRAC` (six in five: 98.0%), the sound driver after every NMI and the YM patches once a VBL; a VBL that finds the Z80 SP odd (mid `push af`) owes its frame (a crash otherwise) |
 | 2 | Galaga | leaves in place, then `round5` (Dig Dug) | Dig Dug: leaves -5.5%, `round5` 82% -> 90% | all three CPUs in lock-step, the star throttle; `round5` costs pictures |
-| 3 | Track & Field, Time Pilot | sound natives `snd_idle` / tick / notes (Hyper Sports) | Hyper Sports 77.2k -> 74.0k, 24.6 -> 26.9 pictures/s; Track & Field's natives are enabled for Hyper Sports only (`trackfld/tools/sndgen.py`), its sound 15.3k of 35.0k; Time Pilot's new sound (2026-12-15, no natives): play 32.5 -> 19.0 pictures/s (median), the driver 12.2k a frame | `sound_test.py`, the sound comparison |
+| 3 | Track & Field, Time Pilot | sound natives `snd_idle` / tick / notes (Hyper Sports) | **Done 2026-12-15** (both READMEs, Speed): the tick, the note steps (generated from the step table, shared with Hyper Sports), ticks at once while every slot is idle or counting a note, Time Pilot's period routine.  Time Pilot: the sound 14.8k -> 7.9k (seed 4), the recorded play's logic + sound 80.2k -> 76.0k; Hatari's recorded play 19.0 -> 21.0 pictures/s (median), 22.6 -> 24.6 (mean), the logic 59.4 -> 59.7 arcade frames/s.  Track & Field: the sound 30.0k -> 9.9k (seed 1, frames 1000-1600), the logic 24.2k / 44.5k / 39.6k (seeds 1 / 6 / 10; was 33.4k / 47.7k / 42.9k); Hatari's AUTOPLAY 43.0 -> 43.5 pictures/s (its slow windows are screen changes), 95% -> 96%.  Back to Hyper Sports (2026-12-15): its tick got Track & Field's note fast path, the logic 45.0k / 81.3k / 70.0k (seeds 1 / 5 / 9; was 49.0k / 81.2k / 71.0k), Hatari's AUTOPLAY 30.6 -> 32.3 pictures/s, 87% -> 89% | `sound_test.py` (TP seeds 1, 4, 9, 10, 13; TF 1, 6, 8, 10; HS 1, 5, 9), `port.py test` (now with the sound test for Track & Field and Hyper Sports) |
 | 4 | Frogger | the Z80 cycle budget in d4's upper word (Pengo) | Frogger charges `subi.l #n,z80_cyc` in memory at every block (`frogger/tools/gen.py` `_charge`): 28-36 cycles instead of 16; Pengo 182k -> 107k with the frame-wait skip | the reference's charges (`budget.json`) |
 | 5 | Gun.Smoke, Black Tiger; 1942, 1943, Commando, Gun.Smoke, Trojan | the kernel scan native (1943); no flags at the idle hooks (Black Tiger) | 1943's scan 69,145 -> 66,503; Black Tiger -2.5% | lock-step, and that no handler reads the flags |
 | 6 | Gyruss | `fast_forms` on the sub CPU, sound natives | logic-bound at about 55%, sound 39% of the logic | 3.47 of 3.7 MB loaded already |
@@ -482,10 +483,12 @@ port's tests, faster in CPU plus Blitter cycles, then in Hatari.  Ordered roughl
   DMA copy (3.2%), the guarded bulk fills (`nat_nc_*`, REP STMW 4%), FADE_SNAP.
 * **Profile, then natives**: Pooyan (its idle pass calls a ROM check at `$0254`: Time Pilot answers its own with
   constant natives), Mr. Do! (the flood fill `$54EC` / `$558E` / `$5647`), Galaga (the sub CPU's enemy paths, 45k),
-  Galaga '88 (none yet; Dragon Spirit's gave -16%), Track & Field (Hyper Sports' `snd_tick` / `snd_note`: its sound is
-  15k of 35k).
+  Galaga '88 (none yet; Dragon Spirit's gave -16%); Track & Field and Time Pilot have Hyper Sports' `snd_tick` /
+  `snd_note` since 2026-12-15 (survey row 3).
 * **The idle-hook schedule for Donkey Kong and DK Junior**: both run one round a VBL (5/6 of the arcade's speed) with
   35-44% of a frame used on average; Pac-Man's six-to-five schedule would give full speed (and a deterministic attract).
+  2026-12-15: done the VBL-locked way instead (survey row 1): 99.3% of the arcade's rate, the attract still follows
+  the idle loop's spins.
 * **`fast_forms` for Gyruss's sub CPU** (it has `call_summaries` only).
 
 **Pictures**
@@ -521,7 +524,7 @@ frames/s), Moon Patrol's mountain parallax, Mr. Do!'s title and intermission str
 1943's sea, Splatterhouse stage 2's wall, Gauntlet's shadows.
 
 **Sound from another port**: Time Pilot <- Pooyan's `sndgen.py` + `sound.s` (the same board; done 2026-12-15 from Roc'n
-Rope's copy: the driver 12.2k a frame, play 32.5 -> 19.0 pictures/s); the Namco System 1 ports <- Double Dragon's YM2151 recordings (`engine/opm.py` -> capsnd streams);
+Rope's copy: the driver 12.2k a frame, play 32.5 -> 19.0 pictures/s; with Hyper Sports' sound natives 21.0); the Namco System 1 ports <- Double Dragon's YM2151 recordings (`engine/opm.py` -> capsnd streams);
 Commando's effects as tables in the shared capsnd for 1943, Gun.Smoke and Trojan.
 
 **Colours**: the default fitter has not been tried in 1942, 1943, Trojan (a RAM-palette port like Black Tiger; level 5's

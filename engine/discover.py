@@ -13,9 +13,11 @@ def load_rom():
     return open(EXTRACTED / "dkong" / "cpu.rom", "rb").read()
 
 
-def table_after_rst28(rom, pc_after, known=()):
+def table_after_rst28(rom, pc_after, known=(), forward=False):
     """Entries of the word table after `rst $28` (ends where code starts: at the
-    smallest entry, or at a known instruction address; 0 entries are unused slots)."""
+    smallest entry, or at a known instruction address; 0 entries are unused slots).
+    forward: only the entries at or after the table end it, as in word_table (Zaxxon's tables start with
+    entries before them, $2B89: $2B43 $2B91 ...; Donkey Kong's would run on into data)."""
     out = []
     a = pc_after
     min_t = 0x10000
@@ -27,7 +29,8 @@ def table_after_rst28(rom, pc_after, known=()):
             out.append(0)
         elif 0x100 <= v < ROMSIZE:
             out.append(v)
-            min_t = min(min_t, v)
+            if not forward or v >= pc_after:
+                min_t = min(min_t, v)
         else:
             break
         a += 2
@@ -55,14 +58,15 @@ def word_table(rom, start, known=(), limit=None):
 
 
 def discover(rom, roots, extra_code=(), rst28_counts=None, verbose=False, known=(), rst28_tables=True,
-             hl_tables=False, table_calls=(), rst_data=None, call_data=None):
+             hl_tables=False, table_calls=(), rst_data=None, call_data=None, rst28_forward=False):
     # table_calls: call targets that are followed by a word table (a dict maps the target to the highest code address)
     # rst_data: {rst target: k} the restart reads k inline bytes and returns past them (the code goes on at the rst + 1
     # + k), or {rst target: "table"} a word table of jump targets follows it (indexed by A; no fall-through) - Pac-Man
     # call_data: {call target: k} the callee reads k inline bytes after the call and returns past them (the code goes
     # on at the call + 3 + k) - Bomb Jack's text printers $00CF / $00D8
     """Recursive descent.  Returns (code: dict pc->Ins, tables: dict site->list of targets).
-    rst28_tables: `rst $28` is followed by a table of jump targets (Donkey Kong).
+    rst28_tables: `rst $28` is followed by a table of jump targets (Donkey Kong); rst28_forward: see
+    table_after_rst28 (Zaxxon).
     hl_tables: `ld hl,T; rst $08|$10; ld a,(hl); inc hl; ld h,(hl); ld l,a; jp (hl)` (or
     `ld e,(hl)..ld d,(hl); ex de,hl`, or the index added to l inline) is a jump through
     the word table T indexed by A (rst $08 / inline: words, rst $10: bytes; an `and a,N`
@@ -120,9 +124,13 @@ def discover(rom, roots, extra_code=(), rst28_counts=None, verbose=False, known=
                     pc = nxt + skip
                     continue
                 if ins.target == 0x28 and rst28_tables:
-                    tbl = [t for t in table_after_rst28(rom, nxt, known) if t]
                     if rst28_counts and nxt in rst28_counts:
-                        tbl = tbl[:rst28_counts[nxt]]
+                        # exactly this many entries: a table whose end the scan can not see (Donkey Kong Jr.'s $1648
+                        # runs on, Zaxxon's $090C holds code among its unused entries)
+                        raw = [rom[nxt + 2 * i] | (rom[nxt + 2 * i + 1] << 8) for i in range(rst28_counts[nxt])]
+                        tbl = [t for t in raw if 0x100 <= t < ROMSIZE]
+                    else:
+                        tbl = [t for t in table_after_rst28(rom, nxt, known, rst28_forward) if t]
                     tables[pc] = (nxt, tbl)
                     work.extend(tbl)
                     break  # code after the table is not a fall-through
@@ -139,7 +147,7 @@ def discover(rom, roots, extra_code=(), rst28_counts=None, verbose=False, known=
         new_targets = hl_jump_tables(rom, code, tables, known, verbose)
         if new_targets:
             return discover(rom, list(roots) + new_targets, extra_code, rst28_counts, verbose, known,
-                            rst28_tables, hl_tables, table_calls, rst_data, call_data)
+                            rst28_tables, hl_tables, table_calls, rst_data, call_data, rst28_forward)
     return code, tables
 
 
@@ -261,4 +269,29 @@ def skip_returns(rom, code, inside=lambda pc: True, cache=None):
         if ins.mn == 'call' and ins.target is not None:
             for k in skip_offsets(rom, ins.target, inside, cache):
                 out.add(pc + ins.length + k)
+    return out
+
+
+STORE_MNS = ('ld', 'inc', 'dec', 'set', 'res', 'rlc', 'rrc', 'rl', 'rr', 'sla', 'sra', 'srl', 'sll')
+BLOCK_MOVES = ('ldir', 'lddr', 'ldi', 'ldd')
+
+
+def uncovered_writes(code, covered, lo, hi):
+    """(pc, address) pairs for the stores of code no coverage run reached, to add to the coverage's writes where a port
+    marks the video RAM cells its stores hit (tile_marks: the coverage lists only the sites it ran; MARP recordings
+    reached such routines in Lady Bug and Mr. Do!, docs/marp.md): a store through a register with lo (its address is
+    not known: the mark routine masks it, so at worst a cell is drawn once more), a static store into [lo, hi) with
+    its address, a block move with lo."""
+    out = set()
+    for pc, ins in code.items():
+        if pc in covered:
+            continue
+        if ins.mn in BLOCK_MOVES:
+            out.add((pc, lo))
+        elif ins.mn in STORE_MNS and ins.ops:
+            dst = ins.ops[-1] if ins.mn in ('set', 'res') else ins.ops[0]
+            if dst[0] == 'ind' and dst[1] in ('hl', 'de', 'bc', 'ix', 'iy'):
+                out.add((pc, lo))
+            elif dst[0] == 'ind16' and lo <= dst[1] < hi:
+                out.add((pc, dst[1]))
     return out
