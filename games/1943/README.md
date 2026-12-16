@@ -358,5 +358,36 @@ does.
 No playtest beyond the lock-step tests, the MAME pixel checks and Hatari runs of attract mode and AUTOPLAY play (sound
 in attract mode and play; 2,500 VBLs of a 4 MB debug run without a crash file, 2026-10-11).
 
+A recorded expert game (MARP): `vis_1943_3188080_wolf155.zip` (replay.marpirc.net; WolfMAME 0.155, 71 minutes, 255,037
+frames; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference follows it to the end** (`marp_replay.py ref`, 2026-12-16): the reference board in MAME 0.155's
+  schedule (`Mame155`: the Z80 at 6 MHz, one held IRQ a frame at the vertical blank, the protection as 0.155 simulated
+  it: `c1943_protection_r` answers from a table at once, the i8751 was not dumped yet) with the recording's SYSTEM, P1,
+  P2, DSWA $F8, DSWB $FF, recording frame n driving frame n.  MAME's schedule to the attosecond: vertical blank n at
+  n * 10**18 // 60, a timeslice ends at the first instruction end at or past whole cycle t // (10**18 // 6,000,000), no
+  interrupt right after EI even across a slice's end, the Z80's registers as MAME starts them.  It plays the recorded
+  game to its end: the stage counter ($E450) at 16, the game over between frames 156,000 and 162,000, 3,188,080 points
+  (eight digits at $E110), MARP's listed score; then the attract mode (158 minutes).  Checked against WolfMAME 0.169
+  playing the recording (1943's timing as in 0.155): its debugger's trace equal for about the first 300 frames, RAM
+  $E000-$EFFF equal at every frame end 120-4,119.  MAME 0.286's source (AGENTS.md) runs 1943 otherwise: IRQs at lines
+  144 and 240 and the i8751's firmware, which answers at its next INT1 (the port's reference and the port).
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 85 snapshots of that run, one about every 3,000 frames where
+  the foreground is idle (the stage counter 0-16, then the attract mode), each given to the port's reference and the
+  translated program (`run/1943_sim`, Musashi, the i8751's firmware translated) and run 600 arcade frames in lock-step
+  with the recording's inputs: 50,436 frames, video RAM, RAM, sprite buffer, latches, the i8751's RAM and reply exact,
+  every character RAM change marked (13 minutes).  After two fixes in gen.py: snapshot 2 (frame 9,574) entered $870C in
+  bank 4 through `jp (hl)` at $602D, a script handler in the stage data that neither the coverage seeds nor the scan
+  for handlers behind their records found; the whole recording's entries (below) are discovery roots now
+  (`docs/marp-entries.json`: 414 in the fixed ROM and banks 0, 1, 4 and 6, handlers, short routines and runs of
+  `ld b,n / ld c,n / jp T` stubs).  Snapshot 52 (frame 159,003) then wrote $D5C1 from code no seed ran, without a mark:
+  the writers of the character RAM the whole recording ran are marked too (`docs/marp-text-writers.json`, 9 more than
+  the seeds', $2097-$2293).  Marking every store of uncovered code, as Commando does, does not fit here: 541 sites,
+  about 25 KB, and the fixed code ends 662 bytes before its dispatch table's 128 KB reach.  The window guard also takes
+  (iy+d) addresses from IY's address register now, as 1942's needed.
+* **The whole recording against the translation** (`engine/marp_coverage.py 1943`, the reference model through all
+  255,037 frames, here in nine segments from the snapshots): with those entries every pc it entered other than by
+  falling through has translated code; no window read lacks its guard.
+
 PPO exploration: `venv/bin/python port.py ppo 1943 test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

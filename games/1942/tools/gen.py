@@ -7,7 +7,8 @@ the block, ROM at 0000-7FFF).  $8000-$BFFF is a window onto one of the three 16 
 reads it as data (the only code that runs from it is the service mode, which is not translated), so the block's own window
 area stays unused and the instructions that read the window go through the marker register `aW` = `g_winbase`
 (the current bank's ROM copy), the way Bubble Bobble's main CPU does it; the sites are those the coverage runs and
-tools/window_audit.py found.  The service mode jump ($0166) lands on a "not code" stub.
+tools/window_audit.py found, and every indirect access in code the coverage never ran.  The service mode jump ($0166)
+lands on a "not code" stub.
 The kernel switches tasks with `ld sp,hl` / `ret` / `jp (hl)` through the dispatch table; the interrupts are delivered
 by the runtime at the foreground's idle point (see machine.py run_frame_port).
 Coverage from ref/cover.py (build/1942/cover_*.pkl).
@@ -150,9 +151,15 @@ class WinEmitter(Emitter):
     def read8(self, op, io_read=True):
         pre, ea = super().read8(op, io_read)
         if op[0] == "ind" and self.cur is not None and self.cur.pc in self.window_sites:
-            m = re.fullmatch(r"(-?\d+)?\(a6,(d\d)\.w\)", ea)         # (hl) / (de) / (bc) and (ix+d): a6 + disp + the signed index
+            m = re.fullmatch(r"(-?\d+)?\(a6,(d\d|a2)\.w\)", ea)      # (hl) / (de) / (bc) and (ix+d) / (iy+d): a6 + disp + the signed index
             if m:
-                pre = pre + self.win_check(m.group(2))
+                reg = m.group(2)
+                # (iy+d), IY in a2: checked in d5 as Gun.Smoke does (the MARP recording's cut 66, frame 201,439:
+                # `ld a,(iy+1)` at $6834 / $6847 with IY = $8787)
+                if reg == "a2":
+                    pre = pre + ["move.w a2,d5"]
+                    reg = "d5"
+                pre = pre + self.win_check(reg)
                 ea = "%s(aW,%s.w)" % (m.group(1) or "", m.group(2))
         return pre, ea
 
@@ -249,6 +256,11 @@ def generate(hooks=(), extra_roots=()):
     code, tables = discover.discover(img, roots + sorted(dyn) + EXTRA_TABLE_ROOTS(img), known=dyn, rst28_tables=False,
                                      hl_tables=False, table_calls=TABLE_CALLS)
     code = {pc: i for pc, i in code.items() if pc < WIN_LO}
+    # every indirect access in code the coverage never ran gets the guard too (as in 1943 and Gun.Smoke): the MARP
+    # recording's cut 6 (frame 21,370) ran `ld a,(hl)` at $2224 with HL = $8766, a window address (docs/marp.md)
+    blocks = ("ldir", "lddr", "ldi", "ldd", "cpi", "cpir")
+    wsites = set(wsites) | {pc for pc, i in code.items()
+                            if pc not in dyn and (i.mn in blocks or any(o[0] == "ind" for o in i.ops))}
     joins = set(roots) | set(hooks)
     for nxt, targets in tables.values():
         joins |= set(targets)
