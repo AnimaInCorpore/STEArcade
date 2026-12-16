@@ -1864,9 +1864,10 @@ clip_part:
  move.l a0,a2
  moveq #0,d0
  move.w spr_code,d0
- lsl.l #2,d0
+ add.w d0,d0			; (codes < 2048)
  lea spr_plan_offsets,a0
- move.l (a0,d0.l),d0
+ move.w (a0,d0.w),d0		; the plan's offset / 2 (words: tools/assets.py)
+ add.l d0,d0
  lea spr_plan,a0
  add.l d0,a0
  moveq #1,d4
@@ -1918,9 +1919,10 @@ generic_part:
  move.l a0,a2
  moveq #0,d0
  move.w spr_code,d0
- lsl.l #2,d0
+ add.w d0,d0			; (codes < 2048)
  lea spr_plan_offsets,a0
- move.l (a0,d0.l),d0
+ move.w (a0,d0.w),d0		; the plan's offset / 2 (words: tools/assets.py)
+ add.l d0,d0
  lea spr_plan,a0
  add.l d0,a0
  moveq #1,d5

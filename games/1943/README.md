@@ -220,13 +220,17 @@ game's commands (`logic_test.py`'s play) 0.
 3,668,442 bytes (text + data + BSS, `build/1943/1943.map`), 384 KB left from the desktop (`tools/memfree.sh`,
 2026-10-15); the 4,051,070 bytes of 0.3 did not start on a tester's Mega STE (the load budget:
 [porting-guide.md "Memory and release"](../../docs/porting-guide.md#memory-and-release)).  The program allocates
-nothing at run time (no `Malloc`).  What made it fit (2026-10-10, merged 2026-10-15; nothing slower):
+nothing at run time (no `Malloc`).  The MARP fixes' code (2026-12-16: the recording's 414 entries, +31 KB of text) took
+it to 3,703,868 bytes, over `tools/release.py`'s MAX_LOAD with the 256 of the basepage; the sprite plans' offsets as
+words of offset / 2 (8 KB -> 4 KB, the same cycles: `add.w` / `move.w` / `add.l` for `lsl.l` / `move.l`) and the stack
+at 4 KB brought it to 3,695,680 (4,064 bytes under the limit).  What made it fit (2026-10-10, merged 2026-10-15;
+nothing slower):
 
 | what | before | after |
 |---|---|---|
 | natural-PC dispatch tables | 448 KB BSS (a long per Z80 address: fixed 128 KB, banks 0, 1, 4, 6 and an "invalid bank" 64 KB each) + 85 KB of entry lists to fill them at the start | word tables as data: the fixed code 64 KB (80 cycles a dispatch, was 92), the banks 50 KB as directories and shared pages (104 KB flat over their code's span) |
 | fixed ROM | 32 KB data, copied into the 64 KB BSS Z80 image at the start | assembled in place in the image (`g_block` in the data section) |
-| 68000 stack | 16 KB | 8 KB (under 200 bytes used in the simulator; the rest for the TOS calls at the exit and on a crash) |
+| 68000 stack | 16 KB | 8 KB (under 200 bytes used in the simulator; the rest for the TOS calls at the exit and on a crash); 4 KB since 2026-12-16, as 1942's and Commando's |
 
 A bank's pages cost ~50 cycles more for each of the ~3 window dispatches a tick: Musashi (`perf_test.py 1600 1200`)
 logic 48,133 -> 48,062 cycles a tick, frames unchanged (236.8k).  The damage lists (700 rectangles a ring, at most 172

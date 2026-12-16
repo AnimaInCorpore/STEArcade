@@ -492,7 +492,8 @@ Track & Field's and Hyper Sports' SN76489A with speech on the DMA); see the READ
   - per-pen masks (a word per pen per row) became the arcade's bit planes (Commando bakes a row through a routine per
     colour; 1942's tiles get their masks from `engine/rt/penmasks.s`);
   - shared row orders and Blitter routines of an image and its mirror image, equal plans stored once, caches sized to
-    their measured use (1942), the 68000 stack to what it uses (1943: 8 KB).
+    their measured use (1942), the 68000 stack to what it uses (1943: 8 KB, 4 KB since its MARP fixes as 1942's and
+    Commando's; its sprite plans' offsets as words of offset / 2, 2026-12-16).
 * **A smaller layout can be slower on the bus**: 1943's front_map as words saved 30 KB, equal in Musashi, 1.5-3% fewer
   frames in Hatari.  Memory buys speed on the 14 MB development machine (R-Type's pre-coloured sprites and recorded
   strips); the release's load limit is solved later (per-stage loading, packing, `engine/rt/hdd.s`).

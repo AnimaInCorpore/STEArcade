@@ -621,6 +621,7 @@ dma_count: ds.w 1
 dbg_buf: ds.w 8
 g_iy: ds.w 1
 g_fshadow: ds.w 1
-    ds.b 8192                    ; (the 68000 stack: under 200 bytes used in the simulator; TOS calls at the exit)
+    ds.b 4096                    ; (the 68000 stack: under 200 bytes used in the simulator; TOS calls at the exit; 4 KB
+                                 ; as 1942's and Commando's, for the load budget since the MARP fixes' code)
 own_stack_top:
 g_sprites: ds.b 512
