@@ -11,11 +11,11 @@ the order of MAME konami/gyruss.cpp's INPUT_PORTS; DSW2 $0B, DSW3 $00).  Recordi
 `ref`: Board, machine.Gyruss in the timing that follows the recording to its listed score: the main Z80 at 3.072 MHz and
 the sub 6809 at 2 MHz in a 60 Hz frame of 256 lines, the CPUs taking turns every line (MAME 0.286's source: the sub at
 18.432 MHz / 12 = 1.536 MHz, 60.606 Hz, where the expert's game is lost within 9,000 frames).  The game's end, played
-without input after frame 691,918, is not followed (400 points more; the README).  The score: P1's six BCD digits at
-$9663 (low byte first, no fixed digit; P2's at $9666); it wraps at 1,000,000.  Snapshots: frames whose VBLANK finds the
-main CPU's foreground in its task loop ($05F4-$0601, the NMI's return address on the stack) with the queue empty and the
-sub CPU at its idle ($F0B6) - the main CPU's colour / video RAM, RAM and shared RAM, the sub CPU's RAM, the latch, the
-sub's IRQ mask, the stack pointers.
+without input after frame 691,918, is not followed: the idle ship scores 200 at frames 696,252 and 708,830 (the
+README).  The score: P1's six BCD digits at $9663 (low byte first, no fixed digit; P2's at $9666); it wraps at
+1,000,000.  Snapshots: frames whose VBLANK finds the main CPU's foreground in its task loop ($05F4-$0601, the NMI's
+return address on the stack) with the queue empty and the sub CPU at its idle ($F0B6) - the main CPU's colour / video
+RAM, RAM and shared RAM, the sub CPU's RAM, the latch, the sub's IRQ mask, the stack pointers.
 
 `cut`: the sim build (run/gyruss_sim) and machine.GyrussPort boot together; at each snapshot both get its RAMs, latch,
 sub IRQ mask and the same `ld a,r` state and run --lockstep frames with the recording's inputs, compared as
