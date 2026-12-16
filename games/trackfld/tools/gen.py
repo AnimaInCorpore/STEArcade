@@ -25,6 +25,20 @@ RESET, IRQ = 0x6000, TrackFieldPort.IRQ
 SEEDS = [int(x) for x in os.environ.get("TF_SEEDS", "").split(",") if x] or range(1, 13)
 NATIVES = {TrackFieldPort.IDLE: "tf_idle"}
 ROM_FILES = ("a01_e01.bin", "a02_e02.bin", "a03_k03.bin", "a04_e04.bin", "a05_e05.bin")
+# The jump tables (`LDX/LDY #T; LDA state; ASLA; JMP [A,X]`) whose code entries the coverage seeds did not all
+# reach: T -> entries (each table ends where the next table or the data starts).  The MARP recording (2026-12-15,
+# ref/marp_replay.py cut) reached E2E4, E93B, E8C5 and D32E (main_badpc: "no code at"); a scan of every covered
+# computed jump found the others.
+JUMP_TABLES = {0xA41F: 14,      # 617B: the main loop's tasks (654C: an RTS)
+               0xDC64: 6,       # D32B: by the event <$84 (D32E: the long jump)
+               0xDC84: 4,       # D58B: by <$09 (D600, D615, D701)
+               0xEDF2: 6,       # E271: the high jump's phases <$06 (E2E4)
+               0xEEBB: 7,       # E638: the javelin's phases <$06 (E93B)
+               0xEECD: 4}       # E801: the javelin's phase 3, by <$09 (E8C5: a steep throw)
+
+
+def table_roots(mem):
+    return sorted({mem[t + 2*i] << 8 | mem[t + 2*i + 1] for t, n in JUMP_TABLES.items() for i in range(n)})
 
 
 def image():
@@ -65,7 +79,7 @@ def program(cover):
     # one base for every slot: an indexed access uses a4 (slot 0) whatever slot the coverage saw
     flat = {v: {(rw, 0, 0, odd) for rw, sl, pg, odd in s} for v, s in acc.items()}
     prog = m6809x.Program("main", "M", lambda p: mem[p << 13:(p + 1) << 13], {p: p for p in range(3, 8)},
-                          roots=[RESET, IRQ] + sorted(NATIVES), exec_cover=set(exec_), acc_cover=flat, targets=tg,
+                          roots=[RESET, IRQ] + sorted(NATIVES) + table_roots(mem), exec_cover=set(exec_), acc_cover=flat, targets=tg,
                           page_addr=page_addr, io_sites=io, wrap_sites=wraps, dp=0x28, a3_slot=1, a4_slot=0,
                           natives={v: l for v, l in NATIVES.items()
                                    if '%04X' % v not in os.environ.get('TF_NO_NATIVES', '')},

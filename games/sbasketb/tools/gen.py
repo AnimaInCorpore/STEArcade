@@ -130,6 +130,23 @@ def data_roots(mem, exec_):
     return {v for v in pool if v in ends and ok(v)} | {v for v in imm if ok(v)}      # (an immediate may name a state inside a routine)
 
 
+def continuation_roots(mem, code, exec_):
+    """the immediates of loads in translated code that no coverage run executed, when they name the start of a basic
+    block (right after a return, jump or branch-always) that decodes as ordinary code: the continuations the game
+    keeps in U for a later JMP ,U (B056 LDU #$B05B; BRA $B08B, reached at B122 by the MARP recording, 2026-12-15)"""
+    rd = lambda a: mem[a & 0xFFFF]
+    ops = konami1_opcode(rd)
+    ends, imm = set(), set()
+    for v, i in code.items():
+        if i.flow in ("ret", "jmp", "ijmp", "rti") or i.mn.upper() in ("BRA", "LBRA"):
+            ends.add(v + i.length)
+        t = i.text.upper().replace(" ", "")
+        if v not in exec_ and t[:3] in ("LDD", "LDX", "LDY", "LDU") and t[3:5] == "#$" and len(t) == 9:
+            imm.add(int(t[5:], 16))
+    return {v for v in imm if v in ends and 0x6000 <= v < CODE_END and v not in code and plausible(rd, ops, v)
+            and clean(rd, ops, v, exec_)}
+
+
 def load_cover():
     require_coverage("sbasketb", ["cover%d.pkl" % s for s in SEEDS])
     exec_ = collections.Counter()
@@ -183,7 +200,11 @@ def program(cover):
     prog.ret_weights = dict(returns) or dict(exec_)
     prog.call_summaries = True                  # (m6809x: a call's live flags from its callees' summaries)
     prog.video_inline = (0x3000, 0x3800, set(io))   # (m6809x: video RAM byte stores inline, main_io_w outside)
-    return prog
+    while True:                                 # (continuations named in code found through other roots: to a fixed point)
+        more = continuation_roots(mem, m6809x.discover(prog)[0], exec_) - set(prog.roots)
+        if not more:
+            return prog
+        prog.roots += sorted(more)
 
 
 def dispatch_tables(prog, code):

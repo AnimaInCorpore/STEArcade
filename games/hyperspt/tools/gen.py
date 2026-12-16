@@ -28,6 +28,38 @@ NATIVES = {HyperSportsPort.IDLE: "hs_idle",
            0x4FBD: "nat_copy_4FBD", 0x4FD2: "nat_copy_4FD2",   # the sprite RAM and scroll copies (src/natives.s)
            0xA62B: "nat_div_A62B"}                              # the division (weightlifting)
 ROM_FILES = ("c01", "c02", "c03", "c04", "c05", "c06")
+# The jump tables (`LDX/LDY/LDU #T; LDA state; ASLA; JMP [A,X]`) whose code entries the coverage seeds did not all
+# reach: T -> entries (each table ends where the next table or the data starts).  The MARP recording (2026-12-15,
+# ref/marp_replay.py cut) reached 4C70, 4D10, 6376, 70BA, 8087, AD67, BEA1 and C5FC (main_badpc: "no code at"); a
+# scan of every computed jump in the translated code found the others.
+JUMP_TABLES = {0xD33A: 5,       # 450E: by <$20 (CCE2)
+               0xD3C5: 6,       # 4A16: by <$28 (4C70, 4C97)
+               0xD3DF: 7,       # 4D0E: by <$28 (4D10, 4DA4)
+               0xD4DF: 10,      # 60A2: by <$2A (6376)
+               0xD50F: 3,       # 637F (in 6376): by <$2A (63A8, 6448)
+               0xD52B: 5,       # 65BE: (6B02)
+               0xD565: 2,       # 6B08 (in 6B02): by <$2A (6B0A, 6B4F)
+               0xD571: 14,      # 6BD5: by <$28 (70BA)
+               0xD82E: 3,       # 8085: by ($3250), 0-2 (8087, 809E)
+               0xD89A: 5,       # 8A33 (in 8A2D): by <$26
+               0xEF15: 4,       # 96F7: by <$24 (8A2D)
+               0xF2FF: 7,       # A6DA: by <$28 (AD67)
+               0xF53F: 8,       # B3EA: by <$2C (B592)
+               0xF810: 3,       # BF97: by ($34F4) (BEA1, BED4)
+               0xF8D5: 4,       # C153: by <$2A (C1A1, C1C3, C28B)
+               0xF8EB: 7,       # C35A: by <$69 (C35C)
+               0xF903: 5,       # C4D9: by <$2A (C58A, C5A8, C5FC, C6D6)
+               0xF90D: 4,       # C594 (in C58A): by <$2B & 3
+               0xF915: 5,       # C5F3 (in C5A8): by <$2C
+               0xF931: 5,       # C612 (in C5FC): by <$2C
+               0xF93B: 10,      # C7C5 (in C7BF): by <$2E
+               0xF94F: 5,       # C9A1 (in C993)
+               0xF959: 4,       # CA31
+               0xFE73: 7}       # CCE8 (in CCE2): by <$22
+
+
+def table_roots(mem):
+    return sorted({mem[t + 2*i] << 8 | mem[t + 2*i + 1] for t, n in JUMP_TABLES.items() for i in range(n)})
 
 
 def image():
@@ -68,7 +100,7 @@ def program(cover):
     # one base for every slot: an indexed access uses a4 (slot 0) whatever slot the coverage saw
     flat = {v: {(rw, 0, 0, odd) for rw, sl, pg, odd in s} for v, s in acc.items()}
     prog = m6809x.Program("main", "M", lambda p: mem[p << 13:(p + 1) << 13], {p: p for p in range(2, 8)},
-                          roots=[RESET, IRQ] + sorted(NATIVES), exec_cover=set(exec_), acc_cover=flat, targets=tg,
+                          roots=[RESET, IRQ] + sorted(NATIVES) + table_roots(mem), exec_cover=set(exec_), acc_cover=flat, targets=tg,
                           page_addr=page_addr, io_sites=io, wrap_sites=wraps, dp=0x30, a3_slot=1, a4_slot=0,
                           natives={v: l for v, l in NATIVES.items()
                                    if '%04X' % v not in os.environ.get('HS_NO_NATIVES', '')},
