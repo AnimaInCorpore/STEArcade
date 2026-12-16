@@ -141,9 +141,10 @@ class BBEmitter(Emitter):
     instruction (flag neutral: pea and movea leave the CCR alone).  g_winbase = the current
     bank's copy + $8000 (the Z80 address - $10000 is the offset)."""
 
-    def __init__(self, *a, window_sites=(), **k):
+    def __init__(self, *a, window_sites=(), window_calls=(), **k):
         super().__init__(*a, **k)
         self.window_sites = set(window_sites)
+        self.window_calls = set(window_calls)   # (sites whose check is a call: code no coverage seed ran)
         self.stubs = set()
 
     def x_ld_i_a(self, ins):                  # the interrupt vector page (the program checks it)
@@ -179,8 +180,14 @@ class BBEmitter(Emitter):
             return "%d(aW,%s.w)" % (disp, reg) if disp else "(aW,%s.w)" % reg
         return super().ind(reg, disp)
 
+    WIN_CALL_REGS = ("d1", "d2", "d3", "d4", "d5")    # (src/bublbobl.s win_check_d1 ... : the same lines, rts)
+
     def win_check(self, reg):
-        """lines: aW = the window's base if the address in reg is in 8000-BFFF, else a6"""
+        """lines: aW = the window's base if the address in reg is in 8000-BFFF, else a6.  In code no coverage seed ran
+        (window_calls) a call to the same lines: 8 bytes instead of 20 (the load budget: tools/release.py MAX_LOAD,
+        2026-12-16), the rarely run code ~34 cycles slower; the CCR as the lines leave it either way."""
+        if self.cur is not None and self.cur.pc in self.window_calls and reg in self.WIN_CALL_REGS:
+            return ["lea (a6),aW", "jsr win_check_%s" % reg]
         l = self.new_label()
         return ["lea (a6),aW", "cmp.w #$8000,%s" % reg, "blo.s %s" % l, "cmp.w #$C000,%s" % reg, "bhs.s %s" % l,
                 "move.l g_winbase,aW", l + ":"]
@@ -379,7 +386,8 @@ def translate(rom, roots, dyn, cfg, emitter_cls=Emitter, decode=None, hooks=(), 
         # the code no coverage seed ran (the dispatch tables' handlers above, static finds): which of its reads see the
         # window is not known, so every indirect read there checks it at run time (the MARP recording, 2026-12-16:
         # the special items' handlers read bank tables through HL)
-        kw["window_sites"] = set(kw["window_sites"]) | (set(code) - set(dyn))
+        kw["window_calls"] = (set(code) - set(dyn)) - set(kw["window_sites"])
+        kw["window_sites"] = set(kw["window_sites"]) | kw["window_calls"]
     if cfg.prefix == "Z":
         # A consolidated mark is valid only for complete straight-line bursts.
         # Fail the build if coverage/ROM changes introduce an interior entry.

@@ -282,7 +282,11 @@ in the BSS (`tcache_tail`; the data's end is aligned to the BSS's 256 so that th
 The tables are built right after `load_roms`, before `init_render`'s `tc_flush` marks every cache entry empty.  The
 48-instruction leaves (2026-11-02) added 0.8 KB.  2026-12-16: 3,715,584 bytes (text 252,928, data 1,131,776, BSS
 2,330,880; 338 KB left): the dispatch tables' handlers (MARP, Verification) added their code and entries, and the
-part read once (297,060 bytes) is now 2 KB longer than the cache (288 KB), so `tcache_tail` is empty.
+part read once (297,060 bytes) is now 2 KB longer than the cache (288 KB), so `tcache_tail` is empty.  That was over
+`tools/release.py`'s MAX_LOAD (3,700,000 with the basepage's 256), which the release build found: the window checks of
+the code no coverage seed ran (1,790 of the 1,871 checks) became calls of `win_check_d1` ... `win_check_d5`
+(`gen.py` `BBEmitter.win_check`: `lea (a6),a0` / `jsr`, 8 bytes a site instead of 20; that rarely run code ~34 cycles
+slower where it runs, the covered sites' checks still inline): text 231,168, 3,693,824 bytes, 5,920 under the limit.
 
 ## Speed
 
