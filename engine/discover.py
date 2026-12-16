@@ -295,3 +295,34 @@ def uncovered_writes(code, covered, lo, hi):
             elif dst[0] == 'ind16' and lo <= dst[1] < hi:
                 out.add((pc, dst[1]))
     return out
+
+
+def rst28_entries(rom, code, known, lo, hi):
+    """The entries of the word tables behind every `rst $28` in code (table_after_rst28; a table ends at the first word
+    outside [lo, hi), its zero words skipped): roots for a port that translates `rst $28` as a call and reaches the
+    targets through its dispatcher (rst28_tables=False), where only the coverage's targets were translated.  MARP:
+    Pooyan's $30EA (entries $316E, $3266) and $6DA9 ($7032), entries no seed ran (docs/marp.md)."""
+    global ROMSIZE
+    ROMSIZE = len(rom)
+    out = set()
+    for pc, ins in code.items():
+        if ins.mn == 'rst' and ins.target == 0x28:
+            for t in table_after_rst28(rom, pc + 1, known):
+                if t == 0:
+                    continue
+                if not lo <= t < hi:
+                    break
+                out.add(t)
+    return out
+
+
+def pushed_continuations(code, lo, hi):
+    """The addresses that `ld rr,nn` puts on the stack with the `push rr` right after it (a continuation the next `ret`
+    goes to: Pooyan's `ld hl,$32BD; push hl` before the `rst $28` at $30EA), inside [lo, hi)."""
+    out = set()
+    for pc, ins in code.items():
+        if ins.mn == 'ld' and len(ins.ops) == 2 and ins.ops[0][0] == 'r16' and ins.ops[1][0] == 'imm':
+            nxt = code.get(pc + ins.length)
+            if nxt is not None and nxt.mn == 'push' and nxt.ops == [ins.ops[0]] and lo <= ins.ops[1][1] < hi:
+                out.add(ins.ops[1][1])
+    return out

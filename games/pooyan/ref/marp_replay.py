@@ -4,12 +4,17 @@ in lock-step from states of the recorded game (cut and compare; docs/marp.md, en
     python ref/marp_replay.py ref [--frames N] [--every 3000] [--snaps S.npz] [--shift k]
     python ref/marp_replay.py cut <S.npz> [--lockstep 600] [--first i] [--count n] [--tag T]
 
-The recording: engine/marp.py RECORDINGS['pooyan'] (WolfMAME 0.106, raw: IN0 (SYSTEM), IN1, IN2, DSW0, DSW1 = ports
-0-4, the order of MAME konami/pooyan.cpp's INPUT_PORTS; DSW1 $7B).  Recording frame n + SHIFT drives reference frame n.
+The recording: engine/marp.py RECORDINGS['pooyan'] (WolfMAME 0.106, raw: IN0 (SYSTEM), IN1, IN2, DSW0, DSW1 = ports 0-4,
+the order of MAME konami/pooyan.cpp's INPUT_PORTS; DSW1 $7B).  Recording frame n drives reference frame n (shift 0;
+shifts 1 and 2 lose the expert's lives from frames ~72,900 and ~100,000 on).
 
-`ref`: Board, machine.Pooyan in TIMING_NOTE.  The score: SCORE_NOTE.  Snapshots: frames whose VBLANK finds the
-foreground in its task loop ($020F-$021D) with the queue empty, the NMI enabled (latch Q0) - RAM, colour
-and video RAM $8000-$8FFF, the sprite RAMs, the latch, SP.
+`ref`: Board, machine.Pooyan in the recording MAME's frame: 60 frames a second of 51,200 cycles (3.072 MHz), the VBLANK
+(the NMI) from line 240 of 256.  It plays the whole recording to the listed 1,721,950.  MAME 0.286's source: a raw
+screen of 264 lines of 192 cycles (60.606 Hz), the VBLANK from line 240: machine.Pooyan.run_frame follows it too, with
+the same scores, to frame 120,000 (the length tried).  The score: six BCD digits at $88A2 (low byte first, no fixed
+digit; P1's); it wraps at 1,000,000 (the listed score is one wrap and 721,950).  Snapshots: frames whose VBLANK finds
+the foreground in its task loop ($020F-$021D) with the queue empty, the NMI enabled (latch Q0) - RAM, colour and video
+RAM $8000-$8FFF, the sprite RAMs, the latch, SP.
 
 `cut`: the sim build (run/pooyan_sim) and machine.PooyanPort boot together; at each snapshot both get its RAM, sprite
 RAMs and latch and run --lockstep frames with the recording's inputs, compared as logic_test.py compares (RAM, sprite
@@ -27,7 +32,7 @@ import marp_replay as R  # noqa: E402
 import machine  # noqa: E402
 from machine import Pooyan, PooyanPort  # noqa: E402
 
-SCORE = 0x88A2                                      # (SCORE_NOTE)
+SCORE = 0x88A2
 LOOP = range(0x020F, 0x021E)
 AREAS = ((0x8000, 0x9000), (0x9000, 0x9100), (0x9400, 0x9500))
 IN_DSW1, IN_SYSTEM, IN_P1, IN_P2, IN_DSW0 = 0xB100, 0xB101, 0xB102, 0xB103, 0xB104   # (logic_test.py)
@@ -214,7 +219,7 @@ class Lockstep:
 class Game:
     mset = game = 'pooyan'
     tag = 'pooyan_sim'
-    shift = 1
+    shift = 0
     hz = HZ
     wrap = 10 ** 6
     compared = 'RAM, sprite RAMs, latch Q0 and the sound commands exact, every video RAM change listed'
