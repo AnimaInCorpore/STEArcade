@@ -86,6 +86,12 @@ map them per game from the DIP switch values and the driver of that version.
 |---|---|---|---|
 | Black Tiger | (F030Arcade: equal to a WolfMAME 0.184 dump to the end) | - | follows stages 1-6, leaves in stage 7 (1,766,650 of 2,006,700; 2026-12-15 again, 48 s) |
 | Time Pilot | 2026-11-04: to the end, 903,700 on the six-digit counter (2,903,700 with two wraps: the listing's score) | `ref/marp_replay.py cut`: the first 5 snapshots (stages 1-2), 3,000 frames exact; the whole game to follow | - |
+| Donkey Kong | 2026-12-15: to the end, level 22, 1,206,800 (the listing's), in the recording MAME's 60 Hz frame of 51,200 cycles (MAME 0.286's source, 50,688, leaves it in stage 1) | 232 snapshots, 139,200 frames exact (levels 1-22) | - |
+| Donkey Kong Jr. | 2026-12-15: to the end, level 22, 1,323,200 (the listing's), Donkey Kong's schedule | 244 snapshots, 146,332 frames exact (levels 1-22), after one translation fix (`rst $28` table `$1648`: 7 entries, `$5E26` is code) | - |
+| Pac-Man (puckman) | 2026-12-15: to the end, level 256, 3,333,360 (the listing's); RAM equal to MAME 0.286's playback at frames 50,000-250,000 | 471 snapshots, 282,600 frames exact (levels 1-256) | - |
+| Mario | 2026-12-16: leaves it in phase 2 (4,830 by frame 3,040; equal to MAME 0.286, which leaves it the same way); 41 schedule variants, the best 20,930; the frame is not located (0.131's Z80 and DMA timing) | 5 snapshots, 3,000 frames exact | - |
+| Donkey Kong 3 | 2026-12-16: follows stage 1, the game over at about frame 6,200 with 25,400 (MAME 0.286: 40,700); 40,000 of 2,440,632 frames run; the frame is not located | 13 snapshots, 7,800 frames exact | - |
+| Galaga | 2026-12-16: does not follow (real 51XX; MAME 0.286 neither); with 0.183's simulated 51XX 39,590; the frame is not located | - (no lock-step driver) | - |
 | the others | not yet | not yet | - |
 
 ## Adding a game

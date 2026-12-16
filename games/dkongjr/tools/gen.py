@@ -33,9 +33,11 @@ def dyn_pcs():
 
 
 def config():
-    # the rst $28 table at $1648 (index $6388) has 6 entries; the code after it (jr $167B ...) reads as $5E26 and $3A00,
-    # which led the discovery into data ($3A00-$3B62: halt, flags it can not translate)
-    return z80x.Config(nmi_token=NMI_TOKEN, table_entries=TABLE_ENTRIES, rst28_counts={0x1648: 6}, **z80x.FAST)
+    # the rst $28 table at $1648 (index $6388) has 7 entries: the seventh, $5E26, is code (the MARP game reaches it with
+    # $6388 = 6, docs/marp.md; the coverage seeds never did); the word after it reads as $3A00, which led the discovery
+    # into data ($3A00-$3B62: halt, flags it can not translate).  $5E26's own table ($5E2A, index $6385) has 3.
+    return z80x.Config(nmi_token=NMI_TOKEN, table_entries=TABLE_ENTRIES, rst28_counts={0x1648: 7, 0x5E2A: 3},
+                       **z80x.FAST)
 
 
 def generate(hooks=(), extra_roots=()):
