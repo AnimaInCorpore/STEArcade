@@ -262,7 +262,10 @@ playback of the recording agrees: the reference's RAM equals MAME's at frames 50
 250,000 (scores 31,370 to 205,020) but for one to three stack bytes below SP (`$4FA4`, `$4FBC`, `$4FBE`: where the
 IRQ found the CPU); MAME was not run further.  `ref/marp_replay.py cut`: its 471 snapshots into the translated program (the `--sim` build on
 Musashi) and the port's reference (Midway's ROMs) in lock-step, 600 frames each: 282,600 frames, RAM, latch, vector,
-IFF1, WSG registers and sprite coordinates exact every frame, every video RAM change marked, levels 1-256.
+IFF1, WSG registers and sprite coordinates exact every frame, every video RAM change marked, levels 1-256.  Repeated
+2026-12-16 with `engine/z80.py`'s corrected (IX+d) T-states ([docs/marp.md](../../docs/marp.md)): the same game to the
+same end (3,333,360; the progress lines equal the first run's, 4 h 46 min), its 471 new snapshots (some a frame earlier or later:
+frame 3,001 for 3,000) cut again: 282,600 frames exact.
 
 The coverage seeds (random play to the game over, levels 1-28 and 250-255 and the intermissions by MAME's cheats, two
 players, the DIP switches, the rack test) and two random-play seeds outside the coverage are the lock-step and render
