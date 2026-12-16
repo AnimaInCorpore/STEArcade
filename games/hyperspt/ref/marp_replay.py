@@ -5,9 +5,11 @@ checked in lock-step from states of the recorded game (cut and compare; docs/mar
     python ref/marp_replay.py cut <S.npz> [--lockstep 600] [--first i] [--count n] [--tag T]
 
 The recording: engine/marp.py RECORDINGS['hyperspt'] (WolfMAME 0.106, raw: SYSTEM, P1_P2, P3_P4, DSW1, DSW2 = ports
-0-4, the order of MAME konami/hyperspt.cpp's INPUT_PORTS; DSW2 $F0).  Recording frame n + SHIFT drives reference frame n.
+0-4, the order of MAME konami/hyperspt.cpp's INPUT_PORTS; DSW2 $F0).  Recording frame n + 1 drives reference frame n.
 
-`ref`: machine.HyperSports with the recording's ports, its main CPU at 2.048 MHz and 60 frames a second (--hz): HZ_NOTE.  The score: six BCD digits at $3480 (then a fixed 0).  Snapshots:
+`ref`: machine.HyperSports with the recording's ports, its main CPU at 2.048 MHz and 60 frames a second (--hz), as Track & Field's 0.95 recording: the recording follows only so.  With MAME 0.286's
+1.536 MHz (60.606 Hz) the game lags the recording and the expert's 100 m freestyle stays without a qualification
+(18,400 by frame 20,000, the event never changes).  The score: six BCD digits at $3480 (then a fixed 0).  Snapshots:
 frames whose VBLANK finds the foreground in its task loop ($41B1-$41B7) with the queue empty and the IRQ enabled
 (latch Q7, I clear) - the sprite RAM $1000-$10FF, video RAM, RAM and NVRAM $2000-$3FFF, the latch, S.
 

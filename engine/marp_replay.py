@@ -67,12 +67,19 @@ def save_snaps(path, snaps):
     tmp = path.with_name(path.stem + '.tmp.npz')
     keys = snaps[0].keys()
     np.savez_compressed(tmp, **{k: np.array([s[k] for s in snaps]) for k in keys})
+    for _ in range(120):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:                 # (Windows: a reader has it open; Juno First's reference stopped here)
+            time.sleep(0.5)
     tmp.replace(path)
 
 
 def load_snaps(path):
-    z = np.load(path)
-    return [{k: z[k][i] for k in z.files} for i in range(len(z['frame']))]
+    with np.load(path) as z:                    # (closed at once: the reference replaces the file as it runs)
+        d = {k: z[k] for k in z.files}
+    return [{k: d[k][i] for k in d} for i in range(len(d['frame']))]
 
 
 def run_ref(G, a):

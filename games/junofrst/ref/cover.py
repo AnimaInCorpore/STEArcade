@@ -9,7 +9,11 @@ latch, the sound and blitter registers), every access of $9000-$9FFF (the window
 blits: Counter of (source nibble address, copy flag) the blitter ran; pens: pen pixel counts of every 8th picture.
 
 Seeds: 1-4 attract, coin, start, random play (up to 40000 frames each: the game over and a new game); 5-6 the same with
-256 lives (DSW2 lives 0); 7 two players; 8 the other DIP switches (cocktail off, difficulty 8, 5 lives, demo sounds off).
+256 lives (DSW2 lives 0); 7 two players; 8 the other DIP switches (cocktail off, difficulty 8, 5 lives, demo sounds off);
+9-12 play; 13-16 256 lives and the waves moved on by a poke; 17 (MARP) the MARP recording's play from power-on
+(engine/marp.py, docs/marp.md: an expert's game, in WolfMAME's schedule as ref/marp_replay.py ref runs it): objects
+and their states no random play met (the dispatch at $A433 into bank 7's code, $ABDF's table entry $ACAA, bank 4's
+code through $B620; the cuts of its states stopped there, 2026-12-16).
 """
 import collections
 import pickle
@@ -153,11 +157,30 @@ class JunoCover(Cover6809):
         return n
 
 
+MARP = 17
+
+
+def marp_board():
+    """seed MARP: (ref/marp_replay.py's Board with the recording's DIP switches, its inputs per frame)"""
+    import importlib.util
+    import marp
+    spec = importlib.util.spec_from_file_location('jf_marp_replay', Path(__file__).resolve().parent / 'marp_replay.py')
+    MR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(MR)                   # (not engine/marp_replay.py, first on the path)
+    p = MR.Game.inputs(marp.load(marp.recording_path(MR.Game.mset)))
+    shift = MR.Game.shift
+    m = MR.Game.board(p, MR.Game.hz)
+    return m, lambda frame: p[min(max(frame + shift, 0), len(p) - 1)][:3]
+
+
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1
     frames = int(sys.argv[2]) if len(sys.argv) > 2 else 20000
     rnd = random.Random(seed)
-    m = JunoPort(*dsw(seed))
+    if seed == MARP:
+        m, recorded = marp_board()
+    else:
+        m = JunoPort(*dsw(seed))
     cov = JunoCover(m)
     video = Video()
     pens = collections.Counter()
@@ -165,10 +188,14 @@ def main():
     state = {'two': seed == 7, 'coin2': True if seed in (2, 6) else None}
     for frame in range(frames):
         m.frame = frame
-        m.system, m.p1, m.p2 = inputs(frame, rnd, state)
-        for a, v in cheats(seed, frame, state, m.mem):
-            m.mem[a] = v
-        m.run_frame_port()
+        if seed == MARP:
+            m.system, m.p1, m.p2 = (int(x) for x in recorded(frame))
+            m.run_frame()
+        else:
+            m.system, m.p1, m.p2 = inputs(frame, rnd, state)
+            for a, v in cheats(seed, frame, state, m.mem):
+                m.mem[a] = v
+            m.run_frame_port()
         for src, dest, copy in m.blits:
             blits[(src, copy)] += 1
         m.blits.clear()
