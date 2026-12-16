@@ -4,13 +4,18 @@ checked in lock-step from states of the recorded game (cut and compare; docs/mar
     python ref/marp_replay.py ref [--frames N] [--every 3000] [--snaps S.npz] [--shift k]
     python ref/marp_replay.py cut <S.npz> [--lockstep 600] [--first i] [--count n] [--tag T]
 
-The recording: engine/marp.py RECORDINGS['jailbrek'] (WolfMAME 0.106, raw: SYSTEM, P1, P2, DSW1, DSW2, DSW3 = ports
-0-5, the order of MAME konami/jailbrek.cpp's INPUT_PORTS; DSW2 $59, DSW3 $0F: MAME's defaults).  Recording frame n +
-SHIFT drives reference frame n.
+The recording: engine/marp.py RECORDINGS['jailbrek'] (WolfMAME 0.106, raw: SYSTEM, P1, P2, DSW1, DSW2, DSW3 = ports 0-5,
+the order of MAME konami/jailbrek.cpp's INPUT_PORTS; DSW2 $59, DSW3 $0F: MAME's defaults).  Recording frame n + 1 drives
+reference frame n (shift 1).
 
-`ref`: Board, machine.JailBreak in TIMING_NOTE.  The score: SCORE_NOTE.  Snapshots: frames whose VBLANK finds the
-foreground in its task loop ($8073-$8078: LDX <$3C; LDD ,X; ASLA; BCS) with the queue empty and the IRQ enabled (ctrl 4
-bit 1, I clear) - RAM, sprite RAM, video RAM, colour RAM and the scroll RAM $0000-$203F, the ctrl registers, S.
+`ref`: Board, machine.JailBreak in mode '60': the main CPU at WolfMAME 0.106's clock, about 3 MHz (3.0 and 3.072 MHz
+give the same score and lives at every 20,000th frame to the end; 1.536 MHz, MAME 0.286's source and WolfMAME 0.169's,
+misses the first coin), 60 frames a second, the IRQ at each frame's end and an NMI pulse from a free 500 Hz timer
+(WolfMAME 0.248's, measured there as a pulse every 3,072 cycles of 1.536 MHz from power-on).  MAME 0.286's source: the
+005849's timer every 16 lines of a 60.606 Hz frame.  The score: six BCD digits at $1572, then a fixed 0 (the routine at
+$834F-$8374); it stops at 999,990, the listed 9,999,900.  Snapshots: frames whose VBLANK finds the foreground in its
+task loop ($8073-$8078: LDX <$3C; LDD ,X; ASLA; BCS) with the queue empty and the IRQ enabled (ctrl 4 bit 1, I clear) -
+RAM, sprite RAM, video RAM, colour RAM and the scroll RAM $0000-$203F, the ctrl registers, S.
 
 `cut`: the sim build (run/jailbrek_sim) and machine.JailBreakPort boot together; at each snapshot both get its RAM and
 ctrl registers (the speech chip idle on both sides) and run --lockstep frames with the recording's inputs, compared as
@@ -27,7 +32,7 @@ import marp_replay as R  # noqa: E402
 import machine  # noqa: E402
 from machine import JailBreak, JailBreakPort  # noqa: E402
 
-SCORE = 0x1572                                      # (SCORE_NOTE)
+SCORE = 0x1572
 LOOP = range(0x8073, 0x8079)
 AREAS = ((0x0000, 0x2040),)
 MODE = '60'

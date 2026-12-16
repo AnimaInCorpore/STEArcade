@@ -82,7 +82,8 @@ def data_roots(mem, exec_, dp, ops, code, data, clean_hi=0xFFE0):
     pool = {rd(a) << 8 | rd(a + 1) for a in range(data[0], data[1] - 1)}
     ok = lambda v: (code[0] <= v < code[1] and v not in exec_ and plausible(rd, ops, dp, v)
                     and clean(rd, ops, dp, v, exec_, code[0], clean_hi))
-    return {v for v in pool if v in ends and ok(v)} | {v for v in imm if ok(v)}     # (an immediate may name a state inside a routine)
+    # (an immediate may name a state inside a routine)
+    return {v for v in pool if v in ends and ok(v)} | {v for v in imm if ok(v)}
 
 
 def continuation_roots(mem, code_map, exec_, dp, ops, code, clean_hi=0xFFE0, ldu_inside=False):

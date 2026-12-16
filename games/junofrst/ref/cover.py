@@ -13,7 +13,10 @@ Seeds: 1-4 attract, coin, start, random play (up to 40000 frames each: the game 
 9-12 play; 13-16 256 lives and the waves moved on by a poke; 17 (MARP) the MARP recording's play from power-on
 (engine/marp.py, docs/marp.md: an expert's game, in WolfMAME's schedule as ref/marp_replay.py ref runs it): objects
 and their states no random play met (the dispatch at $A433 into bank 7's code, $ABDF's table entry $ACAA, bank 4's
-code through $B620; the cuts of its states stopped there, 2026-12-16).
+code through $B620; the cuts of its states stopped there, 2026-12-16); 18-19 the high-score entry (its states $C66F,
+$C67C in the table at $DF8C; the MARP recording's last cut stopped there): 3 lives, the score poked to a table place in
+each game (SCORES), 18 with random play through the entry, 19 without input after 600 frames of each game (the entry's
+timeout).
 """
 import collections
 import pickle
@@ -34,7 +37,7 @@ LEFT, RIGHT, UP, DOWN, FIRE2, FIRE1 = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
 
 
 def dsw(seed):
-    if seed in (5, 6) or seed >= 13:
+    if seed in (5, 6) or 13 <= seed <= 16:
         return DSW1, DSW2 & ~3                    # 256 lives
     if seed == 8:
         return DSW1, 0x02 | 0x08 | 0x00 | 0x80    # 4 lives, difficulty 8, demo sounds off
@@ -42,11 +45,20 @@ def dsw(seed):
 
 
 WAVE = 0x8823                                       # the wave number (0 in the attract mode, 1 in wave 1)
+SCORE = 0x8860                                      # P1's score, six BCD digits (high byte first)
+SCORES = ((0x99, 0x99, 0x90), (0x05, 0x00, 0x00), (0x50, 0x00, 0x00), (0x01, 0x50, 0x00))
+HISCORE = (18, 19)
 
 
 def cheats(seed, frame, state, mem):
     """-> [(address, value)] pokes the reference and the translation both get this frame: seeds 13-16 move to the next
-    wave every STEP frames of play (the game then loads that wave's parameters: later waves' code and data run)"""
+    wave every STEP frames of play (the game then loads that wave's parameters: later waves' code and data run); seeds
+    18-19 set the score 600 frames into each game (SCORES in turn: the game over then enters it in the table)"""
+    if seed in HISCORE:
+        if state.get('phase') == 'play' and frame - state['t0'] == 600:
+            k = state['games'] = state.get('games', -1) + 1
+            return [(SCORE + i, v) for i, v in enumerate(SCORES[k % len(SCORES)])]
+        return []
     if seed < 13 or state.get('phase') != 'play':
         return []
     t = frame - state['t0']
@@ -86,6 +98,8 @@ def inputs(frame, rnd, state):
             bits |= FIRE1
         if t % 97 < 2:
             bits |= FIRE2
+        if t > state.get('idle_after', t):
+            bits = 0                                  # (seed 19: no input after 600 frames of a game)
         p1 ^= bits
         p2 ^= bits if two else 0
         if t > 3000 and frame % 6000 == 0:
@@ -186,6 +200,8 @@ def main():
     pens = collections.Counter()
     blits = collections.Counter()
     state = {'two': seed == 7, 'coin2': True if seed in (2, 6) else None}
+    if seed == 19:
+        state['idle_after'] = 600
     for frame in range(frames):
         m.frame = frame
         if seed == MARP:

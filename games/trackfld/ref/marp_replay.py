@@ -9,11 +9,11 @@ the order of MAME konami/trackfld.cpp's INPUT_PORTS; DSW2 $61: 1 life, game cont
 erased at the reset, easy, demo sounds on).  Recording frame n + 1 drives reference frame n.
 
 `ref`: machine.TrackField with the recording's ports, its main CPU at 2.048 MHz and 60 frames a second (--hz): the
-recording follows only so.  With MAME 0.286's 1.536 MHz (60.606 Hz) the foreground's tasks take longer, the game
-lags the recording and at frame ~1061 the player's first press of the 100 m dash comes before the gun (a flying
-start, then 19.90 s: no qualification).  The score: six BCD digits at $2A80 (then a fixed 0; $2B74 holds the event's points).  Snapshots: frames whose
-VBLANK finds the foreground in its task loop ($6160-$6166) with the queue empty and the IRQ enabled (latch Q7, I clear)
-- RAM $1800-$1FFF, NVRAM, video and colour RAM $2800-$3FFF, the latch, S.
+recording follows only so.  With MAME 0.286's 1.536 MHz (60.606 Hz) the foreground's tasks take longer, the game lags
+the recording and at frame ~1061 the player's first press of the 100 m dash comes before the gun (a flying start, then
+19.90 s: no qualification).  The score: six BCD digits at $2A80 (then a fixed 0; $2B74 holds the event's points).
+Snapshots: frames whose VBLANK finds the foreground in its task loop ($6160-$6166) with the queue empty and the IRQ
+enabled (latch Q7, I clear) - RAM $1800-$1FFF, NVRAM, video and colour RAM $2800-$3FFF, the latch, S.
 
 `cut`: the sim build (run/trackfld_sim) and machine.TrackFieldPort boot together; at each snapshot both get its RAM and
 latch and run --lockstep frames with the recording's inputs, compared as logic_test.py compares (RAM, NVRAM, video RAM,

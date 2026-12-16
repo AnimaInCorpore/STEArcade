@@ -11,10 +11,11 @@ coin at frame 5,162 lands as in WolfMAME 0.169's playback only so; shifts 0 and 
 `ref`: Board, machine.Juno in the timing of the WolfMAME binaries that recorded and play it: the main CPU at 1.5 MHz
 (WolfMAME 0.169's -listxml), an old-style 60 Hz screen that starts in its VBLANK, the IRQ every second VBLANK while
 latch Q0 allows it.  Its RAM equals WolfMAME 0.169's playback for the 35,000 frames compared.  MAME 0.286's source:
-18.432 MHz / 12 = 1.536 MHz and a raw 60.606 Hz screen.  The score: six BCD digits at $8860 (high byte
-first, no fixed digit); it wraps at 1,000,000 (the listed 30,150,190 is 30 wraps and 150,190).  Snapshots: frames whose VBLANK finds the foreground in its task loop ($A010-$A015: LDX <$72; LDD ,X;
-ASLA; BCS) with the queue empty, the IRQ enabled (latch Q0, I clear) and the IRQ due at this VBLANK - the video RAM
-$0000-$7FFF, the palette RAM, RAM $8100-$8FFF, the latch, the bank, S.
+18.432 MHz / 12 = 1.536 MHz and a raw 60.606 Hz screen.  The score: six BCD digits at $8860 (high byte first, no fixed
+digit); it wraps at 1,000,000 (the listed 30,150,190 is 30 wraps and 150,190).  Snapshots: frames whose VBLANK finds the
+foreground in its task loop ($A010-$A015: LDX <$72; LDD ,X; ASLA; BCS) with the queue empty, the IRQ enabled (latch Q0,
+I clear) and the IRQ due at this VBLANK - the video RAM $0000-$7FFF, the palette RAM, RAM $8100-$8FFF, the latch, the
+bank, S.
 
 `cut`: the sim build (run/junofrst_sim) and machine.JunoPort boot together; at each snapshot both get its RAM, video
 RAM (the STE's planar picture: rows 16-239), latch and bank and run --lockstep frames with the recording's inputs,

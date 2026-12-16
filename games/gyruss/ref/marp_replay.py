@@ -4,12 +4,16 @@ in lock-step from states of the recorded game (cut and compare; docs/marp.md, en
     python ref/marp_replay.py ref [--frames N] [--every 3000] [--snaps S.npz] [--shift k]
     python ref/marp_replay.py cut <S.npz> [--lockstep 600] [--first i] [--count n] [--tag T]
 
-The recording: engine/marp.py RECORDINGS['gyruss'] (WolfMAME 0.106, raw: SYSTEM, P1, P2, DSW1, DSW2, DSW3 = ports
-0-5, the order of MAME konami/gyruss.cpp's INPUT_PORTS; DSW2 $0B, DSW3 $00).  Recording frame n + SHIFT drives
-reference frame n.
+The recording: engine/marp.py RECORDINGS['gyruss'] (WolfMAME 0.106, raw: SYSTEM, P1, P2, DSW1, DSW2, DSW3 = ports 0-5,
+the order of MAME konami/gyruss.cpp's INPUT_PORTS; DSW2 $0B, DSW3 $00).  Recording frame n + 1 drives reference frame n
+(shift 1).
 
-`ref`: Board, machine.Gyruss in TIMING_NOTE.  The score: SCORE_NOTE.  Snapshots: frames whose VBLANK finds the main
-CPU's foreground in its task loop ($05F4-$0601, the NMI's return address on the stack) with the queue empty and the
+`ref`: Board, machine.Gyruss in the timing that follows the recording to its listed score: the main Z80 at 3.072 MHz and
+the sub 6809 at 2 MHz in a 60 Hz frame of 256 lines, the CPUs taking turns every line (MAME 0.286's source: the sub at
+18.432 MHz / 12 = 1.536 MHz, 60.606 Hz, where the expert's game is lost within 9,000 frames).  The game's end, played
+without input after frame 691,918, is not followed (400 points more; the README).  The score: P1's six BCD digits at
+$9663 (low byte first, no fixed digit; P2's at $9666); it wraps at 1,000,000.  Snapshots: frames whose VBLANK finds the
+main CPU's foreground in its task loop ($05F4-$0601, the NMI's return address on the stack) with the queue empty and the
 sub CPU at its idle ($F0B6) - the main CPU's colour / video RAM, RAM and shared RAM, the sub CPU's RAM, the latch, the
 sub's IRQ mask, the stack pointers.
 
@@ -30,7 +34,7 @@ import marp_replay as R  # noqa: E402
 import machine  # noqa: E402
 from machine import Gyruss, GyrussPort  # noqa: E402
 
-SCORE = 0x9663                                      # (SCORE_NOTE)
+SCORE = 0x9663
 LOOP = range(0x05F4, 0x0602)
 MAIN_AREAS = ((0x8000, 0x8800), (0x9000, 0xA800))
 MAIN_HZ, SUB_HZ, REFRESH = 3072000, 2000000, 60
@@ -264,7 +268,7 @@ class Game:
 
     @staticmethod
     def idle(m):
-        """the NMI was just taken with the main's foreground in its task loop and the queue empty; the sub at its idle"""
+        """the NMI was just taken, the main's foreground in its task loop and the queue empty; the sub at its idle"""
         if not m.latch[0] or m.sub.pc != GyrussPort.SUB_IDLE:
             return False
         sp = m.main.sp

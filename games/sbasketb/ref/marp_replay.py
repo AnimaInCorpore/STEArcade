@@ -13,12 +13,12 @@ binaries run the board at (the README: WolfMAME 0.248; WolfMAME 0.169 -listxml; 
 WolfMAME 0.169 played the recording (its ports put back in the driver's order) to the listed 314,100; its RAM
 ($2000-$2FFF, every frame, scripts/mame_inp_dump.py) is the reference's 120 frames on, and two timing details make the
 reference equal to it at every frame to the end: the store to Q1 (INTST) that straddles a VBLANK
-(machine.SBasket.run_frame, frame 11,853) and the VBLANK 8/3 of a CPU cycle earlier than line 240 of the
-reference's 60 Hz frame (Board.vblank: frame 23,294's STA $3C81 starts 7 cycles before line 240 and MAME takes no
-IRQ; the phases of a whole cycle leave it at 11,854 or 23,294, 7/3 at 36,653).  The score: player 1's BCD digits at $20A0-$20A2 (then a fixed 0; cover.py's cheat: $20A1-$20A2).  Snapshots: frames whose VBLANK finds the
-foreground at the end of its task loop ($611E-$6126: LDX <$1A; LDD ,X; ASLA; LBCS $60F9, registers reloaded each pass)
-with the queue empty and the IRQ enabled (latch Q1, I clear) - RAM $2000-$3BFF, the palette bank $3C20, the scroll
-$3F80, the latch, S.
+(machine.SBasket.run_frame, frame 11,853) and the VBLANK 8/3 of a CPU cycle earlier than line 240 of the reference's 60
+Hz frame (Board.vblank: frame 23,294's STA $3C81 starts 7 cycles before line 240 and MAME takes no IRQ; the phases of a
+whole cycle leave it at 11,854 or 23,294, 7/3 at 36,653).  The score: player 1's BCD digits at $20A0-$20A2 (then a fixed
+0; cover.py's cheat: $20A1-$20A2).  Snapshots: frames whose VBLANK finds the foreground at the end of its task loop
+($611E-$6126: LDX <$1A; LDD ,X; ASLA; LBCS $60F9, registers reloaded each pass) with the queue empty and the IRQ enabled
+(latch Q1, I clear) - RAM $2000-$3BFF, the palette bank $3C20, the scroll $3F80, the latch, S.
 
 `cut`: the sim build (run/sbasketb_sim) and machine.SBasketPort boot together; at each snapshot both get its RAM and
 latch and run --lockstep frames with the recording's inputs, compared as logic_test.py compares (RAM, video RAM, sprite

@@ -263,6 +263,29 @@ Playtest evidence: the Musashi tests above; the hidden Hatari run (`tools/hatari
 stills are in `run/jailbrek_hatari/` (not in git)).  The full-game
 status stays **Incomplete** (no playthrough; sound by measurement only); see the [status policy](../../docs/port-status.md).
 
+**A recorded expert game (MARP, 2026-12-16)**: `pnw_jailbrek_9999900_wolf106.zip` (WolfMAME 0.106, raw, 1,382,572
+frames, 384 minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py`:
+
+* **The reference follows it to the end**: 9,999,900, the listed score (1,382,572 frames, 460 snapshots).  The score is
+  six BCD digits at $1572, then a fixed 0; it stops at 999,990, so the listed 9,999,900 is reached without a wrap.
+  Recording frame n + 1 drives reference frame n (shift 1).  It follows only with the main CPU at about 3 MHz, WolfMAME
+  0.106's clock (3.0 and 3.072 MHz give the same score and lives at every 20,000th frame to the end; 1.536 MHz misses
+  the first coin), in 60 Hz frames with the NMI from a free 500 Hz timer (WolfMAME 0.248's).  MAME 0.286's source
+  (18.432 MHz / 12 = 1.536 MHz) stays the port's reference.
+* **Cut and compare**: 460 snapshots, one per 3,000 frames where the foreground waits in its task loop ($8073-$8078),
+  each given to `JailBreakPort` and the translated program and run 600 frames in lock-step: 276,000 frames exact (RAM,
+  the ctrl registers, the speech chip's BSY and count, the SN76489A's registers).  These are the later stages the
+  recorded bot above never reached.  Before the fixes, 18 of the first 30 cuts stopped at code no seed had run, and one
+  wrote a wrong scroll mode (all in gen.py, with `engine/m6809roots.py`):
+  * jump tables cut short: `TABLE_LENGTHS` ($E9B2's entries 24-30 with $A058 and $A01E, $EBE5's 31, $A7E6); the sound
+    sequences' step tables $FEEF and $FF15 (read by `LDD A,Y` at $B036 / $B04F: $B7CE, $BC70) joined `JUMP_TABLES`;
+  * continuations kept in U (`$B7CE LDU #$B7E5`, `$BCAC LDU #$BCD2`): `continuation_roots`, repeated until nothing
+    new turns up;
+  * the tables of computed jumps in code no seed ran (`$AC1D JSR [B,X]` through $EC5D): `computed_tables`;
+  * the I/O sites of such code: `$90D8 STA $2042` (the ctrl register's scroll mode) had gone to memory, since the
+    translation's I/O sites were the coverage's only (`uncovered_io`: static I/O addresses, and every store through a
+    register, go through `main_io_w`).
+
 **The picture in Hatari (2026-12-15)**: the runs below (2026-11-08) counted frames and pictures right but showed the
 picture squeezed into four bands (Lessons: LINEWID).  With 168-byte lines and the video counter written: the title
 and the attract play (stage 4's bridge) as the arcade's at VBLs 1,000 and 3,000; the picture's edges at screen x 48

@@ -175,7 +175,8 @@ def main(G):
     c.add_argument('--tag', help='the build in run/<tag> (build.py --sim --tag; default %s)' % G.tag)
     for x in (r, c):
         x.add_argument('--rec', dest='recording', default=str(marp.recording_path(G.mset)))
-        x.add_argument('--shift', type=int, help='recording frame f + shift drives reference frame f (default %d)' % G.shift)
+        x.add_argument('--shift', type=int,
+                       help='recording frame f + shift drives reference frame f (default %d)' % G.shift)
     a = ap.parse_args()
     (run_ref if a.cmd == 'ref' else run_cut)(G, a)
 
