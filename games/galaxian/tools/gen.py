@@ -141,7 +141,7 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, *VIDEO))     # (docs/marp.md)
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=GEmitter, ijmp_flags=True, flags_at=set(HOOKS),
                       tile_sites=marks)
     seen = [u for u in em.unsupported if u[0] in known]

@@ -350,7 +350,7 @@ class Z80:
         z = op & 7
         if ixaddr is not None:
             v = self.rd8(ixaddr)
-            cyc = 20 if x == 1 else 23
+            cyc = 16 if x == 1 else 19      # (+ the prefix's 4 in _exec: DD CB d bit 20, the others 23, as in MAME)
         else:
             v = self.get_r(z, None, self.hl)
             cyc = (12 if x == 1 else 15) if z == 6 else 8
@@ -513,6 +513,8 @@ class Z80:
             d = self.fetch8()
             d = d - 256 if d >= 128 else d
             return ((self.ix if ixm == 'x' else self.iy) + d) & 0xFFFF
+        # (an (IX+d) form costs 8 more than its (HL) form here, 12 with the prefix's 4 that _exec adds: ld r,(ix+d) 19,
+        # inc (ix+d) 23, ld (ix+d),n 19, as in MAME's cycle tables)
         xtra = 8 if ixm is not None else 0
 
         if x == 1:
@@ -523,18 +525,18 @@ class Z80:
             if z == 6:  # LD r,(HL)/(IX+d)
                 a = mem_addr()
                 self.set_r(y, self.rd8(a))
-                return 7 + (12 if ixm else 0)
+                return 7 + xtra
             if y == 6:  # LD (HL),r
                 a = mem_addr()
                 self.wr8(a, self.get_r(z))
-                return 7 + (12 if ixm else 0)
+                return 7 + xtra
             self.set_r(y, self.get_r(z, ixm), ixm)
             return 4
         if x == 2:
             if z == 6:
                 a = mem_addr()
                 self.alu(y, self.rd8(a))
-                return 7 + (12 if ixm else 0)
+                return 7 + xtra
             self.alu(y, self.get_r(z, ixm))
             return 4
         if x == 0:
@@ -588,7 +590,7 @@ class Z80:
                     a = mem_addr()
                     v = self.rd8(a)
                     self.wr8(a, self.inc8(v) if z == 4 else self.dec8(v))
-                    return 11 + (12 if ixm else 0)
+                    return 11 + xtra
                 v = self.get_r(y, ixm)
                 self.set_r(y, self.inc8(v) if z == 4 else self.dec8(v), ixm)
                 return 4
@@ -596,7 +598,7 @@ class Z80:
                 if y == 6:
                     a = mem_addr()
                     self.wr8(a, self.fetch8())
-                    return 10 + (9 if ixm else 0)
+                    return 10 + (5 if ixm else 0)
                 self.set_r(y, self.fetch8(), ixm)
                 return 7
             # z == 7

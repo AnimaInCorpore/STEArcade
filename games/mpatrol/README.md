@@ -340,4 +340,18 @@ The coverage seeds (nine x 20,000 frames: every point of the Beginner and Champi
 section" cheat, two players, the DIP switches, the stop mode) are the lock-step and render evidence above; the play
 against MAME reached frame 8400 with random input.  No recorded play (`bench.sh` REPLAY / PLAYBACK) yet.
 
+A recorded expert game (MARP): `zy_mpatrol_933810_wolf104.zip` (WolfMAME 0.104 raw, 322,507 frames, 933,810 points;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference does not follow it.**  The game takes its random numbers from `ld a,r`, so only the recording
+  MAME's exact schedule keeps the expert alive, and the source of 0.104 is not here.  `Moon104` takes Kung-Fu Master's
+  model (which follows its 0.106 recording to frame 11,530) with the old m52 driver's frame rate as remembered (57 Hz,
+  VBLANK 1790 us; MAME 0.286: 56.74 Hz from the screen's raw parameters).  Of 56.74-60 Hz, VBLANK 0-2500 us, 3.072 and
+  4 MHz, R counted at the acknowledge or not, shifts 0-2 and three DSW1 values, none keeps the expert alive past frame
+  7,824.  The full run: game over in the Beginner course, then the attract mode (3,000 points at best).
+* **Cut and compare**: 101 snapshots, one per 3,000 frames at the work loop's head ($026E; the first at frame 3,719
+  in the expert's game at point E, the rest the attract mode), each given to `MoonPatrolPort` and the translated
+  program and run 600 frames in lock-step: 60,600 frames exact (text RAM, RAM, sprite RAM, the video registers, flip,
+  the sound commands); earlier 9 snapshots of a 30,000-frame run, 5,400 frames exact.
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

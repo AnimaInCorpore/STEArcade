@@ -70,8 +70,11 @@ JP_COIN2 = $08<<24
 ; The tile cache (render.s) begins in the data section: its first part holds the CPU ROMs and the dispatch entries
 ; (gen.py's bb_entries_data), which start reads once (load_roms, init_table) before init_render clears the cache;
 ; the rest is the first thing in the BSS, which follows the data directly (start checks it).
+; (none when the first part fills the cache: since 2026-12-16 the entries of the dispatch tables' handlers make it
+; 298 KB, the cache 288 KB)
 	section bss,bss
-tcache_tail:	ds.b	TC_SIZE*TC_ENTRY-(init_only_end-tcache)
+TC_TAIL = TC_SIZE*TC_ENTRY-(init_only_end-tcache)
+tcache_tail:	ds.b	TC_TAIL&~(TC_TAIL>>31)
 
 ; The Z80 address space as 68k addresses (see the header).
 

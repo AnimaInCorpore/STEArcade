@@ -123,7 +123,7 @@ def tile_marks(code, writes):
         if ins.mn in ('ldir', 'lddr', 'ldi', 'ldd'):
             out[pc] = 'bsr kf_mark_all'
             continue
-        dst = ins.ops[0] if ins.ops else None
+        dst = (ins.ops[-1] if ins.mn in ('set', 'res') else ins.ops[0]) if ins.ops else None
         if ins.mn in ('push', 'call', 'rst') or dst is None:
             raise RuntimeError('tile RAM write by %04X %s' % (pc, ins.text))
         if dst[0] == 'ind16':
@@ -164,7 +164,7 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, 0xD000, 0xE000))     # (docs/marp.md)
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=KEmitter, ijmp_flags=True, flags_at=set(HOOKS),
                       tile_sites=marks)
     seen = [u for u in em.unsupported if u[0] in pcs]

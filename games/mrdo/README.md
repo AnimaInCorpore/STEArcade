@@ -250,4 +250,18 @@ switches, the rack test) are the lock-step and render evidence above.  Wanted: a
 scene type, the intermissions, the build identity and the input recording kept; the controls and the sound checked by
 hand).
 
+A recorded expert game (MARP): `daz_mrdo_9999950_wolf216.zip` (WolfMAME 0.216, MAMEINP 3.5, 1,419,061 frames, 395
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to scene 49** (`machine.MrDo.run_frame`; the 0.216 driver has the 0.286 one's clocks,
+  screen, IRQ and ports; shift 0): 803,050 points at frame 120,000, then it loses its lives by frame 126,000 and stays
+  in the attract mode (best 803,300; the run was stopped at frame 201,000).
+* **Cut and compare**: 67 snapshots (one per 3,000 frames at the foreground's spins $00AC / $0154: scenes 1-49, then
+  the attract mode), each given to `MrDoPort` and the translated program and run 600 frames in lock-step.  Snapshot 23
+  (scene 27's end) found two faults: the protection read `ld a,($9803)` at $7729 (the ROM byte at HL) was translated
+  as a read only where the coverage had read it, and its routine's video RAM stores ($771F, $7727 at $8C70) had no
+  marks.  gen.py now translates every `ld a,($9803)` and marks the stores of all code no seed ran
+  (`discover.uncovered_writes`, 299 sites).  Since then all 67 exact: 40,200 frames (video, sprite and work RAM,
+  flip, scroll, the SN76489 bytes; every video RAM change marked).
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

@@ -10,9 +10,10 @@ Memory-mapped I/O: the inputs A000-A003 are read from the block (the runtime kee
 SN76489s ($9801 / $9802: `ld (nn),a`, and `ld (bc),a` at the sites the coverage saw) call md_sound1 /
 md_sound2 / md_sound_bc; the flip latch $9800, the sprite RAM
 $9000-$90FF and the scroll registers ($F000 / $F800) are plain stores the renderer reads.  The protection read
-`$9803` gives the ROM byte at HL (MAME's stand-in for the PAL): translated as `ld a,(hl)` (PROT_SITES).  The stores
-to the video RAM ($8000-$8FFF, the coverage's write sites) list the cell they hit (md_mark_*: cell_dirty,
-cell_list; the cell = address & $3FF, + $400 for the foreground $8800-$8FFF).
+`$9803` gives the ROM byte at HL (MAME's stand-in for the PAL): every `ld a,($9803)` is translated as `ld a,(hl)`.
+The stores to the video RAM ($8000-$8FFF, the coverage's write sites, and every store of code no seed ran:
+discover.uncovered_writes) list the cell they hit (md_mark_*: cell_dirty, cell_list; the cell = address & $3FF, + $400 for
+the foreground $8800-$8FFF).
 """
 from pathlib import Path
 import json
@@ -156,6 +157,8 @@ def generate():
             break
         roots |= missing
     prot, sound_bc = check_io(code, io, ports, halts)
+    prot |= {pc for pc, ins in code.items()   # (also where no coverage seed read it: $7729 in scene 27's end, MARP)
+             if ins.mn == 'ld' and ins.ops == [('r8', 'a'), ('ind16', 0x9803)]}
     for pc in prot:                           # `ld a,($9803)`: the ROM byte at HL
         ins = code[pc]
         code[pc] = ins._replace(ops=[('r8', 'a'), PROT_OP], text='ld a,(hl) ; (%s: the protection)' % ins.text)
@@ -166,7 +169,8 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    extra = discover.uncovered_writes(code, pcs, 0x8000, 0x9000)    # (MARP: $771F's stores to $8C70, scene 27)
+    marks = tile_marks(code, writes | extra)
     for pc in sound_bc:
         marks[pc] = 'bsr md_sound_bc'         # (the chip by C: $01 / $02)
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=MEmitter, ijmp_flags=True, flags_at=set(HOOKS),

@@ -224,6 +224,12 @@ follows the recording; cut and compare from its snapshots; the STE program follo
   object-script handlers reached only through data tables (5-byte records, `00 lo hi` jumps to a handler: F030Arcade
   added ~50 roots, `games/blktiger/docs/main-roots-extra.json`); task starts `ld a,n / ld bc,entry / call $00F6` (BC is
   not followed as code: scan for `01 lo hi cd f6 00`, 29 sites).  The score is at `$E1E8`.
+* **What the MARP replays found in the other ports** (2026-12-16, [marp.md](marp.md#what-the-recordings-found-2026-12-16)):
+  whatever a port takes from the coverage's (pc, address) pairs is missing where no seed ran.  Tile marks: stores of
+  uncovered code into video RAM listed no cell (Lady Bug, Mr. Do!; `discover.uncovered_writes` marks every store of
+  uncovered code, in seven Z80 ports).  Special reads: Mr. Do!'s protection `ld a,($9803)` was translated as such only
+  where a seed had read it (now every one).  Window guards: Bubble Bobble's indirect reads in uncovered code.  Treat
+  every per-site list built from coverage this way: decide statically for the code no seed ran.
 * **Unforeseen entries stop loudly**: a computed jump to a pc the analysis did not count as an entry ends at
   `z80_badpc` with the pc in d7 when the pc is inside a merge.  Make it a join (a table root or a hook).
 * **Random play in Hatari** (keys through `--cmd-fifo`, a few minutes) finds what the coverage seeds did not; an

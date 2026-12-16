@@ -58,7 +58,8 @@ port 1 player 1, port 0 player 2; Jaguar pads as in the other ports.  DIP switch
   Seed 1 3,000 frames, seeds 4 and 9 8,000 (infinite lives from stage 1-5 / invincible: every era, stage changes,
   the later loops), seed 10 6,000 (two players), seed 13 8,000 (games from stages 10-60: the stage counter's
   icons); with the natives seeds 1, 4, 9, 10 3,000 frames each.  The reference follows a recorded expert game (MARP)
-  to its end (Verification).
+  to its end and its listed score, and 105 states of that game (stages 1-54) run 62,847 frames in lock-step exact
+  (Verification).
 * **Picture**: exact in the shown colours: `tools/render_test.py`, 0 differences in 600 consecutive pictures of
   seed 1's play and in 3,000 of seed 8 (era 5); `tools/sprite_test.py`: 150 made-up pictures exact (both side edges at
   every shift, the generated and the row path, holes, flips, reused clouds, the score bands, 64 KB crossings, 60
@@ -273,12 +274,23 @@ at frame 999 without it).
 
 ## Verification
 
-A recorded expert game (MARP, 2026-11-04): `dyo_timeplt_2903800_wolf106.zip` (replay.marpirc.net; WolfMAME 0.106,
-87.6 minutes, 315,449 frames) was replayed through the reference in MAME's schedule (`machine.Timeplt.run_frame`;
-DSW0 $FF, DSW1 $7B from the recording).  The .inp of 0.106: a 28-byte header, then 124 bytes a frame (a u32, then up
-to 30 ports as big-endian u32: IN0, IN1, IN2, DSW0, DSW1); recording frame n + 1 drives reference frame n.  It stays
-with the recorded game to the end: stage 54, the game over and the initials entry ("DY.."), 903,700 points on the
-six-digit counter against MARP's 2,903,800 (100 apart: not resolved without a WolfMAME 0.106 dump).  This checks the
-reference, not the STE program: the port's own schedule cannot follow a recording.
+A recorded expert game (MARP): `dyo_timeplt_2903800_wolf106.zip` (replay.marpirc.net; WolfMAME 0.106, 87.6
+minutes, 315,449 frames; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference follows it** (`marp_replay.py ref`, 2026-12-15, again 2026-12-16 with MAME's T-states for the (ix+d)
+  instructions, `engine/z80.py` had counted 4 more; first done 2026-11-04): `machine.Timeplt.run_frame`
+  in MAME's schedule with the recording's IN0, IN1, IN2, DSW0, DSW1 (DSW0 $FF, DSW1 $7B), recording frame n + 1
+  driving reference frame n.  It plays the recorded game to its end: stage 54, the game over and the initials entry
+  ("DY.."), 2,903,700 points (P1's six BCD digits at $AD33 wrap twice), MARP's listed score.  (The file name says
+  2,903,800; the 2026-11-04 note "100 apart" compared with the name.)  78-88 minutes in Python (60-67 frames a
+  second: about the game's own time).
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-15, again 2026-12-16 from the new run's snapshots): 105
+  snapshots of that run, one about every 3,000 frames
+  where VBLANK finds the foreground idle in its task loop (stages 1-54), each given to the port's reference
+  (`TimepltPort`) and the translated program (`run/timeplt_sim`, Musashi; the same `ld a,r` state on both sides) and
+  run 600 arcade frames in lock-step with the recording's inputs: 62,847 frames, RAM, sprite RAMs, latch, sound
+  commands and 480,896 reused clouds exact, every video RAM change marked.  The port's schedule does not keep to the
+  recorded game after a cut (tasks in zero time, its own random numbers), so this checks the translation on the
+  expert's late-game states, not that the STE plays the recording.  Four runs side by side, ~6 minutes.
 
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

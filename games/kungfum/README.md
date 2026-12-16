@@ -59,6 +59,17 @@ pad A player 1, pad B player 2, the D-pad moves, **A** punch, **B** kick, **Opti
   ADPCM writes over 6,000 frames); the STE's player equals the model in the STE's schedule (`tools/sound_test.py`).
 * **MAME**: the reference board equals MAME 0.289 in RAM, sprite RAM, scroll, sound commands and picture up to frame
   13,802 of the attract sequence (`ref/mame_cmp_kungfum.py`).
+* **MARP** (`ref/marp_replay.py`, [docs/marp.md](../../docs/marp.md), 2026-12-16): `ppk_kungfum_970480_wolf106.zip`
+  (WolfMAME 0.106 raw, 135,271 frames, 970,480 points).  The reference follows it to frame 11,530 (95,270 points, the
+  second floor) in the schedule of the recording's MAME as found by trying (the source of 0.106 is not here): 55 frames
+  a second, the Z80 at 3.072 MHz, the VBLANK IRQ 1790 us before each frame's end, R not counted at the acknowledge.
+  MAME 0.286 (56.34 Hz from the screen's raw parameters, R counted at the acknowledge) loses the expert's lives within
+  2,000-5,000 frames: the game reads `ld a,r` every frame, so only the recording MAME's exact schedule follows it, and
+  from 11,530 on this one still differs somewhere.  Cut and compare: the 4 snapshots of the play loop's head
+  ($029C) up to frame 12,708 (floors 1-2), each run 600 frames in lock-step against `KungFuPort`: 2,400 frames exact;
+  earlier 6 snapshots of a 30,000-frame run, 3,600 frames exact.  The stores of code no seed ran mark their tile RAM
+  rows too since then (`discover.uncovered_writes`, docs/marp.md; a scan had found one unmarked store, $76BA); the
+  4 cuts again on that build: exact.
 * **Hatari** (F030Arcade build, STE, 4 MB, TOS 2.06): attract, coin, start, play by keyboard and by the recorded play;
   no crash, no late border event (DEBUG counters, 6000 VBLs).
 * Open: the flip screen (cocktail; the reference renderer raises); the service mode (its code at $7666 is not

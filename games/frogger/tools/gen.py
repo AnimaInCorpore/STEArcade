@@ -242,7 +242,7 @@ def tile_marks(code, writes):
         if ins.mn in ('ldir', 'lddr', 'ldi', 'ldd') or ins.mn == 'rst':
             out[pc] = 'bsr gx_mark_all'
             continue
-        dst = ins.ops[0] if ins.ops else None
+        dst = (ins.ops[-1] if ins.mn in ('set', 'res') else ins.ops[0]) if ins.ops else None
         if ins.mn in ('push', 'call') or dst is None:
             raise RuntimeError('video RAM write by %04X %s' % (pc, ins.text))
         if dst[0] == 'ind16':
@@ -278,9 +278,15 @@ def check_io(code, io, writes):
     return hooks
 
 
+#: video RAM stores no coverage seed reaches, (pc, an address it writes): the 2x2 block at DE ($0A05: the frog homes'
+#: tiles, $A924 / $A864 / ..., $AB64 and $A9E4 in the MARP recording, docs/marp.md)
+STATIC_WRITES = {(0x0A06, 0xA924), (0x0A09, 0xA925), (0x0A0F, 0xA944), (0x0A12, 0xA945)}
+
+
 def generate():
     rom = image()
     pcs, jumps, writes, io = coverage()
+    writes = writes | STATIC_WRITES
     pcs = {p for p in pcs if p < ROM_END}
     known = set(pcs)
     roots = {0, 0x66} | {j for j in jumps if j < ROM_END}
@@ -300,7 +306,7 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, VIDEO[0], VIDEO[1] + 0x400))   # (docs/marp.md)
     for pc, line in hooks.items():
         marks[pc] = marks[pc] + '\n\t' + line if pc in marks else line
     FEmitter.cost = budget(code, joins, rom)

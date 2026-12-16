@@ -92,6 +92,8 @@ def generate(game):
     rom_img = image(game)
     pcs, jumps, io = coverage(game)
     roots = {0, 0x38, loop, tick} | jumps
+    for t, n in g.get('tables', ()):                  # (word tables of handlers: ksound.GAMES)
+        roots |= {w for w in (rom_img[t + 2 * i] | (rom_img[t + 2 * i + 1] << 8) for i in range(n)) if w}
     cache = {}
     while True:
         code, tables = discover.discover(rom_img, sorted(roots | pcs), known=pcs, rst28_tables=False, hl_tables=True)
