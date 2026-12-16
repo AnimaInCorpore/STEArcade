@@ -19,6 +19,11 @@ C) is not the `ld a,b; rst ...` form helpers() knows: it is translated as it sta
 
 The runtime enters at $0000 (the boot), $0038 (a command, TOKEN as the return address) and TICK (a tick, after the
 timer wait) and comes back at the loop's head LOOP (the hook snd_hook) or TOKEN.
+
+The tick is a native (src/sound.s snd_tick, 2026-12-15, Hyper Sports' sound natives carried over): TICK jumps there;
+it enters the driver's $017F / $0169 code with the tick's real return addresses on the Z80 stack, whose dispatch
+entries point back into it (TICK_RETURNS); snd_notes (note_steps) lists the effects whose step handler is a note step
+(`ld ix,nn; call $01FC; xor a; ret`, $01FC `dec (ix+1); ret nz`) for its fast path.
 """
 from pathlib import Path
 import pickle
@@ -33,6 +38,26 @@ from paths import build_dir, require_coverage
 ROM_END = 0x3000                          # (the board's ROM space; Time Pilot fills $0000-$0FFF)
 GAME = 'timeplt'
 SEEDS = (*range(1, 14), 101, 102, 103)    # ref/cover_sound.py's runs (port.py COVER)
+STEP_TABLE = 0x0AD4                       # the effects' step handlers ($0181: ld hl,$0AD4; rst $28)
+# the tick's returns (the calls of $017F and $0169 in slot k, and the slot's `jp $00BF` after slot 6) -> the native
+# slot that goes on (src/sound.s snd_tick: snd_s2 .. snd_s6, snd_s7 the loop's head)
+TICK_RETURNS = {0x00D9: 'snd_s2', 0x00DF: 'snd_s2', 0x00F4: 'snd_s3', 0x00FA: 'snd_s3', 0x010F: 'snd_s4',
+                0x0115: 'snd_s4', 0x012A: 'snd_s5', 0x0130: 'snd_s5', 0x0145: 'snd_s6', 0x014B: 'snd_s6',
+                0x0160: 'snd_s7', 0x0166: 'snd_s7'}
+
+
+def note_steps(rom_img, effects=0x21):
+    """effect -> (IX, handler) where the effect's step handler is `ld ix,nn; call S; xor a; ret` with S `dec (ix+1);
+    ret nz` (the music's channels, effects $1C-$20): the native tick's fast path (src/sound.s snd_notes)"""
+    out = {}
+    for e in range(effects):
+        h = rom_img[STEP_TABLE + 2 * e] | rom_img[STEP_TABLE + 2 * e + 1] << 8
+        b = rom_img[h:h + 9]
+        if b[:2] == b'\xDD\x21' and b[4] == 0xCD and b[7:9] == b'\xAF\xC9':
+            s = b[5] | b[6] << 8
+            if rom_img[s:s + 4] == b'\xDD\x35\x01\xC0':
+                out[e] = (b[2] | b[3] << 8, h)
+    return out
 
 
 def image():
@@ -292,28 +317,39 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    em = compile_code(code, joins, cfg, {LOOP}, emitter=SEmitter, ijmp_flags=True, flags_at={LOOP})
+    kw = dict(emitter=SEmitter, ijmp_flags=True, flags_at={LOOP}, natives={TICK: 'snd_tick', 0x01AA: 'snd_period'})
+    em = compile_code(code, joins, cfg, {LOOP}, **kw)
     SEmitter.helper = helpers(code, em.live_in, jumps)        # (the liveness of a first pass: the same code)
-    em = compile_code(code, joins, cfg, {LOOP}, emitter=SEmitter, ijmp_flags=True, flags_at={LOOP})
+    em = compile_code(code, joins, cfg, {LOOP}, **kw)
+    bases = {b for h in SEmitter.helper.values() if h[0] == 'table' for b in h[2].values()}
+    assert {0x0A92, STEP_TABLE} <= bases, 'the slot entries\' table jumps (src/sound.s snd_tick) are not helpers'
     out = ['; generated: Time Pilot sound Z80 -> 68000 (games/timeplt/tools/sndgen.py)', '\tsection text,code']
     out += [l.replace('z80_hook', 'snd_hook').replace('z80_badpc', 'snd_badpc').replace('z80_rnd', 'snd_badpc')
             for l in em.lines]
     missing = sorted(p for p in em.refs if p not in code)
     for p in missing:
         out += ['X%04X:\tmove.w #$%04X,d7' % (p, p), '\tjmp snd_badpc']
-    out += ['\tsection data,data'] + dispatch_table(code, em) + jump_tables(rom_img, em)
+    notes = note_steps(rom_img)
+    out += ['\tsection data,data'] + dispatch_table(code, em, TICK_RETURNS) + jump_tables(rom_img, em)
+    out.append('snd_notes:\t; effect byte -> the IX of its note step (0: another handler; the table jump reads A & $7F),'
+               ' then (+512) the step handler')
+    for k in (0, 1):
+        for e in range(0, 256, 16):
+            out.append('\tdc.w ' + ','.join('$%04X' % notes.get(x & 0x7F, (0, 0))[k] for x in range(e, e + 16)))
     seen = [u for u in em.unsupported if u[0] in pcs]
     if seen:
         raise RuntimeError('observed sound instructions cannot be translated: %s' % seen)
     report = {'instructions': len(code), 'coverage': len(pcs),
               'helpers': {'%04X' % k: v[0] for k, v in sorted(SEmitter.helper.items())}, 'unsupported': em.unsupported,
-              'missing': ['%04X' % p for p in missing],
+              'missing': ['%04X' % p for p in missing], 'notes': {'%02X' % e: '%04X' % v[0] for e, v in notes.items()},
               'tables': {'%04X' % k: ['%04X' % t for t in v[1]] for k, v in tables.items()}}
     return '\n'.join(out) + '\n', report
 
 
-def dispatch_table(code, em):
+def dispatch_table(code, em, override=None):
+    """snd_dispatch_sw: the byte-swapped pc -> its label (override: pc -> a native's label instead)"""
     labels = {p: 'X%04X' % p for p in code if p not in em.no_entry}
+    labels.update(override or {})
     labels[TOKEN] = 'snd_token_ret'
     rows, run = ['\tcnop 0,4', 'snd_dispatch_sw:'], 0
     for swapped in range(65536):

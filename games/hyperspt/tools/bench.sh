@@ -13,7 +13,7 @@
 # separately, from the first arcade frame on.
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
-PY=venv/bin/python
+PY=${PY:-venv/bin/python}
 FRAMES=${1:-6000}
 BENCH=run/hyperspt_bench; mkdir -p $BENCH
 MODE="-D AUTOPLAY=1"; [ -n "$PLAY" ] && MODE="-D PLAYBACK=1"

@@ -255,7 +255,8 @@ TESTS = {
                  ("tools/logic_test.py", ["8000", "--seed", "9"], None),    # weightlifting
                  ("tools/render_test.py", ["3000", "--seed", "5", "--start", "500", "--every", "3"], None),
                  ("tools/sprite_test.py", [], None),              # edges, 16 shifts, holes, guards, 64 KB crossings
-                 ("tools/native_test.py", ["2000"], None)],       # src/natives.s against the 6809 (edge cases too)
+                 ("tools/native_test.py", ["2000"], None),        # src/natives.s against the 6809 (edge cases too)
+                 ("tools/sound_test.py", ["6000", "--seed", "1"], None)],   # the translated driver, SN and YM against trackfld's tools/sound.py
     "mikie": [("tools/prepare.py", [], None),
               ("tools/build.py", ["--sim"], None),
               ("tools/logic_test.py", ["{n}"], 3000),
@@ -284,7 +285,8 @@ TESTS = {
                  ("tools/logic_test.py", ["20000", "--seed", "6"], None),   # every event by MAME's cheats
                  ("tools/logic_test.py", ["8000", "--seed", "10"], None),   # two players
                  ("tools/render_test.py", ["3000", "--seed", "6", "--start", "1000", "--every", "3"], None),
-                 ("tools/sprite_test.py", [], None)],             # edges, 16 shifts, holes, guards, 64 KB crossings
+                 ("tools/sprite_test.py", [], None),              # edges, 16 shifts, holes, guards, 64 KB crossings
+                 ("tools/sound_test.py", ["6000", "--seed", "1"], None)],   # the translated driver, SN and YM against tools/sound.py
     "sbasketb": [("tools/prepare.py", [], None),
                  ("tools/build.py", ["--sim"], None),
                  ("tools/logic_test.py", ["{n}"], 3000),
