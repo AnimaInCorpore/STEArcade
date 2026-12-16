@@ -44,7 +44,7 @@ cheats does not count as a full playthrough: see the [status rules](docs/port-st
 
 ## Download
 
-[Release 0.9](https://github.com/AnimaInCorpore/STEArcade/releases/tag/v0.9) (2026-12-15): `STEArcade-0.9.zip` holds
+[Release 0.10](https://github.com/AnimaInCorpore/STEArcade/releases/tag/v0.10) (2026-12-16): `STEArcade-0.10.zip` holds
 one ready-to-run program for each of its 36 games (no ROM files needed), a bootable floppy disk image in `DISKS/` for
 each game that fits on one disk, and a README.TXT with the controls. You need an Atari STE with 4 MB. Not included:
 R-Type (needs more memory while it is developed), Dig Dug (on hold), Bomb Jack (its sound not yet listened to),
