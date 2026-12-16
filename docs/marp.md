@@ -96,12 +96,12 @@ map them per game from the DIP switch values and the driver of that version.
 | Kung-Fu Master | to frame 11,530 (95,270, the second floor), then leaves it | 4 + 6 snapshots, 6,000 frames exact | - |
 | Scramble | leaves it within 6,000-8,000 frames (`ld a,r`) | 29 snapshots, 17,400 frames exact (stage 1, attract) | - |
 | Moon Patrol | leaves it by frame 7,824 (`ld a,r`) | 101 snapshots, 60,600 frames exact (the first minutes, then the attract mode) | - |
-| Donkey Kong | 2026-12-15: to the end, level 22, 1,206,800 (the listing's), in the recording MAME's 60 Hz frame of 51,200 cycles (MAME 0.286's source, 50,688, leaves it in stage 1) | 232 snapshots, 139,200 frames exact (levels 1-22) | - |
-| Donkey Kong Jr. | 2026-12-15: to the end, level 22, 1,323,200 (the listing's), Donkey Kong's schedule | 244 snapshots, 146,332 frames exact (levels 1-22), after one translation fix (`rst $28` table `$1648`: 7 entries, `$5E26` is code) | - |
+| Donkey Kong | 2026-12-15: to the end, level 22, 1,206,800 (the listing's), in the recording MAME's 60 Hz frame of 51,200 cycles (MAME 0.286's source, 50,688, leaves it in stage 1); 2026-12-16 the same on `engine/z80.py` with the fixed (IX+d) T-states | 232 snapshots, 139,200 frames exact (levels 1-22) | - |
+| Donkey Kong Jr. | 2026-12-15: to the end, level 22, 1,323,200 (the listing's), Donkey Kong's schedule; 2026-12-16 the same on `engine/z80.py` | 244 snapshots, 146,332 frames exact (levels 1-22), after one translation fix (`rst $28` table `$1648`: 7 entries, `$5E26` is code) | - |
 | Pac-Man (puckman) | 2026-12-15: to the end, level 256, 3,333,360 (the listing's); RAM equal to MAME 0.286's playback at frames 50,000-250,000 | 471 snapshots, 282,600 frames exact (levels 1-256) | - |
 | Mario | 2026-12-16: leaves it in phase 2 (4,830 by frame 3,040; equal to MAME 0.286, which leaves it the same way); 41 schedule variants, the best 20,930; the frame is not located (0.131's Z80 and DMA timing) | 5 snapshots, 3,000 frames exact | - |
 | Donkey Kong 3 | 2026-12-16: follows stage 1, the game over at about frame 6,200 with 25,400 (MAME 0.286: 40,700); 40,000 of 2,440,632 frames run; the frame is not located | 13 snapshots, 7,800 frames exact | - |
-| Galaga | 2026-12-16: does not follow (real 51XX; MAME 0.286 neither); with 0.183's simulated 51XX 39,590; the frame is not located | - (no lock-step driver) | - |
+| Galaga | 2026-12-16: does not follow (real 51XX; MAME 0.286 neither); with 0.183's simulated 51XX 39,590 (39,510 with the fixed (IX+d) T-states; the real 51XX then gives MAME 0.286's 3,010 and 1,750); the frame is not located | - (no lock-step driver) | - |
 | the others | not yet | not yet | - |
 
 Test 1 runs at about the game's own speed in Python (50-90 frames a second for the Z80 boards; Gauntlet 43, Bubble
@@ -113,7 +113,10 @@ minutes of an expert's game, then the attract mode.
 * **`engine/z80.py` counted 4 T-states too many in every (IX+d) / (IY+d) form**: the forms added 12 to the (HL)
   form and `_exec` the prefix's 4 again (`ld r,(ix+d)` 23 for MAME's 19, `inc (ix+d)` 27 for 23, `bit n,(ix+d)` 24
   for 20; `ld (ix+d),n` 23 for 19).  Zaxxon's reference left its recording within minutes; with MAME's T-states it
-  follows to the end.  Time Pilot's run was repeated with them (it had followed with the old ones too).
+  follows to the end.  Time Pilot's run was repeated with them (it had followed with the old ones too).  Donkey Kong
+  and Donkey Kong Jr., whose references had needed MAME's Z80 (`engine/z80mame.py`) to follow, now follow to the end
+  on `engine/z80.py` too (the same scores; per-instruction traces of both cores agree), and Galaga's real 51XX gives
+  MAME 0.286's scores.
 * **`engine/discover.py`: the jump tables after `rst $28`** end at the smallest entry, which is right where a table's
   entries are routines after it (Donkey Kong) but cut Zaxxon's tables short: $2C38's two entries and $090C's 24
   (entries 1-3 are code just after the table).  `discover(..., rst28_forward=True)` lets only entries after the table

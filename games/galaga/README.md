@@ -498,7 +498,8 @@ reference and in MAME 0.286's playback alike; the player's first move is at 1503
 namco51.cpp's C simulation, the MB8843 not run; `machine.Namco51`) the first turn's player reaches 39,140 by frame
 11,000 and both games are over by about frame 16,000 (39,590 and 1,470 points); recording frame n + 1 driving frame n
 does worse (4,810 and 950).  MAME 0.286 (real 51XX) leaves it too: 3,010 and 1,750, both games over before frame
-20,000.  WolfMAME 0.169 does not start a game from it.  So the recording needs 0.183's simulated 51XX and 0.183's
+20,000.  Again with MAME's (IX+d) T-states in engine/z80.py (2026-12-16, after the merge; [docs/marp.md](../../docs/marp.md)):
+the real 51XX gives MAME 0.286's 3,010 and 1,750; `--hle` 39,510 and 1,890 (20,000 frames each).  WolfMAME 0.169 does not start a game from it.  So the recording needs 0.183's simulated 51XX and 0.183's
 CPU interleave; the frame where the reference first parts from it is not located (no 0.183 build to compare).  No
 cut: the port has no lock-step driver of its translated CPUs against the reference (Missing, above).
 

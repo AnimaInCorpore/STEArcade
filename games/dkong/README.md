@@ -285,10 +285,13 @@ the commands, instrumentation and limits.  This establishes assisted progression
 A recorded expert game (MARP, 2026-12-15; [docs/marp.md](../../docs/marp.md)): `up_dkong_1206800_wolf106.zip`
 (WolfMAME 0.106, raw, 702,537 frames; ports IN0, IN1, IN2, DSW0 $80).  `ref/marp_replay.py ref` runs the board
 (`tools/machine.py`) on MAME's Z80 (`engine/z80mame.py`) in the recording MAME's schedule: a 60 Hz frame of 51,200
-cycles on a fixed grid (MAME 0.286's source has 60.606 Hz, 50,688 cycles: with it, or with `engine/z80.py`'s cycle
-counts, the game leaves the recording in the first stage, because the random byte `$6018` adds the idle loop's pass
-counter every NMI), the NMI at each frame's start, recording frame n + 1 driving reference frame n.  It follows the
-recorded game to its end: level 22, **1,206,800 points, MARP's listed score** (3 h 21 min in Python).  `ref/marp_replay.py
+cycles on a fixed grid (MAME 0.286's source has 60.606 Hz, 50,688 cycles: with it the game leaves the recording in
+the first stage, because the random byte `$6018` adds the idle loop's pass counter every NMI), the NMI at each frame's
+start, recording frame n + 1 driving reference frame n.  It follows the recorded game to its end: level 22,
+**1,206,800 points, MARP's listed score** (3 h 21 min in Python).  `engine/z80.py` left the recording in the first
+stage too, until its (IX+d) T-states were corrected (2026-12-16, [docs/marp.md](../../docs/marp.md)): since then it
+runs the game instruction for instruction and T-state for T-state like `engine/z80mame.py` and follows the recording
+to the same end (1,206,800, 1 h 58 min; Donkey Kong Jr.'s too, 1,323,200).  `ref/marp_replay.py
 cut`: its 232 snapshots (one about every 3,000 frames, at an NMI that interrupts the loop head `$02BD`) cut into
 `tools/logic_test.py`'s lock-step pair, 600 frames each: 139,200 frames, registers and RAM exact at every pass of
 `$02BD` and after every NMI, levels 1-22.

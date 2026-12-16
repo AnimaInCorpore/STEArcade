@@ -10,8 +10,8 @@ The recording: engine/marp.py RECORDINGS['dkong'] (WolfMAME 0.106, raw: IN0, IN1
 MAME's schedule: 0.106's 60 Hz frame (3.072 MHz / 60 = 51,200 cycles; MAME 0.286 has 60.606 Hz, 50,688), the frames
 on a fixed grid, the NMI pulse at each frame's start while the mask is set, then the frame's cycles; recording frame
 n + 1 drives reference frame n.  Both matter: the random byte $6018 adds the idle loop's pass counter $6019 every NMI,
-so the passes per frame must be the recording's (engine/z80.py's cycle counts and 0.286's frame both leave the game
-in the first stage).  It prints the stage, lives and score now and then and at the end the score (P1's six BCD digits
+so the passes per frame must be the recording's (0.286's frame leaves the game in the first stage, and so did
+engine/z80.py before its (IX+d) T-states were corrected on 2026-12-16; since then it follows to the end as well).  It prints the stage, lives and score now and then and at the end the score (P1's six BCD digits
 at $60B2, low byte first, the millions counted at each wrap) against MARP's listed one.  With --snaps it keeps a
 snapshot about every --every frames: the first NMI from there that interrupts the idle loop's head $02BD (SP $6C00) -
 RAM $6000-$77FF and the latches.
