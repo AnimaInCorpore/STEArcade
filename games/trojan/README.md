@@ -250,5 +250,25 @@ by frame 7.  The board model runs on `engine/z80mame.py` with MAME's scheduler i
 The recorded play (`tools/play_search.py`, 8990 frames) runs in lock-step and in the Hatari bench; the coverage seeds
 reach levels 1-6 only with MAME's cheats and the starting-level DIP switch.  No natural playthrough.
 
+A recorded expert game (MARP): `br_trojanr_121600_m36b5.zip` (replay.marpirc.net; MAME 0.36b5, 8 minutes, 30,176
+frames, 121,600 points; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference leaves it** (`marp_replay.py ref`, 2026-12-15): `machine.Trojan` in MAME 0.169's schedule (`Mame169`:
+  the Z80 at 3 MHz, the frame interrupt RST 10h at each 60 Hz frame update, no line-128 IRQ and no sprite DMA, the
+  slices of MAME's scheduler) with the recording's IN0-IN2, DSW0 $FC, DSW1 $FF, recording frame n driving frame n.  The
+  player loses lives at frames 1,384, 2,537 and 3,442, the game is over at about frame 3,460 with 1,400 points.
+  WolfMAME 0.169 playing the recording (converted to MAMEINP 3.5) does the same, and its RAM $C000-$DFFF equals the
+  reference's at every frame end 120-2,999 but the stack: the reference keeps to 0.169, and 0.169 does not keep to the
+  recording.  The recording's MAME 0.36b5 (not in the local MAME history, which starts at 0.121) ran Trojan otherwise;
+  the frame where 0.169 leaves it is not located.  Today's driver (MAME 0.286's source: 282 lines, the NMI at line 248,
+  the IRQ at line 128, the sprite DMA; the port's reference, `--schedule today`) leaves it too.
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16, on the tree merged with master): 60 snapshots of that run, one
+  about every 500 frames where the foreground waits in its idle loop (6 in play, then the attract mode), each given to
+  the port's reference (`TrojanPort`) and the translated program (`run/trojan_sim`, Musashi) and run 600 arcade frames
+  in lock-step with the recording's inputs: 35,526 frames, RAM, palette, registers, $F80E, sprite buffer and SP exact,
+  every video RAM and palette change marked (5 minutes).  Snapshot 15 (frame 8,408, the attract mode) found the
+  `ldir` at $09B7 copying $07FF bytes from $BC00 in bank 3, across the window's end on into RAM at $C000: the
+  translation took every byte from the window; gen.py now copies such a block a byte a turn, each from its own side.
+
 PPO exploration: `venv/bin/python port.py ppo trojan test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

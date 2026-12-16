@@ -102,11 +102,16 @@ map them per game from the DIP switch values and the driver of that version.
 | Mario | 2026-12-16: leaves it in phase 2 (4,830 by frame 3,040; equal to MAME 0.286, which leaves it the same way); 41 schedule variants, the best 20,930; the frame is not located (0.131's Z80 and DMA timing) | 5 snapshots, 3,000 frames exact | - |
 | Donkey Kong 3 | 2026-12-16: follows stage 1, the game over at about frame 6,200 with 25,400 (MAME 0.286: 40,700); 40,000 of 2,440,632 frames run; the frame is not located | 13 snapshots, 7,800 frames exact | - |
 | Galaga | 2026-12-16: does not follow (real 51XX; MAME 0.286 neither); with 0.183's simulated 51XX 39,590 (39,510 with the fixed (IX+d) T-states; the real 51XX then gives MAME 0.286's 3,010 and 1,750); the frame is not located | - (no lock-step driver) | - |
+| 1942 | 2026-12-16: to the end, the stage counter at 32, 12,367,860 (the listing's; 97 minutes), in WolfMAME 0.169's schedule to the attosecond (0.286's source, 3 MHz and the PROM's 262 lines, loses every life in the first 3,000 frames) | 83 snapshots (the stage counter 0-32), 49,337 frames exact (after 3 fixes) | - |
+| 1943 | 2026-12-16: to the end, the stage counter at 16, 3,188,080 (the listing's; 158 minutes), in 0.155's schedule with its simulated protection | 85 snapshots (the stage counter 0-16, the attract mode), 50,436 frames exact (after 2 fixes: the recording's 414 entries and its character RAM writers) | - |
+| Commando | 2026-12-16: to the end, area 42, 1,210,700 (the listing's; 73 minutes), in 0.181's schedule (whole lines of a 256-line screen: a game over at 50,400) | 74 snapshots (areas 0-42), 44,400 frames exact (after 2 fixes) | - |
+| Gun.Smoke | 2026-12-16: to the end, the round counter at 10, 1,383,750 (the listing's; 56 minutes), in 0.154's schedule | 50 snapshots (the round counter 0-10), 30,000 frames exact (after 2 fixes) | - |
+| Trojan (trojanr) | 2026-12-15: leaves it, the game over at about frame 3,460 with 1,400 (WolfMAME 0.169 the same, RAM equal at frames 120-2,999; 0.286's source leaves it too); the recording's MAME 0.36b5 is not here; the frame is not located | 60 snapshots (6 in play, then the attract mode), 35,526 frames exact (after 1 fix) | - |
 | the others | not yet | not yet | - |
 
 Test 1 runs at about the game's own speed in Python (50-90 frames a second for the Z80 boards; Gauntlet 43, Bubble
-Bobble 29).  Where the reference leaves the recording, the cut still runs from the states it reaches: the first
-minutes of an expert's game, then the attract mode.
+Bobble 29, the Capcom boards 26-51).  Where the reference leaves the recording, the cut still runs from the states it
+reaches: the first minutes of an expert's game, then the attract mode.
 
 ## What the recordings found (2026-12-16)
 
@@ -144,6 +149,37 @@ minutes of an expert's game, then the attract mode.
   not); Lady Bug's 0.185 recording needs that version's 60 Hz screen and 2,500 us VBLANK (0.286: 60.115 Hz from the
   raw parameters); Gauntlet's m68kmame charges no cycles per shifted bit (0.286's source: 2 a bit).  The 0.286 source
   stays the ports' reference; the differences are in the ports' READMEs.
+* **The Capcom Z80 boards in their recordings' MAME** (1942, 1943, Commando, Gun.Smoke): each reference follows its
+  recording to the listed score only in that MAME's schedule to the attosecond: vertical blank n at n * 10**18 // 60
+  (1942's line 0 sixteen scan times later), a timeslice ends at the first instruction end at or past whole cycle t //
+  (10**18 // clock), no interrupt right after EI even across a slice's end (`m_after_ei`), and the Z80's registers as
+  MAME starts them (SP 0, F = Z, IX = IY = $FFFF; `engine/z80.py` starts at 0 and SP $FFFF, and the interrupt handlers
+  push IY unset into RAM).  With them RAM $E000-$EFFF equals WolfMAME 0.169's at every frame end 120-4,119 in all four.
+  Commando in whole lines of a 256-line screen ended in a game over at 50,400.  The versions ran these games otherwise
+  than MAME 0.286's source (the ports' reference: 3 MHz Z80s, the 262-line interrupt PROM, 1943's i8751 firmware): the
+  READMEs say how.
+* **ROM window guards** (1942): indirect reads of the banked window in code no coverage seed ran had no guard (gen.py
+  now guards every indirect access outside the covered code, as Bubble Bobble's), two covered sites no seed read there
+  ($0685, $0687: `docs/window-sites.json`), and `(iy+d)` reads took the guard's address from a data register only while
+  IY lives in a2 (1943's gen.py had the same; Gun.Smoke's was right).
+* **Code reached only through data**: Commando's `ld hl,$240D / push hl` and three more pushed return points (discovery
+  roots now); Gun.Smoke's runs of `ld hl,nn / jr T` stubs that `jp (hl)` reaches through the scripts (gen.py
+  `stub_runs`: the whole run of any root in it); and the handlers, routines and stubs 1943's and Gun.Smoke's scripts
+  reach through pointers in data.  `engine/marp_coverage.py <game>` runs a port's MAME model through the whole
+  recording and lists every pc entered other than by falling through that has no translated code, and every window read
+  at a site without the window base; `--write` adds them to `docs/marp-entries.json` (discovery roots) and
+  `docs/window-sites.json`.  1943: 414 entries, Gun.Smoke 61; 1942 and Commando none.  Handlers the recordings do not
+  reach are still not known statically.
+* **Character RAM stores in code no seed ran**: Commando's text writer at $0B8D wrote $D1CE without a mark
+  (`uncovered_writes` now, as in the seven above).  1943's snapshot 52 (frame 159,003) wrote $D5C1 from such code;
+  there the marks of every uncovered store (541 sites, about 25 KB) do not fit, the fixed code ending 662 bytes before
+  its dispatch table's 128 KB reach, so gen.py marks the writers the whole recording ran
+  (`docs/marp-text-writers.json`: 9 more than the seeds', $2097-$2293).  The renderer's 128 bytes a frame still find
+  what a missing mark leaves.
+* **Trojan's `ldir` across the window's end** ($09B7: $07FF bytes from $BC00 in bank 3 on into RAM at $C000): the
+  translation copied every byte from the window; it now copies such a block a byte a turn, each from its own side.
+  1942's, 1943's and Gun.Smoke's window block moves (`block_win`) can still read past the window's end; no recording
+  reached one.
 
 ## Adding a game
 
@@ -166,3 +202,9 @@ Find the shift with short `ref --frames 20000 --snaps ""` runs at shifts 0-2: th
 going.  Report per game: the reference's final score against the listing (and where it leaves the recording if it
 does: compare the shifts, the input mapping, the DIP switches, then the reference's timing), the snapshots and frames
 cut, and any lock-step difference (that is a translation bug: fix it as with a coverage seed).
+
+`engine/marp_coverage.py <game>` (1942, 1943, Commando, Gun.Smoke) runs the port's MAME model through the whole
+recording and lists what the translation lacks: pcs entered other than by falling through that have no code, window
+reads at sites without the guard, and (1943) the character RAM's writers; `--write` adds them to the files gen.py reads
+(`docs/marp-entries.json`, `docs/window-sites.json`, `docs/marp-text-writers.json`).  The cuts see 600 of every 3,000
+frames; this sees all of them.

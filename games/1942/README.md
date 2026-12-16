@@ -392,5 +392,32 @@ logic / render equivalence; sampled guest framebuffers showed gameplay.  The evi
 (`runs/stearcade-1942-assisted`, `runs/stearcade-1942-assisted-replay`, `docs/stearcade-results-2026-10-20.md`); the
 crash reports `docs/1942-6eda-crash-2026-10-20.txt` and `docs/1942-6eeb-crash-2026-10-20.txt` are kept here.
 
+A recorded expert game (MARP): `pro_1942_12367860_wolf169.zip` (replay.marpirc.net; WolfMAME 0.169, 69 minutes, 249,138
+frames; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference follows it to the end** (`marp_replay.py ref`, 2026-12-16): the reference board in MAME 0.169's
+  schedule (`Mame169`: the Z80 at 4 MHz, RST 10h at line 240 and RST 08h at line 0, held) with the recording's SYSTEM,
+  P1, P2, DSWA $77, DSWB $FF, recording frame n driving frame n.  MAME's schedule to the attosecond: vertical blank n
+  at n * 10**18 // 60, line 0 sixteen scan times after it, a timeslice ends at the first instruction end at or past
+  whole cycle t // (10**18 // 4,000,000), no interrupt right after EI even across a slice's end, the Z80's registers as
+  MAME starts them (SP 0, F = Z, IX = IY = $FFFF; the interrupt handlers push IY unset).  It plays the recorded game to
+  its end: the stage counter at 32, 12,367,860 points (eight digits at $E040), MARP's listed score (97 minutes).
+  Checked against WolfMAME 0.169 playing the recording: its debugger's trace (the cycle count at every instruction)
+  equal for about the first 280 frames, RAM $E000-$EFFF equal at every frame end 120-4,119.  MAME 0.286's source
+  (AGENTS.md) runs 1942 otherwise: the Z80 at 3 MHz, 262 lines, RST 08h at line 109 from the interrupt PROM (the port's
+  reference, `machine.py run_frame`); in that schedule the player loses every life in the first 3,000 frames.
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 83 snapshots of that run, one about every 3,000 frames where
+  the scheduler's scan is idle (the stage counter 0-32), each given to the port's reference (`Machine1942` in port
+  mode) and the translated program (`run/1942_sim`, Musashi) and run 600 arcade frames in lock-step with the
+  recording's inputs: 49,337 frames, RAM, sprite, character and background RAM, scroll and banks exact, every video RAM
+  change marked (14 minutes).  After three fixes to the ROM window's guards in gen.py: snapshot 6 (frame 21,370) read
+  `ld a,(hl)` at $2224 with HL = $8766, in code no coverage seed ran (every indirect access of uncovered code is
+  guarded now); snapshot 41 (frame 126,284) read the window at $0685 and $0687, covered code whose seeds never read it
+  there (`docs/window-sites.json`); snapshot 66 (frame 201,439) read `ld a,(iy+1)` at $6834 and $6847 with IY = $8787
+  (the guard took the address from a data register only; IY lives in an address register).
+* **The whole recording against the translation** (`engine/marp_coverage.py 1942`, the reference model through all
+  249,138 frames): every pc it entered other than by falling through has translated code (three interrupt returns
+  aside: the port delivers interrupts at the idle point), and every window read it made has its guard.
+
 PPO exploration: `venv/bin/python port.py ppo 1942 test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

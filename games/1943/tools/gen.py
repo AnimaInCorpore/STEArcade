@@ -130,9 +130,13 @@ class GameEmitter(Emitter):
     def read8(self, op, io_read=True):
         pre, ea = Emitter.read8(self, op, io_read)
         if op[0] == 'ind' and self.cur is not None and self.cur.pc in self.window_sites:
-            match = re.fullmatch(r'(-?\d+)?\(a6,(d\d)\.w\)', ea)
+            match = re.fullmatch(r'(-?\d+)?\(a6,(d\d|a2)\.w\)', ea)
             if match:
-                pre += self.win_check(match[2])
+                reg = match[2]
+                if reg == 'a2':                 # (iy+d), IY in a2: checked in d5 as Gun.Smoke does (1942's MARP
+                    pre += ['move.w a2,d5']     # cut found the same gap: docs/marp.md)
+                    reg = 'd5'
+                pre += self.win_check(reg)
                 ea = f'{match[1] or ""}(aW,{match[2]}.w)'
         return pre, ea
 
@@ -146,18 +150,24 @@ class GameEmitter(Emitter):
     def text_mark(self, ins):
         """after a store to the character RAM (D000-D7FF): its block of 32 bytes marked in chr_blocks (0-31 the codes,
         32-63 the attributes; the renderer compares only those), the CCR kept (the flag analysis may keep flags in it)"""
-        dst = ins.ops[0]
-        if ins.mn != 'ld':
+        if ins.mn in discover.BLOCK_MOVES:     # (a block move, docs/marp-text-writers.json: every block)
+            for b in range(64):
+                self.e('st chr_blocks+%d' % b)
+            return
+        if ins.mn not in discover.STORE_MNS:
             raise Unsupported('character RAM writer %s' % ins.mn)
+        dst = ins.ops[-1] if ins.mn in ('set', 'res') else ins.ops[0]
         if dst[0] == 'ind16':
             self.e('st chr_blocks+%d' % (((dst[1] - 0xd000) >> 5) & 63))   # (Scc leaves the CCR alone)
             return
-        if dst[0] != 'ind' or dst[1] not in ('hl', 'ix', 'iy'):
+        if dst[0] != 'ind' or dst[1] not in ('hl', 'ix', 'iy', 'de', 'bc'):
             raise Unsupported('character RAM writer %r' % (dst,))
         assert 'a0' in self.free_aregs()
         self.e('move sr,d5')
-        self.e('move.w %s,d7' % {'hl': 'd3', 'ix': 'd4', 'iy': 'a2'}[dst[1]])
-        if dst[2]:
+        self.e('move.w %s,d7' % {'hl': 'd3', 'ix': 'd4', 'iy': 'a2', 'de': 'd2', 'bc': 'd1'}[dst[1]])
+        if dst[1] == 'bc':
+            self.e('ror.w #8,d7')              # (z80x keeps BC byte-swapped)
+        if len(dst) > 2 and dst[2]:
             self.e('add.w #%d,d7' % dst[2])
         self.e('lsr.w #5,d7')
         self.e('and.w #63,d7')                 # (D000 / 32 = $680: the block)
@@ -218,6 +228,13 @@ def script_handler_roots(rom):
     return {a + 2 for a in range(0x100, 0x7ffe) if rom[a - 1] == 0 and rom[a] | rom[a + 1] << 8 == a + 2}
 
 
+# Code only the MARP recording's game reached (virtual pcs, docs/marp-entries.json: engine/marp_coverage.py,
+# docs/marp.md): the scripts' handlers, short routines and runs of `ld b,n / ld c,n / jp T` stubs, in the fixed ROM and
+# banks 0, 1, 4 and 6 (cut 2, frame 9,574: $870C in bank 4, `jp (hl)` at $602D), which neither the coverage seeds nor
+# the record scan above found: 414 entries in the whole recording
+MARP_ENTRIES = set(json.loads((Path(__file__).resolve().parents[1] / 'docs' / 'marp-entries.json').read_text()))
+
+
 def generate(extra_roots=()):
     rom = image()
     require_coverage('1943', [f'cover{s}.pkl' for s in range(1, 41)])    # (port.py COVER's seeds)
@@ -235,7 +252,7 @@ def generate(extra_roots=()):
             wdata.add(virt(pc, bank) if bank >= 0 else pc)
         for bank, pc in d.get('twrites', ()):
             twrites.add(virt(pc, bank) if bank >= 0 else pc)
-    roots = {0, 0x38, 0x66, IDLE, *extra_roots, *table_roots(rom), *script_handler_roots(rom)}
+    roots = {0, 0x38, 0x66, IDLE, *extra_roots, *table_roots(rom), *script_handler_roots(rom), *MARP_ENTRIES}
     saved = discover.decode
     discover.decode = decode
     skip_cache = {}
@@ -284,7 +301,11 @@ def generate(extra_roots=()):
     for nxt, targets in tables.values():
         joins |= set(targets)
     # The writers of the character RAM (D000-D7FF) the coverage saw set chr_written (the renderer compares the RAM with
-    # its copy only then; logic_test.py checks that no change of the RAM comes without it).
+    # its copy only then; logic_test.py checks that no change of the RAM comes without it).  So do the writers the MARP
+    # recording's game ran (docs/marp-text-writers.json: cut 52, frame 159,003 wrote $D5C1 from code no seed ran).
+    # Marking every store of the code no seed ran (discover.uncovered_writes, 541 sites, ~25 KB) does not fit: the fixed
+    # code ends 662 bytes before its dispatch table's 128 KB reach.
+    twrites |= set(json.loads((Path(__file__).resolve().parents[1] / 'docs' / 'marp-text-writers.json').read_text()))
     em = compile_code(code, joins, cfg, {IDLE}, emitter=GameEmitter, ijmp_flags=True, flags_at={IDLE}, window_sites=sites,
                       text_writers=twrites, natives=NATIVES)
     report = {'instructions':len(code), 'unsupported':em.unsupported, 'window_sites':len(sites), 'text_writers': len(twrites),
