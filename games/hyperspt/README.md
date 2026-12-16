@@ -264,4 +264,17 @@ the routine's CLRs clearing C before the first ROLB, which the play never shows.
 No playtest beyond the AUTOPLAY script (coin, start, the name entry, running) in Hatari; the lock-step seeds reach
 every event by MAME's cheats.
 
+A recorded expert game (MARP): `ago_hyperspt_342370_wolf106.zip` (WolfMAME 0.106, raw, 113,561 frames, 32 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-15):
+
+* **The reference follows it to the end**: 342,370 points, MARP's listed score (six BCD digits at $3480, then a fixed
+  0; 20 minutes in Python; shift 1).  As for Track & Field's recording, the main CPU must run at 2.048 MHz and 60
+  frames a second.  With MAME 0.286's source (1.536 MHz, 60.606 Hz) the expert's 100 m freestyle never qualifies
+  (18,400 by frame 20,000).  The 0.286 source stays the port's reference.
+* **Cut and compare**: 189 snapshots, one per 3,000 frames where the foreground waits in its task loop
+  ($41B1-$41B7), each run 600 frames in lock-step with `HyperSportsPort`: 112,959 frames exact (RAM, NVRAM, video RAM,
+  latch Q0/Q7, the sound commands).  Before the fix 71 of them stopped at untranslated code, every one an entry of a
+  computed jump's table that no coverage seed ran (4C70, 4D10, 6376, 70BA, 8087, AD67, BEA1, C5FC and more).
+  gen.py's `JUMP_TABLES` lists 24 tables, found by the cuts and a scan of every computed jump in the translated code.
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

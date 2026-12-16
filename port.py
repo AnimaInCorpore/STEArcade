@@ -57,6 +57,8 @@ COVER = {
                ("ref/cover.py", list(range(13, 25)), 30000),       # 13-24: MAME's cheats (credits, lives) and the stage byte $601B poked at each start
                ("ref/cover_pens.py", list(range(1, 13)), 12000)],  # the pens the colour fit is trained on (7-12: later stages)
     "junofrst": [("ref/cover.py", list(range(1, 17)), 30000),    # 1-4 play, 5-6 256 lives (6: coin 2), 7 two players, 8 DIPs, 9-12 play, 13-16 256 lives + wave pokes
+                 ("ref/cover.py", [17], 60000),                  # the MARP recording's first 60,000 frames (engine/marp.py; docs/marp.md)
+                 ("ref/cover.py", [18, 19], 30000),              # the high-score entry: the score poked, 18 random play, 19 its timeout
                  ("ref/sound_log.py", [1, 2, 5, 7], 12000),      # the sound commands of those plays (build/junofrst/sndlog*.pkl)
                  ("ref/cover_sound.py", [0, 1, 2, 3], 20000)],   # the sound Z80: 0 the game's commands, 1-3 random ones
     "rocnrope": [("ref/cover.py", list(range(1, 12)), 20000),     # 1-3 play, 4-9 infinite lives (7-9 stages 2-4), 10 two players, 11 DIPs

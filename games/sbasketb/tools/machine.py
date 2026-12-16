@@ -121,6 +121,7 @@ class SBasket:
         self.system = self.p1 = self.p2 = 0xFF
         self.dsw1, self.dsw2 = dsw1, dsw2
         self.latch = [0] * 8
+        self.q1_old = None                         # (run_frame: Q1 before a store of the instruction stepped)
         self.sound_latch = 0
         self.sound_log = []
         self.watchdog = 0
@@ -153,6 +154,8 @@ class SBasket:
             self.mem[a] = v
         elif 0x3C80 <= a < 0x3C88:
             q, b = a & 7, v & 1
+            if q == 1 and self.q1_old is None:
+                self.q1_old = self.latch[1]
             self.latch[q] = b
             if q == 1 and not b:
                 self.cpu.set_irq(False)
@@ -162,10 +165,25 @@ class SBasket:
             self.sound_log.append((self.frame, self.sound_latch))
 
     def run_frame(self):
-        """Runs to the next VBLANK and starts it (IRQ when enabled): the state MAME's frame_done callback sees."""
+        """Runs to the next VBLANK and starts it (IRQ when enabled): the state MAME's frame_done callback sees.
+
+        MAME's 6809 stops in the middle of an instruction at the VBLANK, and a store lands on the instruction's last
+        cycle: when the instruction that straddles the VBLANK stores to Q1 (INTST), the VBLANK sees Q1's old value
+        (and a store of 0 then clears the line again).  So the last instructions are stepped one at a time.  (The
+        MARP recording, 2026-12-15: the IRQ handler's STA $3C81 at $62F2 sets Q1 3 cycles before the VBLANK of frame
+        11,853; WolfMAME 0.169 takes no IRQ there, the whole-instruction reference took one, a frame ahead from there.)"""
         c = self.cpu
-        c.run(self.next_vblank - c.cycles)
-        if self.latch[1]:
+        t = self.next_vblank
+        if t - c.cycles > 64:
+            c.run(t - 64 - c.cycles)
+        q1 = None
+        while c.cycles < t:
+            self.q1_old = None
+            c.step()
+            if self.q1_old is not None and c.cycles - 1 >= t:
+                q1 = self.q1_old
+        self.q1_old = None
+        if self.latch[1] and q1 != 0:
             c.set_irq(True)
         self.frame += 1
         self.next_vblank = self.vblank(self.frame)

@@ -9,7 +9,14 @@ latch, the sound and blitter registers), every access of $9000-$9FFF (the window
 blits: Counter of (source nibble address, copy flag) the blitter ran; pens: pen pixel counts of every 8th picture.
 
 Seeds: 1-4 attract, coin, start, random play (up to 40000 frames each: the game over and a new game); 5-6 the same with
-256 lives (DSW2 lives 0); 7 two players; 8 the other DIP switches (cocktail off, difficulty 8, 5 lives, demo sounds off).
+256 lives (DSW2 lives 0); 7 two players; 8 the other DIP switches (cocktail off, difficulty 8, 5 lives, demo sounds off);
+9-12 play; 13-16 256 lives and the waves moved on by a poke; 17 (MARP) the MARP recording's play from power-on
+(engine/marp.py, docs/marp.md: an expert's game, in WolfMAME's schedule as ref/marp_replay.py ref runs it): objects
+and their states no random play met (the dispatch at $A433 into bank 7's code, $ABDF's table entry $ACAA, bank 4's
+code through $B620; the cuts of its states stopped there, 2026-12-16); 18-19 the high-score entry (its states $C66F,
+$C67C in the table at $DF8C; the MARP recording's last cut stopped there): 3 lives, the score poked to a table place in
+each game (SCORES), 18 with random play through the entry, 19 without input after 600 frames of each game (the entry's
+timeout).
 """
 import collections
 import pickle
@@ -30,7 +37,7 @@ LEFT, RIGHT, UP, DOWN, FIRE2, FIRE1 = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
 
 
 def dsw(seed):
-    if seed in (5, 6) or seed >= 13:
+    if seed in (5, 6) or 13 <= seed <= 16:
         return DSW1, DSW2 & ~3                    # 256 lives
     if seed == 8:
         return DSW1, 0x02 | 0x08 | 0x00 | 0x80    # 4 lives, difficulty 8, demo sounds off
@@ -38,11 +45,20 @@ def dsw(seed):
 
 
 WAVE = 0x8823                                       # the wave number (0 in the attract mode, 1 in wave 1)
+SCORE = 0x8860                                      # P1's score, six BCD digits (high byte first)
+SCORES = ((0x99, 0x99, 0x90), (0x05, 0x00, 0x00), (0x50, 0x00, 0x00), (0x01, 0x50, 0x00))
+HISCORE = (18, 19)
 
 
 def cheats(seed, frame, state, mem):
     """-> [(address, value)] pokes the reference and the translation both get this frame: seeds 13-16 move to the next
-    wave every STEP frames of play (the game then loads that wave's parameters: later waves' code and data run)"""
+    wave every STEP frames of play (the game then loads that wave's parameters: later waves' code and data run); seeds
+    18-19 set the score 600 frames into each game (SCORES in turn: the game over then enters it in the table)"""
+    if seed in HISCORE:
+        if state.get('phase') == 'play' and frame - state['t0'] == 600:
+            k = state['games'] = state.get('games', -1) + 1
+            return [(SCORE + i, v) for i, v in enumerate(SCORES[k % len(SCORES)])]
+        return []
     if seed < 13 or state.get('phase') != 'play':
         return []
     t = frame - state['t0']
@@ -82,6 +98,8 @@ def inputs(frame, rnd, state):
             bits |= FIRE1
         if t % 97 < 2:
             bits |= FIRE2
+        if t > state.get('idle_after', t):
+            bits = 0                                  # (seed 19: no input after 600 frames of a game)
         p1 ^= bits
         p2 ^= bits if two else 0
         if t > 3000 and frame % 6000 == 0:
@@ -153,22 +171,47 @@ class JunoCover(Cover6809):
         return n
 
 
+MARP = 17
+
+
+def marp_board():
+    """seed MARP: (ref/marp_replay.py's Board with the recording's DIP switches, its inputs per frame)"""
+    import importlib.util
+    import marp
+    spec = importlib.util.spec_from_file_location('jf_marp_replay', Path(__file__).resolve().parent / 'marp_replay.py')
+    MR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(MR)                   # (not engine/marp_replay.py, first on the path)
+    p = MR.Game.inputs(marp.load(marp.recording_path(MR.Game.mset)))
+    shift = MR.Game.shift
+    m = MR.Game.board(p, MR.Game.hz)
+    return m, lambda frame: p[min(max(frame + shift, 0), len(p) - 1)][:3]
+
+
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1
     frames = int(sys.argv[2]) if len(sys.argv) > 2 else 20000
     rnd = random.Random(seed)
-    m = JunoPort(*dsw(seed))
+    if seed == MARP:
+        m, recorded = marp_board()
+    else:
+        m = JunoPort(*dsw(seed))
     cov = JunoCover(m)
     video = Video()
     pens = collections.Counter()
     blits = collections.Counter()
     state = {'two': seed == 7, 'coin2': True if seed in (2, 6) else None}
+    if seed == 19:
+        state['idle_after'] = 600
     for frame in range(frames):
         m.frame = frame
-        m.system, m.p1, m.p2 = inputs(frame, rnd, state)
-        for a, v in cheats(seed, frame, state, m.mem):
-            m.mem[a] = v
-        m.run_frame_port()
+        if seed == MARP:
+            m.system, m.p1, m.p2 = (int(x) for x in recorded(frame))
+            m.run_frame()
+        else:
+            m.system, m.p1, m.p2 = inputs(frame, rnd, state)
+            for a, v in cheats(seed, frame, state, m.mem):
+                m.mem[a] = v
+            m.run_frame_port()
         for src, dest, copy in m.blits:
             blits[(src, copy)] += 1
         m.blits.clear()

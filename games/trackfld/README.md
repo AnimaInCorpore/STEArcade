@@ -267,4 +267,19 @@ Techniques other ports use that may apply:
 No playtest beyond the AUTOPLAY script (coin, start, the name entry, running) in Hatari; the lock-step seeds reach
 every event by MAME's cheats.
 
+A recorded expert game (MARP): `ago_trackfld_94320_wolf95.zip` (WolfMAME 0.95, raw, 32,712 frames, 9 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-15):
+
+* **The reference follows it to the end**: 94,320 points, MARP's listed score (six BCD digits at $2A80, then a fixed
+  0), all six events (6 minutes in Python; shift 1).  It follows only with the main CPU at 2.048 MHz and 60 frames a
+  second, the clock of the MAME that recorded it.  With MAME 0.286's source (18.432 MHz / 12 = 1.536 MHz, 60.606 Hz)
+  the tasks take longer, and at frame ~1,061 the expert's first press in the 100 m dash comes before the gun (a flying
+  start, then no qualification).  The 0.286 source stays the port's reference.
+* **Cut and compare**: 54 snapshots, one per 3,000 frames where the foreground waits in its task loop ($6160-$6166),
+  each given to `TrackFieldPort` and the translated program and run 600 frames in lock-step: 32,110 frames exact (RAM,
+  NVRAM, video RAM, latch Q0/Q7, the sound commands).  Before the fix 22 of them stopped at untranslated code: the
+  computed jumps' tables (`JMP [A,X]`) had entries no coverage seed ran (the long jump's phases at $D32E, the high
+  jump's at $E2E4, the javelin's steep throw at $E8C5, a main-loop task at $654C).  gen.py's `JUMP_TABLES` (six
+  tables, their lengths from the code before each site) now gives every entry as a root.
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

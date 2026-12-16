@@ -107,7 +107,14 @@ map them per game from the DIP switch values and the driver of that version.
 | Commando | 2026-12-16: to the end, area 42, 1,210,700 (the listing's; 73 minutes), in 0.181's schedule (whole lines of a 256-line screen: a game over at 50,400) | 74 snapshots (areas 0-42), 44,400 frames exact (after 2 fixes) | - |
 | Gun.Smoke | 2026-12-16: to the end, the round counter at 10, 1,383,750 (the listing's; 56 minutes), in 0.154's schedule | 50 snapshots (the round counter 0-10), 30,000 frames exact (after 2 fixes) | - |
 | Trojan (trojanr) | 2026-12-15: leaves it, the game over at about frame 3,460 with 1,400 (WolfMAME 0.169 the same, RAM equal at frames 120-2,999; 0.286's source leaves it too); the recording's MAME 0.36b5 is not here; the frame is not located | 60 snapshots (6 in play, then the attract mode), 35,526 frames exact (after 1 fix) | - |
-| the others | not yet | not yet | - |
+| Track & Field | 2026-12-15: to the end, all six events, 94,320 (the listing's; 6 minutes), the main CPU at WolfMAME 0.95's 2.048 MHz and 60 Hz (MAME 0.286's source, 1.536 MHz and 60.606 Hz, leaves it at frame ~1,061: a flying start) | 54 snapshots, 32,110 frames exact (after 1 fix) | - |
+| Hyper Sports | 2026-12-15: to the end, 342,370 (the listing's; 20 minutes), 2.048 MHz and 60 Hz as Track & Field (0.286's source: 18,400 by frame 20,000) | 189 snapshots, 112,959 frames exact (after 1 fix) | - |
+| Super Basketball | 2026-12-15: to the end, 314,100 (the listing's; 20 minutes); RAM equal to WolfMAME 0.169's playback at every frame (1.4 MHz, the VBLANK 8/3 cycles before its line, a latch Q1 store that straddles the VBLANK) | 62 snapshots, 36,627 frames exact (after 1 fix) | - |
+| Yie Ar Kung-Fu | 2026-12-16: to the end, 9,999,900 (the listing's; 111 minutes), WolfMAME 0.169-0.194's 60.58 Hz and a free 480 Hz NMI timer (0.286's source: 60.606 Hz, an NMI every 16 lines) | 269 snapshots, 161,400 frames exact | - |
+| Pooyan | 2026-12-16: to the end, 1,721,950 (the listing's; 107 minutes), 60 Hz, shift 0 (0.286's schedule: the same scores to frame 120,000; shifts 1 and 2 and WolfMAME 0.169's playback of the converted recording leave it in round 8) | 121 snapshots, 72,600 frames exact (after 1 fix) | - |
+| Jail Break | 2026-12-16: to the end, 9,999,900 (the listing's; 384 minutes), the main CPU at about 3 MHz (3.0 and 3.072 MHz alike), 60 Hz frames, the NMI from a free 500 Hz timer (0.286's source: 1.536 MHz, which misses the first coin; the 005849's timer every 16 lines at 60.606 Hz) | 460 snapshots, 276,000 frames exact (after 4 fixes) | - |
+| Juno First | 2026-12-16: to the end, 30,150,190 (the listing's, 30 wraps; 624 minutes), WolfMAME 0.169's 1.5 MHz and 60 Hz frame that starts in its VBLANK, shift -1; RAM equal to WolfMAME 0.169's playback for 35,000 frames (0.286's source: 1.536 MHz, 60.606 Hz) | 748 snapshots, 448,800 frames exact (after 2 fixes: coverage seed 17, the recording's first 60,000 frames; seeds 18-19, the high-score entry) | - |
+| Gyruss | 2026-12-16: to the listed 4,217,250 by frame 693,000 (4 wraps), the sub CPU at 2 MHz in a 60 Hz frame (0.286's source: 1.536 MHz and 60.606 Hz, lost within 9,000 frames); the game's end, unplayed after the last input at frame 691,918, is not followed: 200 points twice, the first between frames 696,000 and 699,000, to 4,217,650 | 239 snapshots, 142,815 frames exact (after 1 fix) | - |
 
 Test 1 runs at about the game's own speed in Python (50-90 frames a second for the Z80 boards; Gauntlet 43, Bubble
 Bobble 29, the Capcom boards 26-51).  Where the reference leaves the recording, the cut still runs from the states it
@@ -144,6 +151,32 @@ reaches: the first minutes of an expert's game, then the attract mode.
   Frogger, Zaxxon and Kung-Fu Master too): a port's tile marks came only from the coverage's (pc, address) writes.
   `discover.uncovered_writes(code, covered, lo, hi)` adds every store of uncovered code (through a register: marked
   whatever the address, the mark routines mask it; static: if it is video RAM; block moves: all), now in all seven.
+* **6809 jump tables and continuations** (Track & Field, Hyper Sports, Super Basketball, Jail Break): a translation
+  roots at the coverage's targets, so entries of computed jumps' tables (`JMP [A,X]`) that no seed ran were missing:
+  Track & Field's long jump, high jump and javelin phases, 71 cuts of Hyper Sports.  The ports' gen.py `JUMP_TABLES`
+  give every entry, a table's length from the code before its site.  `engine/m6809roots.py` adds the rest, repeated
+  until nothing new turns up.  `continuation_roots`: a routine's next step named only by an immediate (`LDU #$B05B`
+  for a later `JMP ,U`, Super Basketball; Jail Break's sequences keep it in U).  `computed_tables`: the tables of
+  computed jumps in translated code that no seed ran (Jail Break's $AC1D `JSR [B,X]` through $EC5D).  `uncovered_io`:
+  the I/O sites of that code.  Jail Break's `STA $2042` at $90D8, the scroll mode, went to memory, since a port's I/O
+  sites were the coverage's only.
+* **Pooyan**: three `rst $28` tables had entries no seed ran ($30EA: $316E, $3266; $6DA9: $7032).  The port translates
+  `rst $28` as a call, whose `jp (hl)` finds code for the coverage's targets only.  `discover.rst28_entries` gives the
+  entries of every table, `discover.pushed_continuations` the `ld hl,nn; push hl` continuations ($32BD).  Pooyan and
+  Gyruss now mark the video RAM stores of code no seed ran too (`discover.uncovered_writes`; Gyruss's $0C8C).
+* **Juno First**: the expert meets objects no random play did (the dispatch at $A433 into bank 7's code, $ABDF's table
+  entry $ACAA, bank 4's code through $B620): 526 instructions were untranslated.  The port's translation takes its I/O
+  sites, window pages and accesses from the coverage, so the fix is coverage: seed 17 (`ref/cover.py`, in `port.py`'s
+  COVER) runs the recording's first 60,000 frames in WolfMAME's schedule.  The last cut reached the high-score entry,
+  which no seed had (seeds 18-19 poke the score to a table place and play through it, with and without input).  The cut
+  also needed the Blitter emulated in the sim (`SimLockstep.TRACE`) and the palette RAM written.
+* **The references' clocks** (the Konami recordings): WolfMAME 0.95 / 0.106 ran Track & Field's and Hyper Sports' main
+  CPU at 2.048 MHz (0.286's source: 1.536 MHz), Jail Break's at about 3 MHz (3.0 and 3.072 MHz give the same score and
+  lives at every 20,000th frame; 0.286: 1.536 MHz), Gyruss's sub CPU at 2 MHz in a 60 Hz frame (0.286: 1.536 MHz, 60.606
+  Hz).  WolfMAME 0.169, whose playback of the 0.177, 0.184 and 0.194 recordings the references equal in RAM, runs Super
+  Basketball's main CPU at 1.4 MHz (0.286: 1.536 MHz) and Juno First's at 1.5 MHz in a 60 Hz frame that starts in its
+  VBLANK (recording frame n - 1 drives frame n); Yie Ar's NMI is a free 480 Hz timer at 60.58 frames a second (0.286:
+  every 16 lines at 60.606 Hz).  The 0.286 source stays the ports' reference (each port's README).
 * **The references' schedules**: the WolfMAME 0.104-0.106 recordings need the old core's and scheduler's R and VBLANK
   timing for games that read `ld a,r` (Kung-Fu Master's model was found by trying; Moon Patrol's and Scramble's were
   not); Lady Bug's 0.185 recording needs that version's 60 Hz screen and 2,500 us VBLANK (0.286: 60.115 Hz from the
@@ -183,10 +216,12 @@ reaches: the first minutes of an expert's game, then the attract mode.
 
 ## Adding a game
 
-`engine/marp_cut.py` is the shared driver: a port's `ref/marp_replay.py` defines a `Game` subclass and calls
-`main(Game())`, which gives it the `ref` and `cut` commands (the score's wraps, the snapshots saved as they come to
-`build/<g>/marp_snaps.npz`, the lock-step loop, `--shift`, `--first` / `--count` for parallel cuts).  The `Game`
-supplies:
+`engine/marp_cut.py` is the shared driver (Track & Field, Hyper Sports, Super Basketball, Yie Ar, Pooyan, Gyruss, Jail
+Break and Juno First use `engine/marp_replay.py`, written alongside it for the same `ref` / `cut` commands: a `Game`
+class of static methods and `SimLockstep`; to be merged into `marp_cut.py`): a port's `ref/marp_replay.py` defines a
+`Game` subclass and calls `main(Game())`, which gives it the `ref` and `cut` commands (the score's wraps, the snapshots
+saved as they come to `build/<g>/marp_snaps.npz`, the lock-step loop, `--shift`, `--first` / `--count` for parallel
+cuts).  The `Game` supplies:
 
 * `ref(row0)` and `frame(board, row, f)`: the port's MAME-schedule reference (`machine.<Board>.run_frame`) with the
   recording's ports mapped to the board's, the DIP switches from the recording;

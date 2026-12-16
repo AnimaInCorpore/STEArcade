@@ -301,4 +301,21 @@ No playtest beyond the AUTOPLAY script (coin, start, moving and shooting) in Hat
 with the stick and the buttons, two players and the service mode included, never a whole game with its ending and the
 high-score entry on purpose.  No PPO profile.
 
+A recorded expert game (MARP): `evl_sbasketb_314100_wolf177.zip` (WolfMAME 0.177, MAMEINP 3.5, 37,366 frames, 10
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-15):
+
+* **The reference follows it to the end**: 314,100 points, MARP's listed score (six BCD digits at $20A0, then a fixed
+  0; 20 minutes in Python; shift 0).  Its RAM equals WolfMAME 0.169's playback of the recording at every frame to
+  the end.  That needs the main CPU at 1.4 MHz (0.169's clock; 0.286's source: 18.432 MHz / 12 = 1.536 MHz) and each
+  VBLANK 8/3 CPU cycles before its line (whole-cycle phases leave the recording at frame 11,854 or 23,294, 7/3 at
+  36,653).  It also needs machine.py's fix: a store to latch Q1 (the IRQ enable) whose last cycle lies past the VBLANK
+  is seen by the VBLANK as the old value, because MAME stops the 6809 at the timer mid-instruction (frame 11,853).
+  The 0.286 source stays the port's reference.
+* **Cut and compare**: 62 snapshots, one per 600 frames where the foreground waits in its task loop ($611E-$6126),
+  each run 600 frames in lock-step with `SBasketPort`: 36,627 frames exact (RAM, video RAM, sprite RAM, the palette
+  bank, the scroll, latch Q0/Q1/Q5, the sound commands).  Before the fix 2 of them stopped at $B05B: a continuation
+  whose address only an `LDU #$B05B` names (B056, reached through a `JMP ,U` at B122), in code the coverage translated
+  but never ran.  gen.py's `continuation_roots` adds every such immediate that names a block start (AFD6, B02D, B05B,
+  B08D).
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

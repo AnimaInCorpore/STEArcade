@@ -282,4 +282,17 @@ Techniques other ports use that may apply:
 No playtest beyond the AUTOPLAY script in Hatari (coin, start, moves and kicks: the first opponent, a game over) and the lock-step seeds' random play and cheats; the stills of the cheated runs show the stage backgrounds and the
 opponent screens of all stages as the reference draws them (some stills catch the arcade's own partial redraws).
 
+A recorded expert game (MARP): `han_yiear_9999900_wolf194.zip` (WolfMAME 0.194, MAMEINP 3.5, 810,057 frames, 223
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to the end**: 9,999,900 points, MARP's listed score (six BCD digits at $5210, then a fixed
+  0; the score stops at 999,990), in 111 minutes of Python (shift 0).  It follows in the timing of the WolfMAME
+  binaries that recorded and play it, measured in 0.169's debugger: 60.58 frames a second from power-on in the
+  VBLANK, the IRQ at its start, and the NMI a free 480 Hz timer (an NMI every 3,200 cycles whatever the frame); its
+  RAM equals 0.169's playback for the 40,000 frames compared.  MAME 0.286's source has a raw 60.606 Hz screen and the
+  NMI every 16 lines; it stays the port's reference.
+* **Cut and compare**: 269 snapshots, one per 3,000 frames where the foreground waits in its task loop ($807C-$8081),
+  each given to `YieArPort` and the translated program and run 600 frames in lock-step: 161,400 frames exact (RAM,
+  video RAM, the control latch, the sound writes).  No fix was needed.
+
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

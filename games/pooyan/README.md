@@ -245,7 +245,25 @@ same board) uses the same generator.
 ## Verification
 
 The coverage seeds (rounds 3-6 by cheats, the bonus stages, the high score, two players, the DIP switches) are the
-lock-step and render evidence above; the attract mode equals WolfMAME's recording frame for frame.  No recorded play
-yet.
+lock-step and render evidence above; the attract mode equals WolfMAME's recording frame for frame.
+
+A recorded expert game (MARP): `dyo_pooyan_1721950_wolf106.zip` (WolfMAME 0.106, raw, 368,138 frames, 102 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to the end**: 1,721,950 points, MARP's listed score (six BCD digits at $88A2, low byte
+  first; one wrap past 999,999), in 107 minutes of Python.  Recording frame n drives reference frame n (shift 0), in
+  the recording MAME's frame: 60 frames a second of 51,200 cycles, the NMI from line 240 of 256.  MAME 0.286's
+  schedule (`machine.Pooyan.run_frame`, 60.606 Hz) gives the same scores to frame 120,000, as far as it was run.
+  Shifts 1 and 2 lose the expert's lives from frames ~72,900 (round 8) and ~100,000 on.  WolfMAME 0.169, playing
+  the recording converted to its MAMEINP format, equals the reference's RAM at shift 1, so it loses the game at
+  ~72,900 too: the conversion or 0.169 presents each record a frame later than 0.106 did.
+* **Cut and compare**: 121 snapshots, one about every 3,000 frames where the foreground waits in its task loop
+  ($020F-$021D), each given to `PooyanPort` and the translated program and run 600 frames in lock-step: 72,600 frames
+  exact (RAM, the sprite RAMs, latch Q0, the sound commands, every changed video RAM cell marked).  Before the fix 3
+  of them stopped at untranslated code.  These were entries of `rst $28` jump tables that no coverage seed ran: $316E
+  and $3266 behind $30EA, and $7032 behind $6DA9.  The translation runs `rst $28` as a call into the translated
+  $0028, whose `jp (hl)` finds the entry's code through the dispatch table: only the coverage's targets had code.  gen.py now adds every table's entries (`discover.rst28_entries`, 10 new
+  roots) and the continuations pushed before a jump (`discover.pushed_continuations`: `ld hl,$32BD; push hl`).  It
+  also marks the video RAM stores of code no seed ran (`discover.uncovered_writes`, as in the other Z80 ports).
 
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.
