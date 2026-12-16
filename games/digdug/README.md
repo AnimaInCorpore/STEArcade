@@ -189,6 +189,19 @@ Simulator cycles in the game's interrupts, scripted play (`tools/profile.py`; Ha
 
 ## Lessons
 
+* **An interrupt between the two bytes of a `push af` (2026-12-15)**: Donkey Kong crashed when a VBL fell between the two
+  byte moves of a translated `push af` / `pop af` (the Z80 SP odd, the handler's word pushes fault).  Dig Dug's VBL runs
+  the main CPU's IRQ on the interrupted main thread the same way, and its main thread uses `push af` with the interrupts
+  on all the time (the reference, `ref/cover.py` seeds 13 and 17 with a counter, 12000 frames each: `$0A76`, `$1493`,
+  `$1D14`, `$28A2` every frame, `$15CB` / `$15D6` 117000-137000 times in bursts).  An odd-SP counter in the VBL found
+  none in two Hatari runs of 30000 VBLs (`AUTOPLAY=200`, with and without `BOTCHASE`): the port's main thread mostly
+  waits when the VBL comes.  The VBL now tests the interrupted a5 (three instructions): odd, the IRQ waits for the next
+  VBL, as after a `di`.
+* **Attract mode crash, not fixed (2026-12-15)**: a build without input (`build.py --frames 30000`, no `AUTOPLAY`) stops
+  in the attract demo at Hatari VBL 2663 with CRASH.TXT vector 98: the sound CPU at `$02E1` (inside `ld hl,$9B34` at
+  `$02DF`), its stack `$02C1` (the `call $0391` of sound id 6 at `$02BE`), `$0800`, then the NMI's frame, SP `$8B72`.
+  The committed build before the a5 test stops the same way.  Not an odd SP; not looked into further.
+
 * **Hatari-only crash, a nested VBL (fixed 2026-11-07)**: the sub CPU's EAROM task runs inside the VBL handler; Timer B's
   handler (the border removal) lowers the IPL, so a VBL arrived inside the task and ran the IRQ handlers on the task's
   registers (the Z80 stack of CRASH.TXT showed a second `TOKEN` and zeros from the stale `ctx2` above the task's return

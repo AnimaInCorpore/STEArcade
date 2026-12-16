@@ -9,8 +9,8 @@ Donkey Kong port, since both games ran on the same arcade board.  The picture ma
 all four stages and the title, the game's logic matches the arcade exactly in tests, and it plays with keyboard,
 joysticks or pads.  Music and effects are played back from recordings of the arcade board; jumping, climbing and
 falling are imitated by the STE's sound chip, and the walking clicks are a little louder than the arcade's.  It runs
-at about 83% of the arcade's speed with a smooth 50 pictures a second (measured 2026-10-29).  Still to do: a full
-playthrough of all four stages and the ending, and listening against the arcade.
+at the arcade's speed (60.2 of its 60.6 frames a second) with about 49 pictures a second (measured 2026-12-15).
+Still to do: a full playthrough of all four stages and the ending, and listening against the arcade.
 
 ## Build and run
 
@@ -37,8 +37,9 @@ turns: both joysticks and both pads move Junior.  Jaguar pad / PowerPad: the D-p
 ## State
 
 * **Logic**: exact.  `tools/logic_test.py 3000`: lock-step OK (attract, coin, the first stage); `--nocoin`: OK through
-  the title.  `python port.py test dkongjr` (2026-10-29): all pass: lock-step 3000 frames with and without a coin,
-  the build, the sprite edges, the sound driver, the picture in play, on the hideout and in the title.
+  the title.  `python port.py test dkongjr` (2026-12-15): all pass: lock-step 3000 frames with and without a coin,
+  the build, the sprite edges, the sound driver (with two NMIs in a VBL), the picture in play, on the hideout and in
+  the title.
 * **Picture**: the reference picture equals MAME's RGB snapshot, 0 pixels differ, at 13 attract frames (the
   high-score table, the demo, the intro, the title in tile bank 1; palette banks 0-2).  `tools/render_test.py`: the
   STE's screen equals `render_raw()` of the frozen RAM, 0 pixels differ in all 14 frames (attract, intro and play on
@@ -46,7 +47,8 @@ turns: both joysticks and both pads move Junior.  Jaguar pad / PowerPad: the D-p
   2048 edge cases exact (both edges, 16 shifts, flips, holes, 64 KB, the restore).
 * **Coverage**: 7.3k PCs (`ref/cover.py`, Translation).
 * **Hatari** (F030Arcade build, STE, 4 MB, `-D AUTOSTART=150`): the boot self-test, the attract demo, the intro and
-  play on the vines stage; with `--sound 44100` (AVI) the music starts with the game.
+  play on the vines stage; with `--sound 44100` (AVI) the music starts with the game.  2026-12-15: 30000 VBLs without
+  a crash file in each of three runs (a coin at VBL 150, at 400, the attract mode alone).
 * **Sound**: the driver's rules pass `tools/sound_test.py`; jump, climb and fall within 1-2 dB a frame of MAME, the
   walking clicks 5-6 dB.  Not compared by ear with the arcade.
 * Not done, most important first: a play-through in Hatari (all four stages, the ending; see
@@ -62,9 +64,9 @@ translated to 68000 code (`engine/z80x.py`) and checked in lock-step against a r
 is Donkey Kong's runtime routine.  The 8035 sound board is recorded in MAME and played as DMA sound clips; the five
 discrete sounds are YM2149 patches.  The picture is Donkey Kong's renderer with the tile bank; the reference picture
 equals MAME's RGB and the STE's screen equals the reference.  Verification pending: picture equal to MAME, full-game
-checks pending.  Speed: one arcade frame per 50 Hz VBL, 50 arcade frames a second (83% of the arcade's 60.6 Hz) and
-50 pictures a second; a frame takes 35% of the 50 Hz frame on average, 0.9% of the frames late (Hatari,
-`-D AUTOSTART=150 -D TIMES=1`, 3000 frames, 4 MB, 2026-10-29).
+checks pending.  Speed: six arcade frames in five 50 Hz VBLs, 60.2 arcade frames a second (99.3% of the arcade's
+60.6 Hz; 49.0 with one a VBL) and 48.8 pictures a second; a frame takes 40% of the 50 Hz frame on average, 1.2% of
+the frames late (Hatari, `-D AUTOSTART=150 -D TIMES=1 --debug`, 3000 frames, 4 MB, 2026-12-15).
 
 ### The board and the reference
 
@@ -120,8 +122,10 @@ $6001.  The `rst $28` table at `$1648` has 6 entries (`Config.rst28_counts`, an 
 
 ### Schedule
 
-Donkey Kong's, VBL-locked: one Z80 NMI per 50 Hz VBL, then the drawing; the main thread below.  The idle-loop head is
-`$02BD` as in Donkey Kong.
+Donkey Kong's, VBL-locked with six arcade frames in five VBLs ([its Schedule](../dkong/README.md#schedule)): a Z80 NMI
+a VBL, then the drawing, the main thread below; about every fifth VBL owes a second frame (`ARCADE_FRAC`), whose NMI
+the main thread runs at `$02E1` (`z80_hook`), after its loop's per-frame work.  The idle-loop head is `$02BD` and the
+per-frame work (`$037F`, `$03A2` once a change of `$601A`) is Donkey Kong's.  `-D NOSIXFIVE=1`: one NMI a VBL.
 
 ### Picture
 
@@ -151,11 +155,16 @@ frame: jump, climb, fall within 1-2 dB a frame of MAME; the walking clicks (two 
 
 | Date | Setup | Logic | Pictures | Load of a 50 Hz frame |
 |---|---|---|---|---|
+| 2026-12-15 | Hatari, `-D AUTOSTART=150 -D TIMES=1 --debug --frames 3000`, `tools/frametimes.py`, 4 MB | 60.2 arcade frames a second, 99.3% (60.4-60.6 a stretch of 800 VBLs); the same tree with `-D NOSIXFIVE=1`: 49.0, 80.8% | 3000 in 3074 VBLs (48.8 a second; 49.0 with one NMI a VBL), 1.2% of the frames late (1.0%) | 40% on average (Z80 NMI 11%, drawing 29%), the hook's NMIs 2.0% more (one NMI a VBL: 35%) |
+| 2026-12-15 | the same without a coin (the attract mode, the title logo) | 59.8, 98.7% (`NOSIXFIVE`: 46.7, 77.1%) | 3000 in 3113 VBLs, 1.4% late (2.9%) | 38% + 2.5% (37%) |
 | 2026-10-29 | Hatari, `-D AUTOSTART=150 -D TIMES=1 --debug --frames 3000`, `tools/frametimes.py`, 4 MB | 50 arcade frames a second, 83% | 50 a second; 0.9% of the frames run into the next VBL | 35% on average with the sound (34% without; Z80 NMI 8%, drawing 27%) |
 
 The late frames are the full redraws: the boot's video RAM test, the tile bank switches, the palette bank changes
 (Donkey Kong's 0.8%).  While the title logo comes up the program draws ~20 frames in 50 VBLs (its palette cycling
-redraws the tiles).  The renderer and its gains are Donkey Kong's ([its Speed](../dkong/README.md#speed)).
+redraws the tiles).  The renderer and its gains are Donkey Kong's ([its Speed](../dkong/README.md#speed)), and so is
+the six-in-five schedule (2026-12-15: 49.0 -> 60.2 arcade frames a second, 80.8% -> 99.3%, for 48.8 instead of 49.0
+pictures a second and the hook's NMIs, 2.0% of a frame).  Junior's program has 62 byte-wise `push af` / `pop af`
+(Donkey Kong 13): the VBL's check for an odd Z80 SP (Donkey Kong's Lessons, 2026-12-15) matters more here.
 
 Techniques other ports use that may apply:
 [speed.md](../../docs/speed.md#techniques-that-look-applicable-elsewhere-2026-11-07).
@@ -171,7 +180,11 @@ Techniques other ports use that may apply:
   `dkongjr.map` too) makes it fail: rebuild the plain program first.
 * `tools/sound_test.py`: the driver's rules on Musashi (backgrounds, one-shots giving the channel back, pin priority,
   the five patches frame by frame, fall cut when `$7D81` drops); a build with the pin priority broken fails it.
-* `tools/frametimes.py TIMES.BIN`: the frame-time histogram of a `-D TIMES=1` build (Donkey Kong's).
+  Since 2026-12-15 `sound_update` runs after every NMI and `ym_play` once a VBL: a pin held for the first of a VBL's
+  two NMIs only still starts its effect, and the patches step once a VBL wherever the two-NMI VBL falls (a driver
+  that steps the YM at every NMI fails 534 checks).
+* `tools/frametimes.py TIMES.BIN`: the frame-time histogram and the arcade-frame rate of a `-D TIMES=1 --debug`
+  build (Donkey Kong's).
 * `ref/mame_cmp_dkongjr.py`: the reference against MAME's RGB (`port.py mame dkongjr`).
 
 ## Lessons

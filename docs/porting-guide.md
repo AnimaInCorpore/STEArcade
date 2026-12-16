@@ -267,6 +267,11 @@ runtime have to keep:
   address.  Lock-step tests compare the stack above SP only (and skip the 64 bytes below SP).
 * **An interrupt's `push af` saves d6**, which need not hold the interrupted code's flags (they may be in the CCR): the
   pushed byte is not state, compare it only where the translation makes the flags exact.
+* **An interrupt between the two bytes of a `push af` / `pop af`**: AF goes to the Z80 stack byte by byte, every other
+  pair as a word, so a VBL that runs a handler on the interrupted code's registers can find the Z80 SP (a5) odd, and
+  the token or the handler's first `push` faults (Donkey Kong's CRASH.TXT).  Test the interrupted a5 before starting a
+  handler on it and let the interrupt wait (Galaga, Dig Dug: the next VBL, as after a `di`; Donkey Kong, Junior: the
+  idle hook).  Handlers started from a saved context (a hook, a sub CPU's `ctx`) are safe.
 * **Cooperative kernels** (1942): the arcade's interrupts come at arbitrary points of the tasks.  The VBL only raises a
   flag and the scheduler's idle hook (`$009A`) delivers the interrupts and draws; the Python reference has the same
   schedule.  An interrupt handler that hands the CPU to another task never returns to the token: the hook resets the

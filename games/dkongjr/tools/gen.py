@@ -23,6 +23,11 @@ def load_rom():
     return (EXTRACTED / "dkongjr" / "cpu.rom").read_bytes()
 
 
+# The main loop's jump back to its head ($02BD) after its per-frame work ($037F, $03A2: once a change of the NMI's
+# counter $601A): src/dkongjr.s's z80_hook runs an owed arcade frame's NMI there (six frames in five VBLs).
+FRAME_HOOK = 0x02E1
+
+
 def dyn_pcs():
     require_coverage("dkongjr", COVER)
     dyn = set()

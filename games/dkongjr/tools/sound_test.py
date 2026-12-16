@@ -6,7 +6,9 @@ sound and the YM checked against the rules of the driver (the board's behaviour 
     it has ended the background tune $7C00 holds starts again from its beginning;
   - a rising edge on a pin ($7D03-$7D06, $7C81, $7D80) starts its effect, the highest pin bit wins;
   - the YM: a rising edge on $7D00 starts walk on channel A (walk2 when $7D07 is set), $7D01 jump on B, $7D02 climb on
-    C, $7D81 fall on A; a patch's frames go out one a frame, then volume 0; fall stops the frame after $7D81 drops.
+    C, $7D81 fall on A; a patch's frames go out one a frame, then volume 0; fall stops the frame after $7D81 drops;
+  - six arcade frames in five VBLs: sound_update after every NMI, the YM step (ym_play) once a VBL; a pin held for the
+    first of a VBL's two NMIs only still starts its effect, a patch steps once a VBL wherever the two-NMI VBL falls.
 
     python sound_test.py [--prg run/dkongjr/DKONGJR.PRG --map build/dkongjr/dkongjr.map]
 
@@ -79,14 +81,21 @@ def main():
         start = (io[0x903] << 16) | (io[0x905] << 8) | io[0x907]
         return start - base, io[0x901]
 
-    def frame(**kw):
+    def nmi(**kw):
+        """one arcade frame: the ports as its NMI left them, sound_update"""
         for k, v in kw.items():
             ports[int(k[1:], 16)] = v
         for p, v in ports.items():
             mem.w8(BLOCK + p, v)
-        h.ym.clear()
         h.cpu.w_reg(R.A6, BLOCK)
         h.call(h.addr('sound_update'))
+
+    def frame(**kw):
+        """one VBL with one NMI: sound_update, then the YM step (ym_play)"""
+        h.ym.clear()
+        nmi(**kw)
+        h.cpu.w_reg(R.A6, BLOCK)
+        h.call(h.addr('ym_play'))
         return dma()
 
     def end_clip():                     # the DMA reaches the end of a one-shot: the hardware clears bit 0
@@ -166,13 +175,52 @@ def main():
     check('fall: silent the frame $7D81 drops', vol(got[0], 0), 0)
     check('fall: and stays so', vol(got[1], 0), None)
 
+    # six arcade frames in five VBLs: every fifth VBL has two NMIs, the YM still steps once a VBL
+    def frame2(first, second):
+        h.ym.clear()
+        nmi(**first)
+        nmi(**second)
+        h.cpu.w_reg(R.A6, BLOCK)
+        h.call(h.addr('ym_play'))
+        return dma()
+
+    for port, name in names:
+        frame()
+        check('pin %s for one frame in a two-NMI VBL' % name, frame2({port: 1}, {port: 0}), (fx['fx_' + name], 1))
+        end_clip()
+    frame(p7c00=0)
+    check('one-shot 9 held over a two-NMI VBL', frame2({'p7c00': 9}, {}), (tunes[9][0], 1))
+    check('one-shot 9: no restart', frame(p7c00=0), (tunes[9][0], 1))
+    end_clip()
+    frame()
+    for port, name, ch in (('p7d00', 'walk', 0), ('p7d01', 'jump', 1), ('p7d02', 'climb', 2)):
+        pat = patches[name]
+        for first in range(5):          # the two-NMI VBL at each place of the patch's first five VBLs
+            frame(**{port: 0})
+            got = []
+            for i in range(len(pat) + 2):
+                kw = {port: 1} if i == 0 else {}
+                if i % 5 == first:
+                    frame2(kw, {})
+                else:
+                    frame(**kw)
+                got.append(list(h.ym))
+            for i, (per, v) in enumerate(pat):
+                check('%s, two NMIs in VBL %d: step %d' % (name, first, i), (period(got[i], ch), vol(got[i], ch)), (per, v))
+            check('%s, two NMIs in VBL %d: then silent' % (name, first), vol(got[len(pat)], ch), 0)
+        frame(**{port: 0})
+    frame(p7d81=1)
+    check('fall dropped in the first of two NMIs: silent that VBL', vol((frame2({'p7d81': 0}, {}), h.ym)[1], 0), 0)
+    frame()
+
     if fails:
         print('%d failures' % len(fails))
         for f in fails[:30]:
             print('  ' + f)
         return 1
     print('sound driver: backgrounds 01-06 loop, one-shots 07-0E play to their end and give the channel back, the six '
-          'pins by priority, walk / walk2 / jump / climb / fall frame by frame on the YM: all as the rules say')
+          'pins by priority, walk / walk2 / jump / climb / fall frame by frame on the YM, one step a VBL with two NMIs in '
+          'some: all as the rules say')
     return 0
 
 
