@@ -314,7 +314,7 @@ TESTS = {
                ("tools/logic_test.py", ["6000", "--seed", "5"], None),     # play, infinite lives
                ("tools/render_test.py", ["3000", "--start", "1000", "--every", "3"], None),
                ("tools/sprite_test.py", [], None),                 # edges, 16 shifts, holes, bands, 64 KB crossings
-               ("tools/sound_test.py", ["4000"], None)],           # the translated driver and the YM
+               ("tools/sound_test.py", ["4000", "--tag", "gyruss_sim"], None)],   # the translated driver and the YM (the sim build has the sound)
     "gauntlet": [("tools/prepare.py", [], None),
                  ("tools/build.py", ["--sim"], None),
                  ("tools/logic_test.py", ["{n}"], 3000),           # the patched program against the original (attract)

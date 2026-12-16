@@ -32,7 +32,8 @@ PY = str(ROOT / "venv" / "bin" / "python") if (ROOT / "venv" / "bin" / "python")
 # game, program, title, state, buttons (keyboard Space/Control, Alternate; joystick fire; pad A, B, C)
 GAMES = [
     ("dkong", "DKONG.PRG", "Donkey Kong (Nintendo 1981)",
-     "full speed (50 frames a second), sound (the 8035 board as DMA sound, walk/jump/stomp on the YM)",
+     "99% of the arcade's speed (60.2 of its 60.6 frames a second: six in five VBLs), 49 pictures a second;\n"
+     "  sound (the 8035 board as DMA sound, walk/jump/stomp on the YM)",
      "jump: Space, Control, Alternate, joystick fire, pad A/B/C.  One player at a time: both joysticks and both\n"
      "  pads move Mario.  One coin slot (5, Option)."),
     ("1942", "1942.PRG", "1942 (Capcom 1984)",
@@ -87,13 +88,14 @@ GAMES = [
      "  all 256 x 240 pixels in 16 colours; music and effects on the YM, the voices and hits on the DMA sound",
      "punch: Space, Z, joystick fire, pad A.  kick: Alternate, X, pad B.  jump: Control, C, pad C."),
     ("timeplt", "TIMEPLT.PRG", "Time Pilot (Konami 1982)",
-     "work in progress: the arcade's full speed, 14-19 pictures a second in play (Hatari); exact logic, the turned\n"
-     "  224 x 256 picture in 16 fitted colours; the sound board's driver translated: music and effects on the YM\n"
-     "  (three of the six AY channels; not listened to)",
+     "work in progress: the arcade's full speed, 21 pictures a second in play, 14 at the least (Hatari); exact\n"
+     "  logic, the turned 224 x 256 picture in 16 fitted colours; the sound board's driver translated: music and\n"
+     "  effects on the YM (three of the six AY channels; not listened to)",
      "fire: Space, Control, Z, joystick fire, pad A.  The joystick turns the plane."),
     ("dkongjr", "DKONGJR.PRG", "Donkey Kong Junior (Nintendo 1982)",
-     "full speed (50 frames a second), exact logic and picture; sound (the 8035 board as DMA sound, walk/jump/climb/\n"
-     "  fall on the YM); 22 colours fitted into 16",
+     "99% of the arcade's speed (60.2 of its 60.6 frames a second: six in five VBLs), 49 pictures a second; exact\n"
+     "  logic and picture; sound (the 8035 board as DMA sound, walk/jump/climb/fall on the YM); 22 colours fitted\n"
+     "  into 16",
      "jump: Space, Control, Alternate, joystick fire, pad A/B/C.  One player at a time: both joysticks and both\n"
      "  pads move Junior.  One coin slot (5, Option)."),
     ("pacman", "PACMAN.PRG", "Pac-Man (Namco / Midway 1980)",
@@ -108,7 +110,7 @@ GAMES = [
      "run: Left / Right, Z / C, joystick left / right, pad A / C (in turn: the faster, the better).  action\n"
      "  (jump, throw, the angle): Up, Space, Control, X, joystick up / fire, pad B."),
     ("hyperspt", "HYPERSPT.PRG", "Hyper Sports (Konami 1984)",
-     "work in progress: 83% of the arcade's speed, 5-50 pictures a second (Hatari); exact logic, all 256 x 224\n"
+     "work in progress: 89% of the arcade's speed, 32 pictures a second on average (Hatari); exact logic, all 256 x 224\n"
      "  pixels in 16 fitted colours; the sound board's Z80 translated, its SN76489A on the YM, the speech and\n"
      "  the tunes on the DMA sound",
      "run / left button: Left, Z, joystick left, pad A.  right button: Right, C, joystick right, pad C.  action:\n"
