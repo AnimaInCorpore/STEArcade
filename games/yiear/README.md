@@ -11,8 +11,9 @@ Konami's 1985 one-on-one martial-arts game: Oolong fights eleven masters of kung
 * Music, sound effects and the speech play, close to the arcade's but not identical; nobody has listened to them side
   by side yet.
 * It runs at about 98% of the arcade's speed, 42 pictures a second with sound (measured 2026-11-08).
-* All eleven opponents have been reached and run without a crash, but only with cheats: nobody has played a complete
-  game yet, and the high-score entry has never been reached.
+* An expert's recorded game (9,999,900 points) was followed to its end, and the game's logic matched the arcade's at
+  269 points along it (2026-12-16, below).  In Hatari all eleven opponents have been reached and run without a crash,
+  but only with cheats: nobody has played a complete game there yet, and the high-score entry has never been reached.
 
 ## Build and run
 

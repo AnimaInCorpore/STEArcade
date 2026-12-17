@@ -8,8 +8,10 @@ Konami's 1986 police action game, where you walk the streets freeing hostages.  
 exactly in tests, and the game's logic matches the arcade exactly in tests.  Music, effects and speech play; their
 loudness and timing were compared with the arcade's, but nobody has listened to them yet, and one of the four music
 voices is dropped when all four sound together.  It runs at about 83% of the arcade's speed with 19 pictures a second
-over a long recorded game (2026-11-08); busy fights are slower.  All test play stayed in the first stage, so the later
-stages are unchecked and no complete game has been played through.  It needs a 4 MB STE (the program is about 3.6 MB).
+over a long recorded game (2026-11-08); busy fights are slower.  An expert's recorded game (384 minutes) was followed
+to its end, and the game's logic matched the arcade's at 460 points along it, the later stages included (2026-12-16,
+below); in Hatari all test play stayed in the first stage, so nobody has seen the later stages there, and no complete
+game has been played through.  It needs a 4 MB STE (the program is about 3.6 MB).
 
 ## Build and run
 

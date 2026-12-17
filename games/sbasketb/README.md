@@ -8,8 +8,9 @@ Konami's 1984 basketball game, shown upright in its tall arcade picture.  The pi
 tests, and the game's logic matches the arcade exactly in tests.  Sound is played back from recordings of the arcade,
 one sound at a time; its timing and loudness were compared with the arcade's, but nobody has listened to it yet, and a
 few rare sounds are missing.  In play the game runs at about 98% of the arcade's speed with 22 to 24 pictures a second
-(2026-11-08).  The test runs only played until the first game over: no later round or opponent has been seen, and no
-complete game has been played through.  A plain 4 MB STE is enough.
+(2026-11-08).  An expert's recorded game was followed to its end (314,100 points), and the game's logic matched the
+arcade's at 62 points along it (2026-12-15, below); in Hatari the test runs only played until the first game over, so
+no later round or opponent has been seen there, and no complete game has been played through.  A plain 4 MB STE is enough.
 
 ## Build and run
 

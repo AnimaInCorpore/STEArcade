@@ -45,14 +45,15 @@ GAMES = [
      "fire: Space, Control, Alternate, joystick fire, pad A/B/C; left and right only.  Players take turns: both\n"
      "  joysticks and both pads move the fighter.  One coin key (5, Option)."),
     ("blktiger", "BLKTIGER.PRG", "Black Tiger (Capcom 1987)",
-     "92% of the arcade's speed, 26 frames a second; music and effects on the YM",
+     "98% of the arcade's speed, 25-26 pictures a second (Hatari, an expert's recorded game); music and effects on\n"
+     "  the YM",
      "fire: Space, Control, joystick fire, pad A.  jump: Alternate, pad B."),
     ("commando", "COMMANDO.PRG", "Commando (Capcom 1985)",
      "the arcade's full speed in play (60 ticks a second), 26.5 pictures a second on average in play (Hatari),\n"
      "  16 colours; the sound effects and the music on the YM",
      "fire: Space, Control, joystick fire, pad A.  grenade: Alternate, pad B."),
     ("gunsmoke", "GUNSMOKE.PRG", "Gun.Smoke (Capcom 1985)",
-     "83% of the arcade's speed, 23 frames a second, 16 colours; music and effects on the YM",
+     "92% of the arcade's speed, 26 pictures a second in play (Hatari), 16 colours; music and effects on the YM",
      "shoot left / straight / right: Control / Space / Alternate, or Z / X / C; pad A / B / C.\n"
      "  The joystick's fire shoots straight."),
     ("gauntlet", "GAUNTLET.PRG", "Gauntlet (Atari Games 1985)",
@@ -63,7 +64,7 @@ GAMES = [
      "fire: Space, Control, Z, joystick fire, pad A.  magic (and the start): Alternate, X, pad B / C.  coins 1-4:\n"
      "  5-8 (players 1-4; pads: Option).  Joystick 1 / pad A player 1, joystick 0 / pad B player 2."),
     ("kungfum", "KUNGFUM.PRG", "Kung-Fu Master (Irem 1984)",
-     "92% of the arcade's speed, 20-34 pictures a second in play (Hatari); exact logic, all 256 x 256 pixels;\n"
+     "93% of the arcade's speed, about 34 pictures a second in play (Hatari); exact logic, all 256 x 256 pixels;\n"
      "  the sound board's driver translated: music and effects on the YM (three of the six AY channels), the voices\n"
      "  on the DMA sound",
      "punch: Space, Control, Z, joystick fire, pad A.  kick: Alternate, X, pad B.  up jumps, down crouches."),
@@ -84,7 +85,7 @@ GAMES = [
      "  measurements); exact logic and picture; music and effects on the YM",
      "jump: Space, Control, joystick fire, pad A.  bubble: Alternate, joystick up, pad B, pad up."),
     ("ddragon", "DDRAGON.PRG", "Double Dragon (Technos 1987)",
-     "playable, but slow: about 38% of the arcade's speed and 4 pictures a second in play (Hatari); exact logic,\n"
+     "playable, but slow: about half the arcade's speed and 3 pictures a second in play (Hatari); exact logic,\n"
      "  all 256 x 240 pixels in 16 colours; music and effects on the YM, the voices and hits on the DMA sound",
      "punch: Space, Z, joystick fire, pad A.  kick: Alternate, X, pad B.  jump: Control, C, pad C."),
     ("timeplt", "TIMEPLT.PRG", "Time Pilot (Konami 1982)",
@@ -148,11 +149,11 @@ GAMES = [
      "move: the arrows, the joystick or a pad; kick / hit: Space, Control, Z, joystick fire, pad A / C;\n"
      "  second button: Alternate, X, pad B.  Coins 5 / 6, start 1 / 2."),
     ("yiear", "YIEAR.PRG", "Yie Ar Kung-Fu (Konami 1985)",
-     "work in progress: exact logic and picture (256 x 224 in 16 fitted colours), 96% speed and 37 pictures a second (Hatari), with sound",
+     "work in progress: exact logic and picture (256 x 224 in 16 fitted colours), 98% speed and 42 pictures a second (Hatari), with sound",
      "move: the arrows, joystick, pad A.  kick: Z, Space, Control, joystick fire, pad A.  punch: X, Alternate, pad B.\n"
      "  coins: 5 / 6, start 1 / 2."),
     ("sbasketb", "SBASKETB.PRG", "Super Basketball (Konami 1984)",
-     "work in progress: about 83-90% of the arcade's speed, 19-31 pictures a second (Hatari); exact logic and picture,\n"
+     "work in progress: about 98% of the arcade's speed in play, 22-24 pictures a second (Hatari); exact logic and picture,\n"
      "  the turned 224 x 256 picture in 16 fitted colours; the sound board's output recorded in MAME, on the DMA sound",
      "move: arrows, joystick, pad D-pad.  shoot (button 1): Space, Control, Z, joystick fire, pad A.  pass (button 2):\n"
      "  X, pad B.  button 3: C, pad C.  Joystick 1 / pad A player 1, joystick 0 / pad B player 2."),
@@ -162,12 +163,12 @@ GAMES = [
      "move: the arrows, joystick, pad D-pad.  fire: Space, Control, joystick fire, pad A / C.  select weapon: X,\n"
      "  Alternate, pad B.  Player 2: joystick 0, pad B, W A S D Q E.  coins: 5 / 6, start: 1 / 2."),
     ("dkong3", "DKONG3.PRG", "Donkey Kong 3 (Nintendo 1983)",
-     "work in progress: about 84% of the arcade's speed and 27 pictures a second (Hatari); exact logic, picture\n"
+     "work in progress: about 90% of the arcade's speed and 22 pictures a second on average (Hatari); exact logic, picture\n"
      "  and sprites; the sound as recordings of MAME on the DMA (not listened to)",
      "move: the arrows, joystick, pad D-pad.  fire: Space, Control, joystick fire, pad A / C.  coins: 5 / 6,\n"
      "  start: 1 / 2."),
     ("junofrst", "JUNOFRST.PRG", "Juno First (Konami 1983)",
-     "experimental: about 61% of the arcade's speed, 8 pictures a second (Hatari); exact logic and picture\n"
+     "experimental: about 58% of the arcade's speed, 16 pictures a second (Hatari); exact logic and picture\n"
      "  (224 x 256, the screen turned as the arcade's); sound (YM + DMA effects), not compared with the arcade's audio",
      "Left / Right / Up / Down, the joystick or a pad move the ship; Space, Control, Z or the stick's fire shoot\n"
      "  (X: the second button).  5 / 6 coin, 1 / 2 start."),

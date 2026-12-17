@@ -8,8 +8,9 @@ Capcom's vertical-scrolling World War II shoot-'em-up.  The game's logic matches
 pictures match the arcade's apart from colours: 16 on screen, chosen afresh for each of the arcade's colour sets.
 Sound and music are played back from recordings, on three of the arcade's six sound channels.  Keyboard, joysticks
 and Jaguar pads work for one or two players.  It runs at about 98% of the arcade's speed with 36 pictures a second in
-play (emulator, 2026-10-12).  A run helped by cheats reached the ending; a full natural playthrough and real hardware
-are still to be checked, and the flip screen and the service mode are missing.
+play (emulator, 2026-10-12).  A run helped by cheats reached the ending, and an expert's recorded game was followed to
+its end with the game's logic matching the arcade's at 83 points along it (2026-12-16, below); a full playthrough in
+Hatari and real hardware are still to be checked, and the flip screen and the service mode are missing.
 
 ## Build and run
 
