@@ -386,15 +386,19 @@ class I8080:
                 self.pc = (self.pc - 1) & 0xFFFF
                 self.halt = True
             else:
+                # 01 ddd sss: index 6 is M (the byte at HL) and 7 is A, so MOV M,A is 0x77 and
+                # MOV A,M is 0x7E; 0x76 (M,M) is HLT.  Get this off by one and MOV M,r silently
+                # does nothing while MOV r,A writes to memory.
                 dst, src = (op >> 3) & 7, op & 7
-                if dst == 7:
-                    self.wr8(self.hl, self.a if src == 7 else self._r8(src))
+                v = self.a if src == 7 else (self.rd8(self.hl) if src == 6 else self._r8(src))
+                if dst == 6:
+                    self.wr8(self.hl, v)
                 else:
-                    self._w8(dst, self.a if src == 7 else self._r8(src))
+                    self._w8(dst, v)
 
         elif op < 0xC0:                                                  # ALU op r
             src = op & 7
-            v = self.rd8(self.hl) if src == 7 else self._r8(src)
+            v = self.rd8(self.hl) if src == 6 else self._r8(src)
             (self.op_add, self.op_adc, self.op_sub, self.op_sbb,
              self.op_ana, self.op_xra, self.op_ora, self.op_cmp)[(op >> 3) & 7](v)
 
@@ -496,6 +500,7 @@ class I8080:
             elif op == 0xFF: self.op_rst(7)
 
     def _r8(self, i):
+        """Register by 8080 index; index 6 is M (the byte at HL) and is the caller's job."""
         return (self.b, self.c, self.d, self.e, self.h, self.l, None, self.a)[i]
 
     def _w8(self, i, v):
