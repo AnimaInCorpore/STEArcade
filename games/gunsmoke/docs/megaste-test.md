@@ -286,3 +286,15 @@ waits one cached scanline before the bottom pulse. Gameplay exposed one late
 bottom event with the old three-line interrupt lead. The game now arms the
 handler four lines ahead and allows enough polls for that lead. The border
 pulse settings stay fixed throughout play.
+
+## Joystick log and the port-0 filter, 2026-12-15
+
+Since 2026-12-14 `engine/rt/ikbd.s` filters port 0 before the game sees it: a
+state held since the start (read by `ikbd_interrogate`, which drops any packet
+before the keyboard's reply) is ignored until released, and opposite directions
+mark a mouse, read as released. The `$06` that test 2 recorded on port 0 would
+have reached this log as `$00`. `mt_joy` therefore ORs the byte as received
+(d2 at `.packet_byte`), and the report's "OR masks" line adds `ikbd_reply`,
+the reply's two bytes as received: what both ports held at the start.
+`megaste_input_test.py` checks the log against the byte as received and the
+game's `p2_joy` against the filtered one, plus a held `$06`.

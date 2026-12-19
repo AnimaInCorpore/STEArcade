@@ -38,6 +38,10 @@ COIN_SITES = {0x00B4: 'bc', 0x00B6: 'bc', 0x00C7: 'bc', 0x00C9: 'bc', 0x00D0: 'b
 # calls of leaf functions of up to this many instructions are emitted in place, rst helpers and inner jumps too
 # `call $002A` (the inside of rst $28: pops the table address) with a word table of jump targets behind it ($023E)
 TABLE_CALLS = {0x002A: ROM_END}
+# rst $28 tables whose end the scan can not see (the address after the rst: entries).  $090C ($600A's states): 24
+# entries up to the code at $093C, entries 1-3 never indexed and code ($090E call $0393, $0911 jp $05E9: the scan stops
+# there, and state 13's $2C3C went untranslated); $2C38 ($6290): two entries, then the code at $2C3C
+RST28_COUNTS = {0x090C: 24, 0x2C38: 2}
 INLINE = int(os.environ.get('ZX_INLINE', '16'))
 
 
@@ -138,7 +142,7 @@ def generate():
     cache = {}
     while True:
         code, tables = discover.discover(rom, sorted(roots | pcs), known=pcs, rst28_tables=True, hl_tables=True,
-                                        table_calls=TABLE_CALLS)
+                                        table_calls=TABLE_CALLS, rst28_forward=True, rst28_counts=RST28_COUNTS)
         code = {pc: ins for pc, ins in code.items() if pc < ROM_END}
         missing = discover.skip_returns(rom, code, lambda pc: pc < ROM_END, cache) - set(code)
         if not missing:
@@ -152,7 +156,7 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, 0x8000, 0xA000))     # (docs/marp.md)
     for pc in COIN_SITES:
         if pc in code:
             marks[pc] = 'bsr zx_coin_%s' % COIN_SITES[pc]

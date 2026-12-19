@@ -144,7 +144,8 @@ reads `$F0`) and on state the game never reaches.
 
 `tools/assets.py`: the arcade raster is shown rotated 90 degrees (display x = 223 - raw y, display line = raw x), 224
 pixels wide (chunk 3 of the 320 pixel line), 288 lines; one 16-colour palette fitted to the colours seen
-(`ref/pens.py`, `engine/palette_quantize.py`, flat); tiles and sprites in display orientation (`bgt.bin`, `fgt.bin`,
+(`ref/pens.py` seeds 1 and 6 over 20,000 frames and the invincible 31-34 over 40,000, part of `port.py cover
+xevious` since 2026-12-15: the seeds of the earlier fits were not recorded; `engine/palette_quantize.py`, flat); tiles and sprites in display orientation (`bgt.bin`, `fgt.bin`,
 `spt.bin`).  `src/render.s`: the background is a ring of 512 lines (plus 288 behind it) updated from the tile RAM writes
 (shadow copies tell the changed cells), the picture is one Blitter copy of 288 lines from `(20 + scroll) & 511`, the
 sprites and the foreground characters are baked images drawn by Blitter row passes (HOP 2 / OP 3, the opaque pixels as

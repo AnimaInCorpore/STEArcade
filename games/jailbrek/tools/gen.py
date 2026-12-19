@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[3] / "engine")]
 import m6809x
+import m6809roots
 from m6809 import konami1_opcode
 from machine import JailBreakPort, load
 from paths import build_dir, require_coverage
@@ -35,8 +36,13 @@ RMW_VIDEO = {0x907B: 0x0830}
 # may not have run (a state the random play did not reach crashed Hatari at arcade frame 3176: $AA2A); the entries
 # (words >= $8100 from each table's start, up to 24, until one is not a code address) are roots too
 JUMP_TABLES = (0xc1be, 0xc244, 0xc24c, 0xc3f6, 0xc400, 0xc412, 0xe7ac, 0xe67b, 0xe7b2, 0xe832, 0xe9b2, 0xeb98, 0xebe5,
-               0xeba0, 0xec27, 0xec31, 0xec75, 0xf955, 0xfd25)
+               0xeba0, 0xec27, 0xec31, 0xec75, 0xf955, 0xfd25, 0xfeef, 0xff15)
+# the tables of more than 24 entries (to a zero word or the next table), and the sound sequences' tables read by $B036
+# / $B04F (LDD A,Y: the next step's address, kept at $16C2 / $16C4): the MARP recording reached $A058 / $A01E (E9B2's
+# entries 24-30), $A7E6 (EBE5's 31), $B7CE and $BC70 (FEEF's 9 and 13; 2026-12-16)
+TABLE_LENGTHS = {0xe9b2: 32, 0xebe5: 33, 0xfeef: 19, 0xff15: 6}
 ROM_FILES = ("507p03.11d", "507p02.9d")
+CODE_END = 0xBD14                               # (the first table: the code is below)
 
 
 def image():
@@ -47,9 +53,11 @@ def image():
     return bytes(mem)
 
 
-def table_roots(mem):
+def table_roots(mem, found=()):
     """the jump tables' entries that decode to code the translator accepts (a few instructions' worth of flow from each:
-    tables run into data, and junk raises m6809x.Unsupported)"""
+    tables run into data, and junk raises m6809x.Unsupported); found: the bases of tables the translated code names
+    (m6809roots.computed_tables: $AC1D JSR [B,X] through $EC5D, a routine no seed ran; MARP 2026-12-16), each to the
+    next table, its entries in the code"""
     rd = lambda a: mem[a & 0xFFFF]
     rd_op = konami1_opcode(rd)
 
@@ -76,12 +84,27 @@ def table_roots(mem):
 
     roots = set()
     for b in JUMP_TABLES:
-        for i in range(24):
+        for i in range(TABLE_LENGTHS.get(b, 24)):
             w = mem[b + 2 * i] << 8 | mem[b + 2 * i + 1]
             if not 0x8100 <= w < 0xFFE0:
                 break
             roots.add(w)
+    bases = sorted(set(JUMP_TABLES) | set(found))
+    for b in set(found) - set(JUMP_TABLES):
+        end = min([k for k in bases if k > b] + [b + 48])
+        for a in range(b, end - 1, 2):
+            w = mem[a] << 8 | mem[a + 1]
+            if not 0x8100 <= w < CODE_END:
+                break
+            roots.add(w)
     return sorted(r for r in roots if ok(r))
+
+
+def continuation_roots(mem, code, exec_):
+    """the immediates of loads in translated code that no coverage run executed, naming a block start, and any `LDU #`
+    there: a sequence's next step kept in U ($B7CE LDU #$B7E5, $BCAC LDU #$BCD2; MARP 2026-12-16)"""
+    return m6809roots.continuation_roots(mem, code, exec_, 0x15, konami1_opcode(lambda a: mem[a & 0xFFFF]),
+                                         (0x8000, CODE_END), ldu_inside=True)
 
 
 def page_addr(p):
@@ -141,6 +164,19 @@ def program(cover):
     prog.ret_weights = dict(returns) or dict(exec_)
     prog.call_summaries = True                  # (m6809x: a call's live flags from its callees' summaries)
     prog.video_inline = (0x0000, 0x1000, set(io))   # (m6809x: video RAM byte stores inline, main_io_w outside)
+    while True:                                 # (continuations named in code found through other roots: to a fixed point)
+        code = m6809x.discover(prog)[0]
+        more = continuation_roots(mem, code, exec_) | set(table_roots(mem, m6809roots.computed_tables(code).values()))
+        more -= set(prog.roots)
+        if not more:
+            break
+        prog.roots += sorted(more)
+    # the I/O sites of the code no coverage run executed (ref/cover.py io(): the ctrl registers, the I/O, stores to the
+    # ROM and to the colour and video RAM; MARP: $90D8 STA $2042, the scroll mode, docs/marp.md)
+    extra = m6809roots.uncovered_io(code, exec_, 0x15, lambda a, w: not (0x1000 <= a < 0x2040 or a < 0x1000 and not w
+                                                                          or a >= 0x8000 and not w)) - set(RMW_VIDEO)
+    prog.io_sites |= extra
+    prog.video_inline[2].update(extra)
     return prog
 
 

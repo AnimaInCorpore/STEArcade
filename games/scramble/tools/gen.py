@@ -93,7 +93,7 @@ def tile_marks(code, writes):
         if ins.mn in ('ldir', 'lddr', 'ldi', 'ldd') or ins.mn == 'rst':
             out[pc] = 'bsr gx_mark_all'
             continue
-        dst = ins.ops[0] if ins.ops else None
+        dst = (ins.ops[-1] if ins.mn in ('set', 'res') else ins.ops[0]) if ins.ops else None
         if ins.mn in ('push', 'call') or dst is None:
             raise RuntimeError('video RAM write by %04X %s' % (pc, ins.text))
         if dst[0] == 'ind16':
@@ -155,7 +155,7 @@ def generate():
     joins = set(roots)
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, *VIDEO))     # (docs/marp.md)
     for pc, line in hooks.items():
         marks[pc] = marks[pc] + '\n\t' + line if pc in marks else line
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=SEmitter, ijmp_flags=True, flags_at=set(HOOKS),

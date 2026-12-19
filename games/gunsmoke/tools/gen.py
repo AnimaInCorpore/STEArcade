@@ -29,6 +29,41 @@ WIN_LO, WIN_HI, VBASE = 0x8000, 0xc000, 0x10000
 IDLE = 0x00ce                  # the scheduler found no ready task (machine.py IDLE): the runtime's hook
 RESCAN = 0x00b0                # where the interrupt returns to (the runtime pushes it as the return address)
 LATCH_SITES = {0x0295, 0x02b1} # `ld (de),a` with DE = C804 (bank, text on, flip) or D806 (layers): gs_latch after the store
+# The scripts' code pointers (the enemies' `jp (hl)` at $0E7C and $1216, HL from the record) often land in a run of
+# `ld hl,nn / jr T` stubs, one per script, 5 or 6 bytes apart (the last may run into T): a computed jump target that is
+# one of them brings the whole run (stub_runs).  The coverage reached 151 of the 197; the MARP recording's cut 7 (frame
+# 24,260) reached $9125 (bank 0) of the run at $910D.  MARP_ENTRIES: the entries the recording's game reached that
+# neither found (virtual pcs, docs/marp-entries.json: engine/marp_coverage.py, docs/marp.md).
+MARP_ENTRIES = set(json.loads((Path(__file__).resolve().parents[1] / 'docs' / 'marp-entries.json').read_text()))
+
+
+def stub(rom, pc):
+    """(T, length) where pc holds `ld hl,nn` then `jr T` / `jp T`"""
+    i = decode(rom, pc)
+    if not (i.mn == 'ld' and len(i.ops) == 2 and i.ops[0] == ('r16', 'hl') and i.ops[1][0] == 'imm'):
+        return None
+    j = decode(rom, pc + i.length)
+    return (j.target, i.length + j.length) if j.mn in ('jr', 'jp') and len(j.ops) == 1 and j.target else None
+
+
+def stub_runs(rom, seeds):
+    """the runs of stubs (stub) the seeds are in, the last one also where it runs into T"""
+    out = set()
+    for e in seeds:
+        s = stub(rom, e)
+        if not s or e in out:
+            continue
+        t, n = s
+        q = e
+        while stub(rom, q - n) == s:
+            q -= n
+        while stub(rom, q) == s:
+            out.add(q)
+            q += n
+        i = decode(rom, q)
+        if i.mn == 'ld' and len(i.ops) == 2 and i.ops[0] == ('r16', 'hl') and i.ops[1][0] == 'imm' and q + i.length == t:
+            out.add(q)
+    return out
 # E0F8-E0FB is a trampoline the program writes into RAM (08BB: call nnnn / ret, nnnn at E0F9): `call $E0F8` calls the
 # round script's code.  It is native code here (TRAMPOLINE); its targets are entries (coverage 'jumps').
 TRAMPOLINE = '''ZE0F8:
@@ -195,7 +230,7 @@ def coverage():
 def generate():
     rom = image()
     pcs, text_sites, jumps, wread = coverage()
-    roots = {0, 0x38, IDLE, RESCAN} | jumps
+    roots = {0, 0x38, IDLE, RESCAN} | jumps | MARP_ENTRIES | stub_runs(rom, jumps | MARP_ENTRIES)
     saved = discover.decode
     discover.decode = decode
     skip_cache = {}

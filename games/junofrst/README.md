@@ -15,7 +15,7 @@ was only watched in the first wave, and no complete game has been played through
 
 ```sh
 python port.py prepare junofrst          # verify assets/roms/junofrst.zip, unpack to assets/roms/extracted/junofrst/
-python port.py cover junofrst            # coverage: ref/cover.py seeds 1-12 (30,000 frames each, ~15 min in parallel), then the
+python port.py cover junofrst            # coverage: ref/cover.py seeds 1-19 (30,000 frames each; 17: the MARP recording's 60,000), then the
                                          # sound commands (ref/sound_log.py) and the sound Z80 (ref/cover_sound.py)
 python port.py build junofrst            # -> run/junofrst/JUNOFRST.PRG (--sim: run/junofrst_sim; --tag: another folder)
 python port.py test junofrst             # logic and render tests
@@ -217,9 +217,26 @@ render tests; what each one checked is in State.
   waves really advanced was not looked at in Hatari).  The logic tests over seeds 13-16 (wave pokes, 12,000 frames each,
   with the sound) were exact before the dirty-cell change; the dirty-cell picture is exact in render_test (3000 frames,
   seeds 1 and 5) and sprite_test (600).
-* **Not done / not verified**: the flip (cocktail) screen; coverage is random play plus wave pokes (16 seeds); the
-  high-score entry and other rarely reached code may run into `main_badpc`; no PPO / Go-Explore profile; no
-  recorded-play comparison; the compare with MAME has no input; Hatari's audio capture was not compared with MAME's.
+* **Not done / not verified**: the flip (cocktail) screen; coverage is random play, wave pokes, the MARP recording's
+  first 60,000 frames and the high-score entry (19 seeds); other rarely reached code may run into `main_badpc`; no PPO /
+  Go-Explore profile; the compare with MAME has no input; Hatari's audio capture was not compared with MAME's.
 * Evidence: the reference against MAME 0.248, lock-step logic and sound-driver tests over 12 seeds, the render test, a
-  Hatari run looked at by eye (no sound).  No recorded or PPO play, the audio never compared or heard: see the
-  [status policy](../../docs/port-status.md); the port is **Experimental / deferred**.
+  Hatari run looked at by eye (no sound), and a recorded expert game in cuts (below).  No PPO play, the audio never
+  compared or heard: see the [status policy](../../docs/port-status.md); the port is **Experimental / deferred**.
+* **A recorded expert game (MARP)**: `fw666_junofrst_30150191_wolf184.zip` (WolfMAME 0.184, MAMEINP 3.5, 2,245,197
+  frames, 624 minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16).  The reference follows it
+  to the end: 30,150,190, the listed score, after 30 wraps of the six-digit score (2,245,197 frames, 748 snapshots).  It
+  runs in the timing of the WolfMAME binaries that recorded and play it: the main CPU at 1.5 MHz and a 60 Hz frame that
+  starts in its VBLANK, with recording frame n - 1 driving frame n.  Its RAM equals WolfMAME 0.169's playback for the
+  35,000 frames compared.  MAME 0.286's source (1.536 MHz, 60.606 Hz) stays the port's reference.  **Cut and compare**:
+  748 snapshots, one per 3,000 frames where the foreground waits in its task loop ($A010-$A015), each given to
+  `JunoPort` and the translated program and run 600 frames in lock-step: 448,800 frames exact (palette RAM, RAM, the
+  picture, latch Q0/Q4/Q5, the bank, the sound commands).  The first cuts stopped at code no seed had run.  The expert
+  meets objects random play did not: the dispatch at $A433 into bank 7's code, $ABDF's table entry $ACAA, and bank 4's
+  code through $B620 (526 instructions).  The translation takes its I/O sites, window pages and accesses from the
+  coverage, so the fix is a coverage seed.  Seed 17 (`ref/cover.py 17 60000`, in `port.py`'s COVER) runs the recording's
+  first 60,000 frames in WolfMAME's schedule; it needs the recording (`engine/marp.py`).  The last cut (frame 2,244,041)
+  stopped at the high-score entry, which no seed had reached (its states $C66F and $C67C in the table at $DF8C): seeds
+  18-19 poke the score to a table place 600 frames into each game, 18 with random play through the entry, 19 with no
+  input after 600 frames (the entry's timeout).  The cut emulates the Blitter (`TRACE`) and gives the sim the snapshot's
+  palette RAM.

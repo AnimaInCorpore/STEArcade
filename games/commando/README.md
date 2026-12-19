@@ -391,5 +391,31 @@ Hatari runs (the pinned build, 4 MB) through coin / start, movement, fire, death
 play of `play_search.py` replayed by the bench; the music against MAME's audio and Hatari's recorded audio (see
 "Sound").  No full-game playtest.
 
+A recorded expert game (MARP): `jky_commando_1210700_wolf181.zip` (replay.marpirc.net; WolfMAME 0.181, 62 minutes,
+223,439 frames; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference follows it to the end** (`marp_replay.py ref`, 2026-12-16): `machine.Commando` in MAME 0.181's
+  schedule (`Mame181`: the Z80 at 4 MHz, one RST 10h a frame at the vertical blank and no RST 08h, the interrupt PROM
+  unused) with the recording's SYSTEM, P1, P2, DSW1 $FF, DSW2 $1F (0.181 wrote them sorted by tag), recording frame n
+  driving frame n.  MAME's schedule to the attosecond: vertical blank n at n * 10**18 // 60, a timeslice ends at the
+  first instruction end at or past whole cycle t // (10**18 // 4,000,000), no interrupt right after EI even across a
+  slice's end, the Z80's registers as MAME starts them.  It plays the recorded game to its end: area 42, the game over,
+  1,210,700 points, MARP's listed score (73 minutes).  A schedule in whole lines of a 256-line screen ended in a game
+  over at 50,400.  Checked against WolfMAME 0.169 playing the recording (Commando's timing as in 0.181): its debugger's
+  trace (the cycle count at every instruction) equal for about the first 250 frames, RAM $E000-$EFFF equal at every
+  frame end 120-4,119.  MAME 0.286's source (AGENTS.md) runs Commando otherwise: the Z80 at 3 MHz, 262 lines, RST 08h
+  and RST 10h from the interrupt PROM (the port's reference, `machine.py run_frame`).
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 74 snapshots of that run, one about every 3,000 frames where
+  the foreground is idle (areas 0-42), each given to the port's reference (`Commando` in port mode) and the translated
+  program (`run/commando_sim`, Musashi) and run 600 arcade frames in lock-step with the recording's inputs: 44,400
+  frames, RAM, latches and sprite buffer exact, every tile and character RAM change marked (9 minutes).  After two
+  fixes in gen.py: snapshot 10 (frame 33,545) returned to $240D, a `pop ix / ret` the program pushes itself
+  (`ld hl,$240D / push hl` at $2385) and no call or jump reaches: such return points ($22A6, $240D, $33F4, $97EA)
+  are discovery roots now; snapshot 14 (frame 45,533) wrote a character at $D1CE from the text writer at $0B8D, code no
+  coverage seed ran: the stores of uncovered code that may hit the tile or character RAM set its flags
+  (`discover.uncovered_writes`, as the Nintendo and Konami ports).
+* **The whole recording against the translation** (`engine/marp_coverage.py commando`, the reference model through all
+  223,439 frames): every pc it entered other than by falling through has translated code.
+
 PPO exploration: `venv/bin/python port.py ppo commando test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

@@ -116,5 +116,25 @@ once on arrival.
 
 ## Verification
 
-The coverage seeds are the lock-step and render evidence above.  No recorded play yet.  Full-game verification
-follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.
+The coverage seeds are the lock-step and render evidence above.
+
+A recorded expert game (MARP): `pat_frogger_1033790_wolf108.zip` (MAME 0.108 XINP, 1,187,293 frames, 330 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to the end**: 1,033,790 points, MARP's listed score (P1's four BCD digits at $83ED in
+  tens of points wrap ten times at 100,000), the level counter $83B7 past 255, the game over at the recording's end
+  (273 minutes in Python, 72 frames a second).  The DIP switches from the first row: 5 lives, 1 coin 1 credit,
+  upright.  Shifts 0, 1 and 2 are the same over 20,000 frames (level 6, 5 lives, 23,060 points); 1 is kept.
+* **Cut and compare**: 395 snapshots, one per 3,000 frames where the NMI interrupts the main loop's counted delay
+  ($036B-$036F), each given to `FroggerPort` and the translated program and run 600 frames in lock-step: 237,000
+  frames exact (RAM, video and object RAM, the NMI enable, the cycle budget, the sound commands; every video RAM change
+  marked), all levels of the game.  The sim's sound board is off in the cuts (the reference has no sound CPU).
+* **What it found**: the 2x2 block writer at $0A05-$0A15 (tiles $6C-$6F, e.g. at $A9E4 and $AB64) had no tile marks,
+  as no coverage run reached it (gen.py `STATIC_WRITES`); six of the sound driver's command handlers were untranslated
+  (the table at $01A7, 25 entries, reached by `ld hl,$01A7 / call $019D`; the sound board left its translation at
+  $06EB when it ran in the cuts; `games/scramble/tools/ksound.py` now takes the table).  A scan then found 6 more video RAM stores without
+  marks in code no seed ran; gen.py marks every store of uncovered code since (`discover.uncovered_writes`), and all
+  cuts ran on that build.
+
+Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete
+playthrough.

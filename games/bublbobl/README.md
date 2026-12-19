@@ -280,7 +280,13 @@ ROMs (`load_roms` copies them, 132 KB) and the dispatch entries (`gen.py`'s `bb_
 `init_table`) are the last thing in the data section, from `tcache` on, and the rest of the cache is the first thing
 in the BSS (`tcache_tail`; the data's end is aligned to the BSS's 256 so that the two meet, which the start checks).
 The tables are built right after `load_roms`, before `init_render`'s `tc_flush` marks every cache entry empty.  The
-48-instruction leaves (2026-11-02) added 0.8 KB.
+48-instruction leaves (2026-11-02) added 0.8 KB.  2026-12-16: 3,715,584 bytes (text 252,928, data 1,131,776, BSS
+2,330,880; 338 KB left): the dispatch tables' handlers (MARP, Verification) added their code and entries, and the
+part read once (297,060 bytes) is now 2 KB longer than the cache (288 KB), so `tcache_tail` is empty.  That was over
+`tools/release.py`'s MAX_LOAD (3,700,000 with the basepage's 256), which the release build found: the window checks of
+the code no coverage seed ran (1,790 of the 1,871 checks) became calls of `win_check_d1` ... `win_check_d5`
+(`gen.py` `BBEmitter.win_check`: `lea (a6),a0` / `jsr`, 8 bytes a site instead of 20; that rarely run code ~34 cycles
+slower where it runs, the covered sites' checks still inline): text 231,168, 3,693,824 bytes, 5,920 under the limit.
 
 ## Speed
 
@@ -469,6 +475,31 @@ palette 11%, `tc_bake` + `get_tile` 9%.  The shifted tiles were not the main cos
 the Blitter was not the first thing to try (its experiment: "Speed", "Measured, not kept").
 
 ## Verification
+
+A recorded expert game (MARP): `br_bublbobl_9999990_wolf288.zip` (WolfMAME 0.288, MAMEINP 3.5, 545,874 frames, 154
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py`:
+
+* **The reference follows it to about frame 16,500** (`marp_replay.py ref`, 2026-12-16): `MameBoard` (machine's
+  board in MAME's schedule, a frame from one vertical blank to the next) with the recording's DSW0 $FE, DSW1 $FF and
+  IN0-IN2, record k + 1 driving frame k (MAME 0.286 reads record 0 at power-on; the first vertical blank comes a frame
+  later).  Rounds 1-7 and 172,250 points; then the expert's moves no longer fit, and the reference's game ends.  The
+  game takes its random numbers from `ld a,r`, and MAME runs the CPUs in 1/6000 s slices cut by its timers (the YMs'
+  too), so the interrupts land at other instructions than here.  Shifts 0 and 2 stop scoring in rounds 5 and 4.
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 29 snapshots, one per 1,000 frames of a 30,000-frame run
+  (play in rounds 1-7, then the demo), where the next vertical blank finds the three CPUs idle: RAM, the MCU's RAM and
+  ports, the bank latch and the `ld a,r` state go to the port's reference and the translated program
+  (`run/bublbobl_sim`, Musashi), which run 600 frames in lock-step with the recording's inputs: 17,400 frames, RAM
+  (C000-F7BF, F800-F9FF, FC00-FFFF), the MCU's RAM $40-$EF and the random state exact, every video RAM change marked.
+  The first cuts found four faults, all fixed:
+  * The handlers of the jump tables `ld hl,T / call $0DA7 / ex de,hl / jp (hl)` were translated only where the
+    coverage had reached them (bank 2's special items at $8AFF: 3 of 54); the STE program stopped at the others
+    (`z80_badpc`).  `gen.py` reads the 21 tables now (`dispatch_tables`): 2,100 more instructions.
+  * The code no coverage seed ran (15,121 of the main CPU's 25,669 instructions) read bank data through HL without
+    the window check (the special items' tables: a 0 for $FD).  Every indirect read there checks the window now.
+  * Two writers were missing from `VRAM_WRITERS`: the title's code-entry texts ($1D0A, $1D0E: up to 58 frames late)
+    and a 2x2 tile block at IY ($632E-$6346).
+  * `bb_snd_put` (the sound latch's hook, `src/sound.s`) saved only d1's low word: every sound command cleared BC',
+    which the task switcher ($0061-$0081) keeps for each task, so a task's BC came back as 0.
 
 Scripted coin / start / play in `profile.py` and `bench.sh` (into the later rounds, 3,600 VBLs), coverage seeds 1-6
 of 20,000 frames, the 2,500-round Hatari run above; no recorded natural play, no full playthrough.  The status stays

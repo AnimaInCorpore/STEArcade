@@ -151,6 +151,10 @@ def generate():
         code, tables = discover.discover(rom, sorted(roots | known), known=known, rst28_tables=False, hl_tables=True)
         code = {pc: ins for pc, ins in code.items() if pc < ROM_END}
         missing = discover.skip_returns(rom, code, lambda pc: pc < ROM_END, cache) - set(code)
+        # the entries of the tables behind `rst $28` and the continuations pushed before a jump, beyond the coverage's
+        # (MARP: $316E, $3266, $7032 and $32BD, reached by the expert only; docs/marp.md)
+        missing |= (discover.rst28_entries(rom, code, known, 0x100, ROM_END)
+                    | discover.pushed_continuations(code, 0x100, ROM_END)) - set(code)
         if not missing:
             break
         roots |= missing
@@ -162,7 +166,7 @@ def generate():
     joins = set(roots) | CONTINUE
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, 0x8000, 0x8800))     # (docs/marp.md)
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=PEmitter, ijmp_flags=True, flags_at=set(HOOKS),
                       tile_sites=marks, natives=NATIVES)
     seen = [u for u in em.unsupported if u[0] in known]

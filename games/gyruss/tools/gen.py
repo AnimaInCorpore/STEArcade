@@ -10,7 +10,8 @@ DSW3: the runtime keeps them); the stores there are plain stores into the block 
 $C180 (NMI mask) and $C185 (flip) and the sound latch $C100 from it), and `ld ($C080),a` (the sound IRQ) calls
 gy_sound.  The stores to the video RAM ($8000-$87FF, the coverage's write sites) mark the 32-byte row they hit in
 cell_list (once each, cell_dirty: the colour and code bytes of a cell share it) through gy_mark_* routines that keep the
-flags; the renderer compares only the marked rows with its copy.
+flags; the renderer compares only the marked rows with its copy.  The stores of code no seed ran mark too
+(discover.uncovered_writes; the MARP recording reached 0C8C / 0C90, `ld (hl),n` into $85D2 / $81D2).
 `rst $30` is a jump through the word table behind it (0030: pop hl; rst $10; ex de,hl; jp (hl)): the table is data
 (no fall-through: decode gives it the flow of a computed jump), its entries code (RST30_TABLES: the index's bound from
 the code before the site; generate() checks that every computed jump the coverage saw lands in a known table).
@@ -185,7 +186,7 @@ def generate():
     tables.update({s: (s + 1, ts) for s, ts in tables30.items()})
     for nxt, targets in tables.values():
         joins |= set(targets)
-    marks = tile_marks(code, writes)
+    marks = tile_marks(code, writes | discover.uncovered_writes(code, pcs, 0x8000, 0x8800))   # (docs/marp.md: 0C8C)
     em = compile_code(code, joins, cfg, set(HOOKS), emitter=GEmitter, ijmp_flags=True, flags_at=set(HOOKS),
                       tile_sites=marks)
     seen = [u for u in em.unsupported if u[0] in pcs]

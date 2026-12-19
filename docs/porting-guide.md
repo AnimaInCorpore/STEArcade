@@ -37,7 +37,8 @@ Where the rest is:
    `engine/v30x.py`): memory model, register map, hooks for I/O writes and yields, window/bank handling for banked
    ROMs.  `port.py test <game>`: lock-step against the reference (RAM every frame).
 6. **Runtime** (`src/<game>.s`): loader, dispatch tables, VBL schedule, input (the IKBD handler around `ikbd_byte`
-   of `engine/rt/ikbd.s` and key_table, the pads through `engine/rt/jagpad.s`: the `JP1_*` ... `JP_COIN2` bits,
+   of `engine/rt/ikbd.s` and key_table, with `ikbd_interrogate` after the setup's `$14` / `$12` commands (the filter
+   for the mouse port needs the reply); the pads through `engine/rt/jagpad.s`: the `JP1_*` ... `JP_COIN2` bits,
    `jagpad_poll` and `jp_merge` in the VBL), border removal (`engine/rt/borders.s`), hooks.  A new port gets a line in
    `port.py`'s `GAMES` (and its tables), `tools/release.py`'s list and the README's tables; its folder follows the
    README's "Layout" (ROMs: `tools/prepare.py` + `docs/rom_manifest.json`).
@@ -73,8 +74,9 @@ Donkey Kong's reference had two errors that this found on 2026-10-08, neither vi
   `pen_color()` for the 256 pens.  Do the same for any game whose reference computes colours from PROM weights.
 
 The 2026-10-08 checks of Galaga found that `decode_gfx` made the first plane the *least* significant bit (MAME: the
-most significant; pixel values 1 and 2 of every character and sprite were swapped) and a wrong blue (0x47/0x97 against
-MAME's 0x51/0xAE).  Bubble Bobble needed nothing.  All three now show 0 differing pixels
+most significant; pixel values 1 and 2 of every character and sprite were swapped) and a blue that differed from MAME
+0.289's (0x47/0x97 against 0x51/0xAE; 0.286, the authoritative version, has 0x47/0x97: see below).  Bubble Bobble
+needed nothing.  All three now show 0 differing pixels
 (`games/<game>/ref/mame_cmp_<game>.py`).
 
 How (`engine/mame_dump.lua`, `games/dkong/ref/mame_cmp_dkong.py`; MAME is `/opt/homebrew/bin/mame`, 0.289; the ROM
@@ -91,7 +93,9 @@ with the reference and count differing pixels (`venv/bin/python games/dkong/ref/
   log (Bubble Bobble's PAL dumps nobody has).
 * **Binaries and the authoritative source can differ** (Galaga's blue: the 0.286 source says 0x47/0x97, MAME 0.289
   produces 0x51/0xAE).  The source is the truth (`AGENTS.md`); a binary is still useful for pictures and traces of the
-  drivers whose source is the same in both.  Galaga's reference still uses 0.289's blue (not changed yet).
+  drivers whose source is the same in both.  Galaga's reference has 0.286's blue since 2026-12-15 (its compare tool maps
+  a later MAME's blue); a MAME 0.286 binary with all drivers draws it so (0 pixels differ), and gives Mario the same pens
+  as the WolfMAME 0.248 its table was dumped from.
 * **Several frames in one run, write logs with the beam line** (`engine/mame_frames.lua` + `engine/mame_cmp.py`; Track
   & Field, Hyper Sports, Gyruss): dumps of any CPU's ranges, snapshots and pens at a list of frames, and a log of the
   writes to TAPS ranges.  A write tap installed while the autoboot script loads is silently lost (install it at the
@@ -178,14 +182,19 @@ in the WolfMAME version that recorded it, a recording is the board's own game, a
 F030Arcade replays such a game on its Falcon Black Tiger port (this repository's translation): 67 minutes, 2,006,700
 points, equal at every check to game over (F030Arcade's `docs/marp-replay.md`, `scripts/mame_inp_dump.py`).  Use it
 for any port whose set has a recording: it found what coverage, PPO and reference tests had not (below, "Coverage and
-discovery"; where a port has recordings, its schedule has to leave them as the arcade does).
+discovery"; where a port has recordings, its schedule has to leave them as the arcade does).  The recordings of the released ports
+(31, 2026-12-15), the decoder of every recording format (`engine/marp.py`) and the three tests (the reference
+follows the recording; cut and compare from its snapshots; the STE program follows it): [marp.md](marp.md).
 
 ## Coverage and discovery
 
 * **Every phase of the game, not only the attract mode and the play**: Galaga 0.2 stopped at the high-score name
   entry, whose two jump tables no coverage run had reached.  Seed the states a short run never gets to (a high score, a
   game over, the ending) by poking the arcade's RAM in `ref/cover.py`, and keep a crash dump (CRASH.TXT) that names the
-  unknown pc.
+  unknown pc.  Include a seed that never inserts a coin: Trojan's attract mode stopped after about 115 s in Hatari
+  (releases 0.7 and 0.8) because every seed coined at frame 700 or 900 (fixed by seed 52, 2026-12-15).  Read the pc
+  from the dump's registers (Trojan's `z80_badpc`: d7 = pc | bank << 16), not the count of untouched stack longs
+  that follows the stack words (`$03C0` there was taken for the pc).
 * **MAME's cheats reach the later stages** (`third_party/mamecheats/cheat.7z`, the set's xml: lives, invincibility, a
   level skip).  Coverage and the lock-step test need them.  Cheats that patch code (Gun.Smoke's start round changes an
   operand) need the same patch in the translated instruction for a lock-step test.
@@ -215,6 +224,12 @@ discovery"; where a port has recordings, its schedule has to leave them as the a
   object-script handlers reached only through data tables (5-byte records, `00 lo hi` jumps to a handler: F030Arcade
   added ~50 roots, `games/blktiger/docs/main-roots-extra.json`); task starts `ld a,n / ld bc,entry / call $00F6` (BC is
   not followed as code: scan for `01 lo hi cd f6 00`, 29 sites).  The score is at `$E1E8`.
+* **What the MARP replays found in the other ports** (2026-12-16, [marp.md](marp.md#what-the-recordings-found-2026-12-16)):
+  whatever a port takes from the coverage's (pc, address) pairs is missing where no seed ran.  Tile marks: stores of
+  uncovered code into video RAM listed no cell (Lady Bug, Mr. Do!; `discover.uncovered_writes` marks every store of
+  uncovered code, in seven Z80 ports).  Special reads: Mr. Do!'s protection `ld a,($9803)` was translated as such only
+  where a seed had read it (now every one).  Window guards: Bubble Bobble's indirect reads in uncovered code.  Treat
+  every per-site list built from coverage this way: decide statically for the code no seed ran.
 * **Unforeseen entries stop loudly**: a computed jump to a pc the analysis did not count as an entry ends at
   `z80_badpc` with the pc in d7 when the pc is inside a merge.  Make it a join (a table root or a hook).
 * **Random play in Hatari** (keys through `--cmd-fifo`, a few minutes) finds what the coverage seeds did not; an
@@ -252,6 +267,11 @@ runtime have to keep:
   address.  Lock-step tests compare the stack above SP only (and skip the 64 bytes below SP).
 * **An interrupt's `push af` saves d6**, which need not hold the interrupted code's flags (they may be in the CCR): the
   pushed byte is not state, compare it only where the translation makes the flags exact.
+* **An interrupt between the two bytes of a `push af` / `pop af`**: AF goes to the Z80 stack byte by byte, every other
+  pair as a word, so a VBL that runs a handler on the interrupted code's registers can find the Z80 SP (a5) odd, and
+  the token or the handler's first `push` faults (Donkey Kong's CRASH.TXT).  Test the interrupted a5 before starting a
+  handler on it and let the interrupt wait (Galaga, Dig Dug: the next VBL, as after a `di`; Donkey Kong, Junior: the
+  idle hook).  Handlers started from a saved context (a hook, a sub CPU's `ctx`) are safe.
 * **Cooperative kernels** (1942): the arcade's interrupts come at arbitrary points of the tasks.  The VBL only raises a
   flag and the scheduler's idle hook (`$009A`) delivers the interrupts and draws; the Python reference has the same
   schedule.  An interrupt handler that hands the CPU to another task never returns to the token: the hook resets the
@@ -472,7 +492,8 @@ Track & Field's and Hyper Sports' SN76489A with speech on the DMA); see the READ
   - per-pen masks (a word per pen per row) became the arcade's bit planes (Commando bakes a row through a routine per
     colour; 1942's tiles get their masks from `engine/rt/penmasks.s`);
   - shared row orders and Blitter routines of an image and its mirror image, equal plans stored once, caches sized to
-    their measured use (1942), the 68000 stack to what it uses (1943: 8 KB).
+    their measured use (1942), the 68000 stack to what it uses (1943: 8 KB, 4 KB since its MARP fixes as 1942's and
+    Commando's; its sprite plans' offsets as words of offset / 2, 2026-12-16).
 * **A smaller layout can be slower on the bus**: 1943's front_map as words saved 30 KB, equal in Musashi, 1.5-3% fewer
   frames in Hatari.  Memory buys speed on the 14 MB development machine (R-Type's pre-coloured sprites and recorded
   strips); the release's load limit is solved later (per-stage loading, packing, `engine/rt/hdd.s`).

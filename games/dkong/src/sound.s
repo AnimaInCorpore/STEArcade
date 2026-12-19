@@ -20,7 +20,9 @@
 ; (tools/sound_ym.py -> dk_ym.s); a rising edge restarts it.
 ;
 ; The game's own driver (Z80 $00E0, in the NMI) rewrites all these ports every frame, so
-; sound_update only compares them with the last frame.
+; sound_update only compares them with the last frame: it runs after every NMI (six in
+; five VBLs: some pins are held for one frame only), the YM patches step once a VBL
+; (ym_play: they are measured in 50 Hz frames).  The clips play in real time.
 ;
 ; ------------------------------------------------------------------------------
 
@@ -98,10 +100,10 @@ stop_sound:
 	clr.b	$ffff8901.w
 	bra.s	ym_silence
 
-; Once a frame after the Z80 NMI.  a6 = z80_block.  d0-d4/a0-a2 are used.
+; After every Z80 NMI (and in a VBL without one).  a6 = z80_block.  d0-d4/a0-a2 are used.
 
 sound_update:
-	bsr	ym_update
+	bsr	ym_edges
 
 	; $7C00: a change to a one-shot tune starts it; leaving a background tune stops it.
 	moveq	#$0f,d0
@@ -180,10 +182,10 @@ sound_update:
 .done:	rts
 
 ; The YM channels: a rising edge on $7D00 (walk, A), $7D01 (jump, B), $7D02 (stomp, C)
-; starts the patch; each frame writes its next (period, volume), and a frame of volume 0
-; after the last entry.
+; starts the patch (ym_edges, after every NMI); each VBL writes its next (period, volume),
+; and a frame of volume 0 after the last entry (ym_play).
 
-ym_update:
+ym_edges:
 	moveq	#0,d0			; the latches take bit 0 of the data
 	move.b	$7d02(a6),d1
 	lsr.b	#1,d1
@@ -198,7 +200,7 @@ ym_update:
 	move.b	d0,snd_disc
 	not.b	d1
 	and.b	d1,d0			; rising edges
-	beq.s	.play
+	beq.s	.none
 	lea	ym_chan,a1
 	lea	ym_patches,a0
 	moveq	#2,d2
@@ -212,8 +214,12 @@ ym_update:
 .no:	addq.l	#4,a0
 	addq.l	#6,a1
 	dbf	d2,.start
+.none:	rts
 
-.play:	lea	ym_chan,a1
+; Once a VBL, after its NMIs.  d0-d4/a0-a1 are used.
+
+ym_play:
+	lea	ym_chan,a1
 	moveq	#0,d2			; channel
 .ch:	move	4(a1),d3		; frames left (with the silent one)
 	beq.s	.next

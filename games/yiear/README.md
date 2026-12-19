@@ -11,8 +11,9 @@ Konami's 1985 one-on-one martial-arts game: Oolong fights eleven masters of kung
 * Music, sound effects and the speech play, close to the arcade's but not identical; nobody has listened to them side
   by side yet.
 * It runs at about 98% of the arcade's speed, 42 pictures a second with sound (measured 2026-11-08).
-* All eleven opponents have been reached and run without a crash, but only with cheats: nobody has played a complete
-  game yet, and the high-score entry has never been reached.
+* An expert's recorded game (9,999,900 points) was followed to its end, and the game's logic matched the arcade's at
+  269 points along it (2026-12-16, below).  In Hatari all eleven opponents have been reached and run without a crash,
+  but only with cheats: nobody has played a complete game there yet, and the high-score entry has never been reached.
 
 ## Build and run
 
@@ -262,9 +263,12 @@ Techniques other ports use that may apply:
 * **A page-crossing fall-through lost the flags** (lock-step seed 23, frame 13,728): `engine/m6809x.py` ends an
   instruction at an 8 KB page boundary with `move.w #pc,d7` / `jmp main_dispatch`, and the `move` changes the 68000
   flags that the dispatcher saves as the 6809's: Yie Ar's `CMPU #$5110` at $BFFF lost its Z before `BEQ` at $C003, one
-  object not compacted, 17 RAM bytes different 13,000 frames into a game.  `gen.py keep_flags_at_dispatch` keeps them
-  (2 sites here); the engine has the same flaw, other ports with an instruction across a page boundary may have it
-  (not changed here).  Seeds that only reach the first stages never executed it.
+  object not compacted, 17 RAM bytes different 13,000 frames into a game.  `gen.py keep_flags_at_dispatch` kept them
+  (2 sites here); since 2026-12-15 the engine does (`fallthrough`: `move.w sr,d5` / the load / `move.w d5,ccr`, the
+  same code), for every 6809 port: Hyper Sports 2 sites, Track & Field, Mikie and Super Basketball 3, Jail Break,
+  Juno First and Roc'n Rope 1, Double Dragon 5; and a branch into another slot to a target the coverage never saw
+  there (`jump_to` with no target page: Mikie 2, Track & Field 1, Double Dragon 2).  Seeds that only reach the first
+  stages never executed it.
 * **Cheats must not fight the game**: MAME's infinite energy writes $508C only every 300 frames; set every frame it kept
   Buchu's round from ever ending.  An instruction-level trace (`TRACE=<frame> logic_test.py`) compares the reference's
   registers with the translation's at each instruction label (NOPs share an address: one false alarm).
@@ -278,5 +282,18 @@ Techniques other ports use that may apply:
 
 No playtest beyond the AUTOPLAY script in Hatari (coin, start, moves and kicks: the first opponent, a game over) and the lock-step seeds' random play and cheats; the stills of the cheated runs show the stage backgrounds and the
 opponent screens of all stages as the reference draws them (some stills catch the arcade's own partial redraws).
+
+A recorded expert game (MARP): `han_yiear_9999900_wolf194.zip` (WolfMAME 0.194, MAMEINP 3.5, 810,057 frames, 223
+minutes; [docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows it to the end**: 9,999,900 points, MARP's listed score (six BCD digits at $5210, then a fixed
+  0; the score stops at 999,990), in 111 minutes of Python (shift 0).  It follows in the timing of the WolfMAME
+  binaries that recorded and play it, measured in 0.169's debugger: 60.58 frames a second from power-on in the
+  VBLANK, the IRQ at its start, and the NMI a free 480 Hz timer (an NMI every 3,200 cycles whatever the frame); its
+  RAM equals 0.169's playback for the 40,000 frames compared.  MAME 0.286's source has a raw 60.606 Hz screen and the
+  NMI every 16 lines; it stays the port's reference.
+* **Cut and compare**: 269 snapshots, one per 3,000 frames where the foreground waits in its task loop ($807C-$8081),
+  each given to `YieArPort` and the translated program and run 600 frames in lock-step: 161,400 frames exact (RAM,
+  video RAM, the control latch, the sound writes).  No fix was needed.
 
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

@@ -263,6 +263,26 @@ pictures a second, since the logic limits it.
 ## Verification
 
 The coverage seeds (attract, coin, play, deaths, game over, infinite lives, two players, the DIP switches) are the
-lock-step and render evidence above; no recorded play or playtest of the later stages yet.
+lock-step and render evidence above; no playtest of the later stages yet.
+
+A recorded expert game (MARP): `kig666_gyruss_4217250_wolf106.zip` (WolfMAME 0.106, raw, 717,017 frames, 199 minutes;
+[docs/marp.md](../../docs/marp.md)), `ref/marp_replay.py` (2026-12-16):
+
+* **The reference follows the expert's play to the listed score**: 4,217,250 (4 wraps) at frame 691,830, with 63 lives
+  at $9600.  The expert's last input is at frame 691,918; the recording then has none until the initials entry (frames
+  716,422-716,777).  In the reference the unplayed ship loses its 63 lives, the first at frame 691,990 and the last at
+  716,189 (233 frames before that entry), but it also scores 200 at frame 696,252 and again at 708,830, to 4,217,650:
+  the reference leaves the recording by frame 696,252, the first frame whose score differs from the listing (traced
+  frame by frame from frame 685,000).  The score is P1's six BCD digits at $9663 (low byte first, no fixed digit); it
+  wraps at 1,000,000.  Recording frame n + 1 drives reference frame n (shift 1).  The main Z80 runs at 3.072 MHz and the
+  sub 6809 at 2 MHz, in a 60 Hz frame, the CPUs taking turns every line.  With MAME 0.286's source (the sub at 18.432
+  MHz / 12 = 1.536 MHz, 60.606 Hz) the expert's game is lost within the first 9,000 frames; the 0.286 source stays the
+  port's reference.
+* **Cut and compare**: 239 snapshots, one per 3,000 frames where the main CPU's foreground waits in its task loop
+  ($05F4-$0601) and the sub CPU idles at $F0B6, each given to `GyrussPort` and the translated program and run 600 frames
+  in lock-step: 142,815 frames exact (main RAM, sub RAM, latch Q0/Q5, the sub's IRQ mask, the sound commands, every
+  changed video RAM cell marked).  Before the fix a cut found a video RAM change at $85D2 that no mark listed.  It came
+  from `$0C8C ld (hl),$17`, a store in code no seed ran, so it had no tile mark: gen.py now takes
+  `discover.uncovered_writes`, as the other Z80 ports do.
 
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

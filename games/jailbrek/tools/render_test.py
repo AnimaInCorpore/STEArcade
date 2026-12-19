@@ -4,8 +4,8 @@ reference renderer, frame by frame, in the shown colours.
     python render_test.py [frames] [--seed N] [--start F] [--every K] [--shots DIR] [--stop] [--prof]
 
 The logic runs as in logic_test.py (the reference's port schedule, ref/cover.py's inputs and cheats); every frame
-render_frame draws, and the test reads the published buffer (the VBL's part is played by the test: it becomes the shown
-one).  Expected: the reference's pens (machine.Video.render_raw at the frame's end, raw lines 16-239) through the pen
+render_frame draws, the test calls the VBL's vbl_video and reads the published buffer as its video registers show it
+(base, fine scroll, line width: a wrong line width shows as a wrong picture).  Expected: the reference's pens (machine.Video.render_raw at the frame's end, raw lines 16-239) through the pen
 map (tools/assets.py: build/jailbrek/jb_penmap.bin).  Checked from frame --start on, every --every-th: the 240 x 224
 picture exact, the side bands (screen x 0-47, 288-319: on 16-pixel groups) black.  Reports the 68000 cycles a picture
 (CPU and Blitter: Musashi's count of render_frame, the logic apart).
@@ -28,7 +28,8 @@ import cover
 
 BUILD = build_dir('jailbrek')
 PCS = __import__('os').environ.get('PCS')   # (a routine: its sampled cycles by offset, with --prof)
-LB, PIC_TOP, LINES, LEFT, PICW = 160, 20, 224, 48, 240      # (PICW: the arcade's picture; the buffer's groups are 256 wide)
+LB, PIC_TOP, LINES, LEFT, PICW = 168, 20, 224, 48, 240      # (LB: render.s's; PICW: the arcade's picture; the buffer's groups
+                                                            # are 256 wide)
 AREAS = ((0x0000, 0x2040),)
 
 
@@ -51,13 +52,36 @@ def fine_of(mem, sym, base):
     raise RuntimeError('no buffer at %x' % base)
 
 
-def ste_picture(mem, base, fine=0):
-    """[224, 320] indices of the buffer's picture lines as the shifter shows them: the video address at the buffer's line,
-    the fine scroll `fine` (HSCROLL: the line starts `fine` pixels in; with it the shifter reads a group more, the next
-    line's first)"""
-    raw = bytes(mem.r_block(base + PIC_TOP * LB, LINES * LB + 8))
+def shown(s):
+    """the video registers as the program left them: (video base, fine scroll, line width)"""
+    io = s.io
+    return io[0x201] << 16 | io[0x203] << 8 | io[0x20D], io[0x265] & 15, io[0x20F]
+
+
+def call(h, label):
+    """the program's subroutine `label` (returning to sim_render_ret), the CPU's pc and stack kept"""
+    cpu, mem, sym = h.cpu, h.mem, h.sym
+    pc, a7 = cpu.r_pc(), cpu.r_reg(R.A7)
+    mem.w32(a7 - 64, sym['sim_render_ret'])
+    cpu.w_reg(R.A7, a7 - 64)
+    cpu.w_pc(sym[label])
+    h.run_to({sym['sim_render_ret']})
+    cpu.w_reg(R.A7, a7)
+    cpu.w_pc(pc)
+
+
+def ste_picture(mem, base, fine=0, linewid=None):
+    """[224, 320] indices of the picture lines as the shifter shows the buffer at base: a line starts `fine` pixels in
+    (HSCROLL; with it the shifter reads a group more, 84 words, else 80), the next line `linewid` words after the words
+    read ($ffff820f: an unsigned byte, as the STE's and Hatari's video.c add it).  linewid None: render.s's for LB"""
+    read = 168 if fine else 160
+    if linewid is None:
+        linewid = (LB - read) // 2
+    step = read + 2 * (linewid & 0xFF)
+    raw = bytes(mem.r_block(base + PIC_TOP * step, (LINES - 1) * step + 168))
     arr = np.frombuffer(raw, '>u2')
-    rows = np.stack([arr[y * (LB // 2):y * (LB // 2) + 84] for y in range(LINES)]).reshape(LINES, 21, 4).astype(np.int64)
+    w = step // 2
+    rows = np.stack([arr[y * w:y * w + 84] for y in range(LINES)]).reshape(LINES, 21, 4).astype(np.int64)
     return planes_to_idx(rows).reshape(LINES, 336)[:, fine:fine + 320]
 
 
@@ -167,11 +191,8 @@ class Harness:
         if self.f >= self.prof_start:
             self.cyc['blit'] += self.s.blitter.cycles - b0
             self.cyc['n'] += 1
-        ready = mem.r8(sym['frame_ready'])            # (vbl_video's bookkeeping: the published buffer shown)
-        mem.w16(sym['prev_idx'], mem.r16(sym['shown_idx']))
-        if ready:
-            mem.w8(sym['frame_ready'], 0)
-            mem.w16(sym['shown_idx'], ready - 1)
+        ready = mem.r8(sym['frame_ready'])
+        call(self, 'vbl_video')                       # (the VBL's part: the published buffer shown, the video registers set)
         base = mem.r32(sym['buf_base'] + 4 * (ready - 1)) if ready else None
         self.resume()
         self.run_to({sym['sim_wait']})
@@ -201,7 +222,9 @@ def main():
         base = h.frame()
         if base is None or f < args.start or (f - args.start) % args.every:
             continue
-        got = ste_picture(h.mem, base, fine_of(h.mem, h.sym, base))
+        vbase, fine, lw = shown(h.s)                  # (as the shifter shows it: the registers vbl_video wrote)
+        assert vbase == base and fine == fine_of(h.mem, h.sym, base), (hex(vbase), hex(base), fine)
+        got = ste_picture(h.mem, base, fine, lw)
         if h.m.ctrl[4] & 8:
             continue                              # (the cocktail flip: not in the reference renderer)
         exp = expected(v, h.m, pmap)

@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[3] / "engine")]
 import m6809x
+import m6809roots
 from m6809 import konami1_opcode
 from m6809dis import decode
 from machine import SBasketPort, ROM_FILES, load
@@ -29,45 +30,6 @@ SEEDS = [int(x) for x in os.environ.get("SB_SEEDS", "").split(",") if x] or rang
 # each entry is a root, so a handler that no coverage run reached (an object type the game meets later) is translated too
 TABLES = [0xD6A3, 0xFE98, 0xDBCE, 0xDBF0, 0xDCA4, 0xDCB0, 0xDCCA, 0xDCDE, 0xF405, 0xF5C4, 0xF6BE, 0xFA7F, 0xFAEC, 0xFC43,
           0xFCA7, 0xFD7D, 0xFE94, 0xFEC1, 0xFF9C, 0xFFA2, 0xFFAE, 0xFF01]
-
-
-def plausible(rd, ops, v, limit=24):
-    """ordinary instructions (no undocumented opcode) from v up to a jump or return, at most `limit` of them"""
-    pc = v
-    for _ in range(limit):
-        try:
-            i = decode(rd, pc, DP, rd_op=ops)
-        except Exception:
-            return False
-        if i.mn.upper().startswith("X") or i.mn.upper() in ("NOP2",) or i.flow == "halt":
-            return False
-        if i.flow in ("ret", "jmp", "ijmp", "rti"):
-            return True
-        pc += i.length
-    return True
-
-
-def clean(rd, ops, v, exec_, limit=600):
-    """everything reachable from v (fall-through, branches, calls) before a known instruction decodes as ordinary code"""
-    seen, work = set(), [v]
-    while work and len(seen) < limit:
-        pc = work.pop()
-        while pc not in seen and pc not in exec_:
-            seen.add(pc)
-            if not 0x6000 <= pc < 0xFFE0:
-                return False
-            try:
-                i = decode(rd, pc, DP, rd_op=ops)
-            except Exception:
-                return False
-            if i.mn.upper().startswith("X") or i.mn.upper() in ("NOP2",) or i.flow in ("halt", "swi", "wait"):
-                return False
-            if i.target is not None and i.flow in ("jmp", "jcc", "call"):
-                work.append(i.target)
-            if i.flow in ("ret", "jmp", "ijmp", "rti"):
-                break
-            pc += i.length
-    return True
 
 
 def table_roots(mem):
@@ -83,7 +45,7 @@ def table_roots(mem):
             v = rd(a) << 8 | rd(a + 1)
             if not 0x6000 <= v < 0xFFE0:
                 break
-            if not plausible(rd, ops, v):
+            if not m6809roots.plausible(rd, ops, DP, v):
                 break
             roots.add(v)
             a += 2
@@ -112,22 +74,18 @@ CODE_END = 0xD6A3                               # (the first table: the code is 
 def data_roots(mem, exec_):
     """code addresses that no coverage run reached, found in the ROM: words of the data ($D6A3 on) and 16-bit immediates
     of executed loads (LDD / LDX / LDY / LDU #) that point into the code, to the start of a basic block (right after an
-    executed return, jump or branch-always) and that decode as ordinary code (`plausible`).  The object scripts and the
-    state machines (JMP ,U) name their handlers this way; a handler no seed met is translated all the same."""
-    rd = lambda a: mem[a & 0xFFFF]
-    ops = konami1_opcode(rd)
-    ends, pool, imm = set(), set(), set()
-    for pc in exec_:
-        i = decode(rd, pc, DP, rd_op=ops)
-        if i.flow in ("ret", "jmp", "ijmp", "rti") or i.mn.upper() in ("BRA", "LBRA"):
-            ends.add(pc + i.length)
-        t = i.text.upper().replace(" ", "")
-        if t[:3] in ("LDD", "LDX", "LDY", "LDU") and t[3:5] == "#$" and len(t) == 9:
-            imm.add(int(t[5:], 16))
-    for a in range(CODE_END, 0xFFDF):
-        pool.add(rd(a) << 8 | rd(a + 1))
-    ok = lambda v: 0x6000 <= v < CODE_END and v not in exec_ and plausible(rd, ops, v) and clean(rd, ops, v, exec_)
-    return {v for v in pool if v in ends and ok(v)} | {v for v in imm if ok(v)}      # (an immediate may name a state inside a routine)
+    executed return, jump or branch-always) and that decode as ordinary code (engine/m6809roots.py).  The object scripts
+    and the state machines (JMP ,U) name their handlers this way; a handler no seed met is translated all the same."""
+    return m6809roots.data_roots(mem, exec_, DP, konami1_opcode(lambda a: mem[a & 0xFFFF]), (0x6000, CODE_END),
+                                 (CODE_END, 0xFFE0))
+
+
+def continuation_roots(mem, code, exec_):
+    """the immediates of loads in translated code that no coverage run executed, when they name the start of a basic
+    block (right after a return, jump or branch-always) that decodes as ordinary code: the continuations the game
+    keeps in U for a later JMP ,U (B056 LDU #$B05B; BRA $B08B, reached at B122 by the MARP recording, 2026-12-15)"""
+    return m6809roots.continuation_roots(mem, code, exec_, DP, konami1_opcode(lambda a: mem[a & 0xFFFF]),
+                                         (0x6000, CODE_END))
 
 
 def load_cover():
@@ -183,7 +141,11 @@ def program(cover):
     prog.ret_weights = dict(returns) or dict(exec_)
     prog.call_summaries = True                  # (m6809x: a call's live flags from its callees' summaries)
     prog.video_inline = (0x3000, 0x3800, set(io))   # (m6809x: video RAM byte stores inline, main_io_w outside)
-    return prog
+    while True:                                 # (continuations named in code found through other roots: to a fixed point)
+        more = continuation_roots(mem, m6809x.discover(prog)[0], exec_) - set(prog.roots)
+        if not more:
+            return prog
+        prog.roots += sorted(more)
 
 
 def dispatch_tables(prog, code):

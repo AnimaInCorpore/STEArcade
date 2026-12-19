@@ -37,8 +37,11 @@ attack, **B** jump, **Option** coin, **Pause** start, keypad **1/2/5/6**, **\***
 
 ## State
 
-* Open: in Hatari the attract mode stops at an untranslated Z80 address, `$03C0` (z80_badpc, CRASH.TXT), after about
-  115 s (2026-11-07; release 0.7 stops there too): a coverage gap.
+* Fixed 2026-12-15: in Hatari the attract mode stopped at an untranslated Z80 address (z80_badpc, CRASH.TXT) after
+  about 115 s (releases 0.7 and 0.8 too).  The note said `$03C0`, but that is CRASH.TXT's count of untouched stack
+  longs; the target is d7 = `$0000B53D` (bank 0, `$B53D`, a `jp (hl)`): attract-mode code no seed reached, since all
+  of them coin from frame 700 or 900.  Seed 52 (the attract mode alone) covers it: 20,000 VBLs of the attract mode in
+  Hatari with no CRASH.TXT, the attract cycling back to the title.
 * Reference board equal to MAME 0.289 (one run, `engine/mame_frames.lua`): the picture 0 pixels and the pens 0 differ
   at 14 frames from 60 to 3600 and at 5000-13800; RAM, sprite buffer, registers, pens and the sound latch identical
   at every 10th frame through 3600 and every 250th through 13800; every stack write with MAME's value and beam
@@ -50,7 +53,7 @@ attack, **B** jump, **Option** coin, **Pause** start, keypad **1/2/5/6**, **\***
   word.  `sprite_test.py`: 2 rings x 16 fine scrolls, 17 sprites (both edges at every alignment, guards, flips,
   holes, a 64 KB crossing): all equal.  `native_test.py`: every in-place helper and the native equal to the Z80.
 * Hatari: every Blitter pass HOG and at most 256 bus cycles (`BLIT_STATS=256`: 0 over); border events late: 0 of
-  8000 VBLs.  Load size 2,779,608 bytes (text + data + BSS + 256; under the budget of
+  8000 VBLs.  Load size 2,781,430 bytes (text + data + BSS + 256; under the budget of
   [porting-guide.md "Memory and release"](../../docs/porting-guide.md#memory-and-release)).
 * Missing: speed (90% of the arcade's rate, 10-18 pictures a second, fewer while the game catches up; see Speed).
 * Missing: the ADPCM voices (shouts); flip screen (cocktail) is not drawn; one palette for the whole game
@@ -90,10 +93,10 @@ the schedule the STE runs (on `engine/z80.py`, flags as the translation keeps th
 `tools/gen.py`, coverage by `ref/cover.py SEED [FRAMES]` on the port schedule (build/trojan/cover*.pkl, kept as
 `docs/coverage.json` so a build needs no pickles): seed 0 the AUTOPLAY schedule, 1-3 and 16-21 coins, starts and
 random play that dies, 4-15 and 22-51 each level 1-6 from the starting-level DIP switch with MAME's cheats (lives
-`$CDA0`, energy `$C078`, time `$C079`) and input changes every 8-40 frames, -1 the recorded play: 15,059 bank/pc
-pairs (the last 50,000-frame seeds added 53).
+`$CDA0`, energy `$C078`, time `$C079`) and input changes every 8-40 frames, 52 the attract mode alone (no coin), -1
+the recorded play: 15,552 bank/pc pairs (the last 50,000-frame seeds added 53, seed 52 493).
 
-The translation (Black Tiger's bank-aware scheme): 16,543 instructions, the banked code at virtual addresses (banks
+The translation (Black Tiger's bank-aware scheme): 16,687 instructions, the banked code at virtual addresses (banks
 0, 1, 3 hold code), a jump into the window through the selected bank's dispatch table, a ret to a window return point
 direct when its bank is selected, the window's data through `g_winbase` (static reads always, indirect reads at the
 135 sites the coverage saw), `ld (nn),a` to $F808 / $F80C / $F80D / $F80E calls the runtime (a bank switch from
@@ -246,6 +249,26 @@ by frame 7.  The board model runs on `engine/z80mame.py` with MAME's scheduler i
 
 The recorded play (`tools/play_search.py`, 8990 frames) runs in lock-step and in the Hatari bench; the coverage seeds
 reach levels 1-6 only with MAME's cheats and the starting-level DIP switch.  No natural playthrough.
+
+A recorded expert game (MARP): `br_trojanr_121600_m36b5.zip` (replay.marpirc.net; MAME 0.36b5, 8 minutes, 30,176
+frames, 121,600 points; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference leaves it** (`marp_replay.py ref`, 2026-12-15): `machine.Trojan` in MAME 0.169's schedule (`Mame169`:
+  the Z80 at 3 MHz, the frame interrupt RST 10h at each 60 Hz frame update, no line-128 IRQ and no sprite DMA, the
+  slices of MAME's scheduler) with the recording's IN0-IN2, DSW0 $FC, DSW1 $FF, recording frame n driving frame n.  The
+  player loses lives at frames 1,384, 2,537 and 3,442, the game is over at about frame 3,460 with 1,400 points.
+  WolfMAME 0.169 playing the recording (converted to MAMEINP 3.5) does the same, and its RAM $C000-$DFFF equals the
+  reference's at every frame end 120-2,999 but the stack: the reference keeps to 0.169, and 0.169 does not keep to the
+  recording.  The recording's MAME 0.36b5 (not in the local MAME history, which starts at 0.121) ran Trojan otherwise;
+  the frame where 0.169 leaves it is not located.  Today's driver (MAME 0.286's source: 282 lines, the NMI at line 248,
+  the IRQ at line 128, the sprite DMA; the port's reference, `--schedule today`) leaves it too.
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16, on the tree merged with master): 60 snapshots of that run, one
+  about every 500 frames where the foreground waits in its idle loop (6 in play, then the attract mode), each given to
+  the port's reference (`TrojanPort`) and the translated program (`run/trojan_sim`, Musashi) and run 600 arcade frames
+  in lock-step with the recording's inputs: 35,526 frames, RAM, palette, registers, $F80E, sprite buffer and SP exact,
+  every video RAM and palette change marked (5 minutes).  Snapshot 15 (frame 8,408, the attract mode) found the
+  `ldir` at $09B7 copying $07FF bytes from $BC00 in bank 3, across the window's end on into RAM at $C000: the
+  translation took every byte from the window; gen.py now copies such a block a byte a turn, each from its own side.
 
 PPO exploration: `venv/bin/python port.py ppo trojan test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

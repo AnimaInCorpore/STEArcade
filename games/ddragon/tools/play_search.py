@@ -101,6 +101,23 @@ class GuidedGame(Game):
         return (super().pos(m) + score // 100) % self.POS_WRAP
 
 
+def helpers(m):
+    """the pokes of a helped frame -> [(address, value)]: the player's energy and the timer held up (MAME's cheats for
+    ddragonj) and every enemy one hit from falling (the energy is at +$1F of an actor's record, the player's too)"""
+    return ([(PLAYER + 0x1F, 0x35), (0x0E5E, 0x99)] +
+            [(e + 0x1F, 1) for e in ENEMIES if m.mem[e + 0x1F] > 1])
+
+
+class HelpedGame(GuidedGame):
+    """The guided bot with helpers() before every played frame (ref/cover.py makes the same pokes when it replays)."""
+
+    def tick(self, m, t, system, p1):
+        if t >= Game.PLAY:
+            for a, v in helpers(m):
+                m.mem[a] = v
+        super().tick(m, t, system, p1)
+
+
 def guided_segment(game, machine, _tick, rng):
     """Face the closest attacker, line up on its lane, and vary attacks on retries."""
     if rng.randrange(3) == 0:
@@ -132,12 +149,14 @@ def main():
     parser.add_argument("frames", type=int, nargs="?", default=30000)
     parser.add_argument("seed", type=int, nargs="?", default=1)
     parser.add_argument("--guided", action="store_true", help="use nearby enemies to guide combat")
+    parser.add_argument("--helped", action="store_true", help="--guided with helpers(): energy, timer, weak enemies")
     parser.add_argument("--prefix", type=Path, help="keep these replay inputs before searching")
     parser.add_argument("--prefix-frames", type=int, help="keep only this many frames from --prefix")
     parser.add_argument("--output", type=Path, help="save the resulting replay to this file")
     args = parser.parse_args()
+    args.guided |= args.helped
     if (args.guided or args.prefix) and not args.output:
-        parser.error("--guided and --prefix require --output")
+        parser.error("--guided, --helped and --prefix require --output")
     if args.prefix and args.prefix.resolve() == args.output.resolve():
         parser.error("--prefix and --output must be different files")
     prefix = playbot.load(args.prefix) if args.prefix else ()
@@ -149,7 +168,7 @@ def main():
         parser.error("prefix must include startup and leave frames to search")
     out = args.output or build_dir("ddragon") / (
         "play_inputs.bin" if args.seed == 1 else "play_inputs_%d.bin" % args.seed)
-    game = GuidedGame(prefix) if args.guided else Game(prefix)
+    game = (HelpedGame if args.helped else GuidedGame if args.guided else Game)(prefix)
     playbot.record(game, args.frames, args.seed, out, log=lambda s: print(s, flush=True),
                    policy=guided_segment if args.guided else None)
 

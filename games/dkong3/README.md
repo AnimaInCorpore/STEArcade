@@ -214,6 +214,23 @@ move is restored and drawn again), cheaper `draw_cell` bookkeeping.  Techniques 
 
 ## Verification
 
+A recorded expert game (MARP, 2026-12-16; [docs/marp.md](../../docs/marp.md)): `jrv_dkong3_14523000_wolf223.zip`
+(WolfMAME 0.223, MAMEINP 3.5, 2,440,632 frames, 11 h 11 min; both DIP banks 0: 3 lives, bonus at 30,000/40,000,
+difficulty 1).  `ref/marp_replay.py ref` runs `tools/machine.py`'s board on MAME's Z80 (`engine/z80mame.py`) in MAME
+0.286's schedule (the source's: 66,000 cycles a frame, the NMI raised at the frame's start while the mask is set,
+the Z80 DMA holding the bus for 8 DMA clocks a byte + 2, 4,336 CPU cycles for the game's 416 bytes); this model
+equals MAME 0.286's PC, R and SP (Lua) at the end of each of the recording's first 31 frames, then differs by an
+instruction where a frame ends inside the bus request.  The game takes its random numbers from `ld a,r`, so one
+instruction more or less in a frame changes them.  The reference **follows stage 1** (12,200 points by frame
+2,000, the stage's bonuses), loses lives at about frames 3,690, 4,830 and 5,920 on the next board and ends at
+about 6,200 with 25,400 points against the listing's 14,523,000 (40,000 frames run, 32 min in Python).  MAME 0.286
+itself leaves it too: its playback of the 0.223 recording ends with 40,700 points before frame 20,000, so the
+recording needs 0.223's Z80 and DMA timing, which neither MAME 0.286's source nor this model has; the frame where
+the two first part is not located.  `ref/marp_replay.py cut`: 13 snapshots (frames 3,001-39,062: stage 1, the
+next board, then the attract mode after the game over) into the translated program on Musashi and the port's
+reference in `tools/logic_test.py`'s lock-step, 600 frames each: 7,800 frames, registers, RAM, latches and sound
+latches exact at every pass of the idle loop and after every NMI.
+
 A 20,001-VBL AUTOPLAY run with lives, credits and the stage poked (`-D CHEAT=1`, 2026-11-08) went through five games and the three
 stages in Hatari without a crash; the other checks are simulator tests against the reference (above) and the sound check against
 MAME.  No natural playthrough (a stage clear, the stage sequence, the end of the game) and no PPO profile: Go-Explore

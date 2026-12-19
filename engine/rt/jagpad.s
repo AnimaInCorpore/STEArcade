@@ -23,6 +23,12 @@
 ; the row lines are not pulled up: a tester's Mega STE read fire, Pause and Option held on both pads, so no coin or
 ; start ever came, tools/mstediag.s): its _MCH cookie ($00010010) leaves the pads off, and so does an idle reading
 ; (no row selected) with any line low: a pad button held while a game starts also does.  The SIM build leaves jagpad_init out (jp_present stays 0).
+;
+; A line that has never read released is no button (the gate in jagpad_poll: jp_ok keeps, per pad, the buttons seen
+; released since the start; only those count): a port whose lines sit low from the start, wherever they come from (a
+; Mega STE's phantom presses, a reading the probe could not catch), would otherwise hold a direction, a coin or the
+; * + # quit for good, and the games merge the pads into the player's input.  A button held as the game starts counts
+; once it has been let go.
 ; The port places jagpad_text and jagpad_maps in its text, jagpad_vars in its bss; it defines quit_flag.
 
 JP_UP = 0
@@ -63,6 +69,7 @@ jagpad_text macro
 jagpad_init:
 	movem.l	d0/a0-a2,-(sp)
 	sf	jp_present
+	clr.l	jp_ok
 	move.l	$5a0.w,d0		; the cookie jar
 	beq.s	.probe\@
 	move.l	d0,a0
@@ -151,6 +158,16 @@ jagpad_poll:
 	jp_bit	d1,14,d3,JP_6
 	move.w	#$ffff,(a0)
 
+	lea	jp_ok,a1		; the gate: only a button seen released counts
+	move.w	d2,d0
+	not.w	d0
+	or.w	d0,(a1)
+	and.w	(a1)+,d2
+	move.w	d3,d0
+	not.w	d0
+	or.w	d0,(a1)
+	and.w	(a1),d3
+
 	move.w	#(1<<JP_STAR)|(1<<JP_HASH),d0
 	move.w	d2,d1
 	and.w	d0,d1
@@ -199,6 +216,7 @@ jp_map_b:
 jagpad_vars macro
 	even
 jp_in:		ds.b	4		; the pads' input bits (the port's key_table layout), active high
+jp_ok:		ds.w	2		; pad A's / pad B's buttons seen released since the start (JP_* bits)
 jp_present:	ds.b	1
 	even
 	endm

@@ -60,7 +60,11 @@ VRAM_WRITERS = {
     0x01A00: ('iy', 0), 0x01A04: ('iy', 1), 0x01A21: ('iy', 0), 0x01A25: ('iy', 1), 0x01A3C: ('iy', 0),
     0x01A40: ('iy', 1), 0x01A51: ('iy', 0), 0x01A55: ('iy', 1), 0x01A66: ('iy', 0), 0x01A6A: ('iy', 1),
     0x01A85: ('hl', 0), 0x01A90: ('hl', 0), 0x01ADA: ('iy', 0), 0x01ADD: ('iy', 1), 0x01AE1: ('iy', 64),
-    0x01AE4: ('iy', 65), 0x02229: ('hl', 0), 0x03016: ('hl', 0), 0x03018: ('hl', 0), 0x03034: ('hl', 0),
+    0x01AE4: ('iy', 65),
+    0x01D0A: ('de', 0), 0x01D0E: ('de', 0),     # (the title's code-entry texts at $D57A: the MARP recording, 2026-12-16)
+    0x0632E: ('iy', 0), 0x06331: ('iy', 1), 0x06335: ('iy', 64), 0x06338: ('iy', 65),   # (a 2x2 block at IY: the
+    0x0633C: ('iy', 2), 0x0633F: ('iy', 3), 0x06343: ('iy', 66), 0x06346: ('iy', 67),   # recording, $D51C / $D524)
+    0x02229: ('hl', 0), 0x03016: ('hl', 0), 0x03018: ('hl', 0), 0x03034: ('hl', 0),
     0x03036: ('hl', 0), 0x03054: ('hl', 0), 0x03056: ('hl', 0), 0x03072: ('hl', 0), 0x03074: ('hl', 0),
     0x03092: ('hl', 0), 0x03094: ('hl', 0), 0x030A0: ('hl', 0), 0x030A2: ('hl', 0), 0x030E0: ('abs', 0xD508),
     0x030E3: ('abs', 0xD50A), 0x030E6: ('abs', 0xD548), 0x030E9: ('abs', 0xD54A), 0x030F4: ('abs', 0xD509), 0x030F7: ('abs', 0xD50B),
@@ -137,9 +141,10 @@ class BBEmitter(Emitter):
     instruction (flag neutral: pea and movea leave the CCR alone).  g_winbase = the current
     bank's copy + $8000 (the Z80 address - $10000 is the offset)."""
 
-    def __init__(self, *a, window_sites=(), **k):
+    def __init__(self, *a, window_sites=(), window_calls=(), **k):
         super().__init__(*a, **k)
         self.window_sites = set(window_sites)
+        self.window_calls = set(window_calls)   # (sites whose check is a call: code no coverage seed ran)
         self.stubs = set()
 
     def x_ld_i_a(self, ins):                  # the interrupt vector page (the program checks it)
@@ -175,8 +180,14 @@ class BBEmitter(Emitter):
             return "%d(aW,%s.w)" % (disp, reg) if disp else "(aW,%s.w)" % reg
         return super().ind(reg, disp)
 
+    WIN_CALL_REGS = ("d1", "d2", "d3", "d4", "d5")    # (src/bublbobl.s win_check_d1 ... : the same lines, rts)
+
     def win_check(self, reg):
-        """lines: aW = the window's base if the address in reg is in 8000-BFFF, else a6"""
+        """lines: aW = the window's base if the address in reg is in 8000-BFFF, else a6.  In code no coverage seed ran
+        (window_calls) a call to the same lines: 8 bytes instead of 20 (the load budget: tools/release.py MAX_LOAD,
+        2026-12-16), the rarely run code ~34 cycles slower; the CCR as the lines leave it either way."""
+        if self.cur is not None and self.cur.pc in self.window_calls and reg in self.WIN_CALL_REGS:
+            return ["lea (a6),aW", "jsr win_check_%s" % reg]
         l = self.new_label()
         return ["lea (a6),aW", "cmp.w #$8000,%s" % reg, "blo.s %s" % l, "cmp.w #$C000,%s" % reg, "bhs.s %s" % l,
                 "move.l g_winbase,aW", l + ":"]
@@ -302,21 +313,81 @@ def configs():
     return main, sub
 
 
+DISPATCH = 0x0DA7    # add a,a / add a,l / ld l,a / jr nc / inc h / ld e,(hl) / inc hl / ld d,(hl) / ret: DE = word [HL + 2A]
+
+
+def region(pc):
+    """the fixed code (0), or the window of a bank (its virtual base)"""
+    return 0 if pc < WIN_LO else pc & ~0x3FFF
+
+
+def dispatch_tables(rom, code):
+    """The jump tables of `ld hl,T / call $0DA7 / ex de,hl / jp (hl)` (the main CPU; the index A is not bounded where
+    the scan could see it): site -> (T's virtual address, the targets).  A table runs from T while its entries lie in
+    the jump's own region (the fixed code, or its bank's window: a window address seen from a bank is that bank's) and
+    it has not reached code (a known instruction, or the smallest entry at or after T).  The coverage only reaches some
+    entries (bank 2's $8AFF: 54 handlers, 3 covered; the MARP recording found the others, 2026-12-16)."""
+    prev = {pc + ins.length: pc for pc, ins in code.items()}
+    out = {}
+    for pc, ins in code.items():
+        if not (ins.mn == "call" and ins.target == DISPATCH):
+            continue
+        ld, a1 = code.get(prev.get(pc)), code.get(pc + ins.length)
+        a2 = code.get(pc + ins.length + a1.length) if a1 else None
+        if not (ld and ld.mn == "ld" and ld.ops[0] == ("r16", "hl") and ld.ops[1][0] == "imm" and
+                a1.text == "ex de,hl" and a2 and a2.text == "jp (hl)"):
+            continue
+        t = ld.ops[1][1]
+        if WIN_LO <= t < WIN_HI:
+            if pc < WIN_LO:
+                continue                       # (a window table from the fixed code: the bank is not known here)
+            t = region(pc) + (t - WIN_LO)
+        ents, a, low = [], t, 1 << 20
+        while len(ents) < 128 and a < low and not (a != t and (a in code or a + 1 in code)):
+            w = rom[a] | (rom[a + 1] << 8)
+            v = (region(pc) + (w - WIN_LO)) if (WIN_LO <= w < WIN_HI and pc >= WIN_LO) else w
+            if not 0x100 <= w < WIN_HI or region(v) != region(pc):
+                break
+            ents.append(v)
+            if v >= t:
+                low = min(low, v)
+            a += 2
+        out[pc] = (t, ents)
+    return out
+
+
 def translate(rom, roots, dyn, cfg, emitter_cls=Emitter, decode=None, hooks=(), **kw):
     """-> (code lines, report, emitter)"""
     saved = discover.decode
     if decode:
         discover.decode = decode
+    extra, dtables = set(), {}
     try:
-        code, tables = discover.discover(rom, list(roots) + sorted(dyn), known=dyn, rst28_tables=cfg.rst28_tables,
-                                         hl_tables=cfg.hl_tables)
+        while True:
+            code, tables = discover.discover(rom, list(roots) + sorted(dyn) + sorted(extra), known=dyn,
+                                             rst28_tables=cfg.rst28_tables, hl_tables=cfg.hl_tables)
+            if cfg.prefix != "Z":
+                break
+            dtables = dispatch_tables(rom, code)
+            new = {v for _, ents in dtables.values() for v in ents} - set(code) - extra
+            if not new:
+                break
+            extra |= new
     finally:
         discover.decode = saved
     # (bank entry 1 holds data only: what a static walk finds there is not code)
     code = {pc: i for pc, i in code.items() if not (WIN_LO <= pc < 0x10000) and not (virt(WIN_LO, 1) <= pc < virt(WIN_LO, 2) and cfg.prefix == "Z")}
-    joins = set(roots) | set(hooks)
+    joins = set(roots) | set(hooks) | extra
     for nxt, targets in tables.values():
         joins |= set(targets)
+    for _, ents in dtables.values():
+        joins |= {v for v in ents if v in code}
+    if cfg.prefix == "Z" and "window_sites" in kw:
+        # the code no coverage seed ran (the dispatch tables' handlers above, static finds): which of its reads see the
+        # window is not known, so every indirect read there checks it at run time (the MARP recording, 2026-12-16:
+        # the special items' handlers read bank tables through HL)
+        kw["window_calls"] = (set(code) - set(dyn)) - set(kw["window_sites"])
+        kw["window_sites"] = set(kw["window_sites"]) | kw["window_calls"]
     if cfg.prefix == "Z":
         # A consolidated mark is valid only for complete straight-line bursts.
         # Fail the build if coverage/ROM changes introduce an interior entry.
@@ -354,7 +425,7 @@ def generate():
     wsites = {vpc_of_cover(pc) for pc, bank in wread}
     for f in glob.glob(os.path.join(BUILD, "bb_wsites_audit_*.pkl")):      # tools/window_audit.py
         wsites |= {int(name[1:], 16) for name in pickle.load(open(f, "rb"))}
-    with open(sites_file, "w") as f:
+    with open(sites_file, "w", newline="\n") as f:
         json.dump(sorted(wsites), f)
         f.write("\n")
     if os.environ.get("W_GUARD_ALL"):

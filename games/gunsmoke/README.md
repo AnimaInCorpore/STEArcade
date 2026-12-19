@@ -350,5 +350,31 @@ are the larger part.
 The recorded play (`tools/play_search.py`, `engine/playbot.py`) runs in lock-step for 3000 ticks and drives the Hatari
 bench; the coverage seeds reach rounds 1-10 and the ending only with MAME's cheats.  No natural playthrough.
 
+A recorded expert game (MARP): `bbh_gunsmoke_1383750_wolf154.zip` (replay.marpirc.net; WolfMAME 0.154, 42 minutes,
+152,712 frames; [docs/marp.md](../../docs/marp.md), `engine/marp.py` reads it), `ref/marp_replay.py`:
+
+* **The reference follows it to the end** (`marp_replay.py ref`, 2026-12-16): the reference board in MAME 0.154's
+  schedule (`Mame154`: the Z80 at 4 MHz, RST 38h at the vertical blank, held) with the recording's SYSTEM, P1, P2, DSW1
+  $F7, DSW2 $FF, recording frame n driving frame n.  MAME's schedule to the attosecond: vertical blank n at n * 10**18
+  // 60, a timeslice ends at the first instruction end at or past whole cycle t // (10**18 // 4,000,000), no interrupt
+  right after EI even across a slice's end, the Z80's registers as MAME starts them.  It plays the recorded game to its
+  end: round 10, the game over, 1,383,750 points (eight digits at $E608, shown with a trailing 0), MARP's listed score
+  (56 minutes).  Checked against WolfMAME 0.169 playing the recording (the same driver but for ROM sets): its
+  debugger's trace equal for about the first 300 frames, RAM $E000-$EFFF equal at every frame end 120-4,119, and 0.169
+  reaches the listed score too.  MAME 0.286's source (AGENTS.md) runs Gun.Smoke at 3 MHz with 262 lines (the port's
+  reference, `machine.py run_frame`), not the recording's schedule.
+* **Cut and compare** (`marp_replay.py cut`, 2026-12-16): 50 snapshots of that run, one about every 3,000 frames where
+  the foreground is idle (the round counter 0-10), each given to the port's reference and the translated program
+  (`run/gunsmoke_sim`, Musashi) and run 600 arcade frames in lock-step with the recording's inputs: 30,000 frames, RAM,
+  video RAM, latches, bank and sprite buffer exact, every text RAM change marked (4 minutes).  After two fixes in
+  gen.py, both for code the scripts reach through data: snapshot 7 (frame 24,260) entered $9125 (bank 0), one of a run
+  of `ld hl,nn / jr T` stubs at $910D that `jp (hl)` reaches through the objects' scripts (now every stub of a run any
+  root is in: 197, 46 of them no coverage seed ran); at frame 24,590 it entered $8EAD (bank 0) and snapshot 30 (frame
+  93,474) $345B, both reached only through the scripts' pointers: the entries the whole recording reaches (below) are
+  discovery roots now (`docs/marp-entries.json`).
+* **The whole recording against the translation** (`engine/marp_coverage.py gunsmoke`, the reference model through all
+  152,712 frames): 61 entries had no translated code (the handlers and stubs behind the scripts' pointers, $8EAD and
+  $345B among them); they are discovery roots now.  No window read lacks its guard.
+
 PPO exploration: `venv/bin/python port.py ppo gunsmoke test --steps 256 --frames 2100` ([the PPO guide](../../docs/ppo.md)).
 Full-game verification follows the [status policy](../../docs/port-status.md); nothing here claims a complete playthrough.

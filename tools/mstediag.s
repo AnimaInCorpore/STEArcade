@@ -5,8 +5,9 @@
 ;             found, and with 50 Hz forced (the desktop's rate is restored afterwards)
 ;   pads      the ports' probe (engine/rt/jagpad.s jagpad_init: a write to $FF9202 without a bus error = pads), the
 ;             raw words of $FF9200 / $FF9202 for every row select the ports use, and what jagpad_poll makes of them
-;             (decoded even when the probe leaves the pads off: what check 1 and the released games saw; nothing pressed
-;             should read "none")
+;             (decoded even when the probe leaves the pads off, and without its gate, jp_ok: every line low counts,
+;             as check 1 and the games before 2026-12-15 saw it; the games now ignore a line until it has read
+;             released once; nothing pressed should read "none")
 ; The pad lines repeat live until a key is pressed (pads / joysticks may be pressed meanwhile).
 ;   vasmm68k_mot -Ftos -I engine/rt -o MSTEDIAG.PRG tools/mstediag.s       (tools/mstediag.sh: build, run in Hatari)
 
@@ -244,6 +245,8 @@ pad_lines:
 	bne.s	.decoded
 	move.b	jp_present,-(sp)
 	st	jp_present		; decoded even when the probe leaves the pads off
+	moveq	#-1,d0
+	move.l	d0,jp_ok		; and without the gate: every line low counts
 	bsr	jagpad_poll
 	move.b	(sp)+,jp_present
 .decoded:

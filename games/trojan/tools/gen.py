@@ -127,7 +127,7 @@ def coverage():
     doc = DOCS / 'coverage.json'
     covers = sorted(BUILD.glob('cover*.pkl'))
     if covers:
-        require_coverage('trojan', [f'cover{s}.pkl' for s in range(52)])    # (some only: the committed facts would shrink)
+        require_coverage('trojan', [f'cover{s}.pkl' for s in range(53)])    # (some only: the committed facts would shrink)
         pcs, wread, stores = set(), set(), {}
         for p in covers:
             d = pickle.loads(p.read_bytes())
@@ -208,7 +208,45 @@ class TrEmitter(Emitter):
         finally:
             self.win_src = None
 
-    def x_ldir(self, ins): self.block_win(super().x_ldir, ins)
+    def x_ldir(self, ins):
+        """at a site that read the window: a copy whose source crosses the window's end (or start) goes a byte a turn,
+        each byte from its own side (the attract mode's ldir at $09B7: $07FF bytes from $BC00, on into RAM at $C000;
+        found by the MARP recording's cut, docs/marp.md); any other the engine's way from aW"""
+        if ins.pc not in self.window_sites:
+            return super().x_ldir(ins)
+        split, loop, fin, one = self.new_label(), self.new_label(), self.new_label(), self.new_label()
+        e = self.e
+        e('move.w d1,d5')
+        e('ror.w #8,d5')                    # the count (0 = 65536)
+        e('subq.w #1,d5')
+        e('cmp.w #$3FFF,d5')
+        e('bhi %s' % split)                  # more than the window holds: both sides
+        e('add.w d3,d5')                    # the last source byte
+        e('move.w d3,d7')
+        e('eor.w d5,d7')
+        e('bmi %s' % split)                 # first and last on either side of $8000 (or of the wrap)
+        e('btst #14,d7')
+        e('beq.s %s' % one)
+        e('tst.w d3')
+        e('bmi %s' % split)                 # both at $8000 or above, either side of $C000
+        self.lines.append(one + ':')
+        self.block_win(super().x_ldir, ins)
+        e('bra %s' % fin)
+        self.lines.append(split + ':')
+        e('move.w d1,d5')
+        e('ror.w #8,d5')
+        self.lines.append(loop + ':')
+        for line in self.win_check('d3'):
+            self.lines.append(line) if line.endswith(':') else self.e(line)
+        e('move.b (aW,d3.w),(a6,d2.w)')
+        e('addq.w #1,d3')
+        e('addq.w #1,d2')
+        e('subq.w #1,d5')
+        e('bne.s %s' % loop)
+        e('clr.w d1')                       # (a word: z80x.FAST keeps BC' in the upper word)
+        self.flags(0, const_clear=z80x.H | z80x.N)
+        self.lines.append(fin + ':')
+
     def x_ldi(self, ins): self.block_win(super().x_ldi, ins)
     def x_ldd(self, ins): self.block_win(super().x_ldd, ins)
     def x_lddr(self, ins): self.block_win(super().x_lddr, ins)

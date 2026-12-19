@@ -113,7 +113,7 @@ def capture(name, events, seconds, settle=1.0, rate=48000):
     t0 = [l for l in r.stdout.splitlines() if l.startswith("CAPTURE_START")]
     if not t0 or not os.path.exists(raw):
         sys.exit("MAME failed:\n" + r.stdout + r.stderr)
-    start = float(t0[0].split()[1])
+    start = float(t0[0].split()[1].replace(",", "."))
     w = wave.open(raw)
     x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, w.getnchannels())[:, 0]
     x = x[int(round(start * rate)):][:int(seconds * rate)]

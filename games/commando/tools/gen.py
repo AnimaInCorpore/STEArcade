@@ -4,9 +4,15 @@ import sys,os,pickle,json
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'engine'))
 import z80x,z80dis
 from translate import compile_code
+from discover import uncovered_writes
 from machine import Program,BUILD
 IDLE=0x8001
 TOKEN=0xc7fe
+# Return points the program pushes itself (`ld hl,nn / push hl`, then a `ret` goes there): `pop ix / ret` at
+# $22A6 and $240D, $33F4, $97EA.  Nothing calls or jumps to them, so the discovery from the coverage did not reach
+# them; the MARP recording's cut 10 (frame 33,545) did ($240D: docs/marp.md).  (The scan found two more pushed
+# constants, $018F and $A18B: data.)
+PUSHED_RETURNS=(0x22a6,0x240d,0x33f4,0x97ea)
 # The instructions that write the tile RAM (D800-DFFF) and the character RAM (D000-D7FF), from the coverage's write
 # sites: each sets bg_written / fg_written after it, so the renderer compares the RAM with its copies only then (and
 # 128 bytes of each a frame in case a writer is missing here).
@@ -59,14 +65,16 @@ def discover(img,roots,known,tables=None):
 
 
 class Emitter(z80x.Emitter):
-    def __init__(self,*a,buffer_sites=(),**k):
-        super().__init__(*a,**k);self.buffer_sites=set(buffer_sites)
+    def __init__(self,*a,buffer_sites=(),uncovered=None,**k):
+        super().__init__(*a,**k);self.buffer_sites=set(buffer_sites);self.uncovered=uncovered or {}
     def emit_ins(self,pc,*a,**k):
         super().emit_ins(pc,*a,**k)
         if pc in self.buffer_sites:self.e('bsr buffer_sprites')
         if pc in FG_WRITERS:
             for line in fg_row_mark(pc):self.e(line)
         elif pc in DIRTY:self.e('st '+DIRTY[pc])        # (Scc leaves the flags alone)
+        elif pc in self.uncovered:
+            for flag in self.uncovered[pc]:self.e('st '+flag)
     def x_ld_i_a(self,ins):self.e('move.b d0,g1_ireg')
     def _incdec(self,ins,op):
         if self.lo & z80x.H and ins.ops[0]==('r8','a'):
@@ -98,14 +106,21 @@ def generate():
                     write_hooks=[],nmi_token=TOKEN,table_entries=0xc000,rst28_tables=False,
                     bit_s=True,inline_leaves=INLINE,inline_limit=0xc000,inline_rst=True,inline_jumps=True,**z80x.FAST)
     tables=set()
-    code=discover(img,[0,8,16]+sorted(known),known,tables)
+    code=discover(img,[0,8,16,*PUSHED_RETURNS]+sorted(known),known,tables)
     # All direct stores to the sprite buffer latch, plus indirect sites from coverage.
     sites|={pc for pc,i in code.items() if i.mn=='ld' and i.ops[0]==('ind16',0xc806)}
     hooks={IDLE}
     # the entries: reset and interrupts, the idle hook, the RST 30 table targets (compile_code adds the return
     # points and the code addresses the program holds as numbers)
     joins={0,8,16,IDLE}|tables
-    em=compile_code(code,joins,cfg,hooks,emitter=Emitter,ijmp_flags=True,flags_at=hooks,buffer_sites=sites)
+    # the stores of code no coverage run reached that may hit the tile or character RAM (discover.uncovered_writes: a
+    # store through a register, or to an address there) set the flags of what they may hit: every row is compared then
+    # (the MARP recording's cut 14, frame 45,533: the text writer at $0B8D-$0B91 put a character at $D1CE)
+    uncovered={}
+    for pc,addr in uncovered_writes(code,known,0xd000,0xe000):
+        uncovered[pc]=('fg_written',) if 0xd000<addr<0xd800 else ('bg_written',) if addr>=0xd800 else ('fg_written','bg_written')
+    em=compile_code(code,joins,cfg,hooks,emitter=Emitter,ijmp_flags=True,flags_at=hooks,buffer_sites=sites,
+                    uncovered=uncovered)
     executed_unsupported=[u for u in em.unsupported if u[0] in known]
     if executed_unsupported:
         raise RuntimeError(f'Observed instructions cannot be translated: {executed_unsupported}')

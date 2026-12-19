@@ -70,8 +70,11 @@ JP_COIN2 = $08<<24
 ; The tile cache (render.s) begins in the data section: its first part holds the CPU ROMs and the dispatch entries
 ; (gen.py's bb_entries_data), which start reads once (load_roms, init_table) before init_render clears the cache;
 ; the rest is the first thing in the BSS, which follows the data directly (start checks it).
+; (none when the first part fills the cache: since 2026-12-16 the entries of the dispatch tables' handlers make it
+; 298 KB, the cache 288 KB)
 	section bss,bss
-tcache_tail:	ds.b	TC_SIZE*TC_ENTRY-(init_only_end-tcache)
+TC_TAIL = TC_SIZE*TC_ENTRY-(init_only_end-tcache)
+tcache_tail:	ds.b	TC_TAIL&~(TC_TAIL>>31)
 
 ; The Z80 address space as 68k addresses (see the header).
 
@@ -309,6 +312,7 @@ init_hardware:
 .w2:	btst	#1,$fffffc00.w
 	beq.s	.w2
 	move.b	#$12,$fffffc02.w
+	ikbd_interrogate		; (ikbd.s: what port 0 holds at the start)
 	bsr	jagpad_init		; (the STE pads: absent on a plain ST)
 	endc
 	rts
@@ -1605,6 +1609,52 @@ sim_game_frames:	dc.l	0
 sim_done:	dc.l	0			; renders completed (tools/profile.py)
 sim_shown:	dc.l	0			; pictures shown by the VBL (tools/profile.py)			; the game's interrupt rounds run so far (tools/profile.py)
 	endc
+
+; ------------------------------------------------------------------------------
+; The window check of code no coverage seed ran (tools/gen.py BBEmitter.win_check: a call there instead of the lines,
+; 8 bytes a site instead of 20, for the load budget).  The caller has set a0 = a6; a0 = g_winbase when the address in
+; the register lies in $8000-$BFFF.  The CCR as the inline lines leave it.
+; ------------------------------------------------------------------------------
+
+win_check_d1:
+	cmp.w	#$8000,d1
+	blo.s	.o
+	cmp.w	#$C000,d1
+	bhs.s	.o
+	move.l	g_winbase,a0
+.o:	rts
+
+win_check_d2:
+	cmp.w	#$8000,d2
+	blo.s	.o
+	cmp.w	#$C000,d2
+	bhs.s	.o
+	move.l	g_winbase,a0
+.o:	rts
+
+win_check_d3:
+	cmp.w	#$8000,d3
+	blo.s	.o
+	cmp.w	#$C000,d3
+	bhs.s	.o
+	move.l	g_winbase,a0
+.o:	rts
+
+win_check_d4:
+	cmp.w	#$8000,d4
+	blo.s	.o
+	cmp.w	#$C000,d4
+	bhs.s	.o
+	move.l	g_winbase,a0
+.o:	rts
+
+win_check_d5:
+	cmp.w	#$8000,d5
+	blo.s	.o
+	cmp.w	#$C000,d5
+	bhs.s	.o
+	move.l	g_winbase,a0
+.o:	rts
 
 ; ------------------------------------------------------------------------------
 ; Fatal errors of the translated code

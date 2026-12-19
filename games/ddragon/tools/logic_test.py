@@ -147,6 +147,8 @@ def main():
         ref.inputs[0], ref.inputs[1], ref.inputs[2] = p1, p2, extra
         for k, v in enumerate((p1, p2, extra)):
             mem.w8(sym["in_bytes"] + k, v)
+        for a, v in cover.cheats(ref, args.seed, f):
+            mem.w8(g + a, v)
         ref.run_frame_port()
         resume()
         tracing[0] = f == args.trace

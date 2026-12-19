@@ -137,7 +137,11 @@ def sprite_code(out, masks, orders):
     lines.append('	section text,code')
     (out / 'spr_code.s').write_text('\n'.join(lines) + '\n')
     offs, data = sg.plan_bytes(masks, orders)
-    (out / 'spr_plan_offsets.bin').write_bytes(offs)
+    # the plans' offsets as words of offset / 2 (the plans are words, 73 KB): 4 KB less than longs, for the load budget
+    # (tools/release.py MAX_LOAD; the MARP fixes' code, 2026-12-16)
+    lo = struct.unpack('>%dI' % (len(offs) // 4), offs)
+    assert all(o % 2 == 0 and o < 0x20000 for o in lo)
+    (out / 'spr_plan_offsets.bin').write_bytes(struct.pack('>%dH' % len(lo), *(o // 2 for o in lo)))
     (out / 'spr_plan.bin').write_bytes(data)
     return (len(routines), sum(sg.size(o) for o in routines), len(streams), sum(2 * len(w) for w in streams), checked,
             len(data))

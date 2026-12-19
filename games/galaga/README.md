@@ -68,9 +68,9 @@ joysticks and both pads move the fighter.  Jaguar pad / PowerPad (STE enhanced p
 * Missing: a lock-step test of the main and sub CPU's translated code against the reference (`schedule_test.py`
   checks the reference only; translator changes are checked with `engine/xdiff.py` against the build before).
 * Missing: the 54XX's program on the STE (it runs in the reference only; the STE simulates the explosion).
-* Open: the reference's blue is MAME 0.289's (`0x51 / 0xAE`, checked against a MAME snapshot); the authoritative 0.286
-  source says `0x47 / 0x97` ([porting guide](../../docs/porting-guide.md#against-mames-picture-every-port)): not
-  changed yet.
+* Palette: blue `0x47 / 0x97` (at most `0xDE`), as the authoritative MAME 0.286 source and binary (2026-12-15:
+  `ref/mame_cmp_galaga.py` against MAME 0.286, 0 of 580 pens and 0 pixels differ in frames 900 and 1500).  MAME 0.289
+  draws `0x51 / 0xAE` (up to `0xFF`); the reference had that until 0.9, so the STE's blues are a little darker now.
 * Open: which 11 of the 288 lines to lose (the STE shows 277 from `CROP_TOP` = 24).
 * Open: the starfield change of 2026-11-02 is not measured in Hatari; no PPO profile yet (`engine/ppo_profiles.py`).
 
@@ -414,6 +414,18 @@ venv/bin/python games/galaga/tools/n51_test.py 3000        # the build's 51XX tr
 
 ## Lessons
 
+### 2026-12-15: an interrupt between the two bytes of a push af
+
+Donkey Kong crashed when a VBL fell between the two byte moves of a translated `push af` / `pop af` (the Z80 SP odd,
+the handler's word pushes fault: its README, Lessons).  Galaga's VBL runs the main CPU's IRQ on the interrupted main
+thread the same way (the token is a word push).  The reference (`machine.py`, 8000 frames of attract and random play)
+runs the main CPU's `push af` / `pop af` with the interrupts on only at `$0A63` / `$0A67`, twice in all; the others
+ran with the interrupts off (the NMI and IRQ handlers, `$2296`) or not at all (`$1D6D`).  An odd-SP counter in the VBL
+found none in 96000 Hatari VBLs of attract mode (60000; 30000 without sound; 6000 with a histogram of the saved SP's
+low byte, which showed the main thread's real depths).  The VBL now tests the interrupted a5 anyway (three
+instructions): odd, the IRQ waits for the next VBL, as after a `di`.  The 06XX NMIs start at the control write, a whole
+instruction; the sub and sound CPUs run from saved contexts.
+
 ### 2026-10-21: the reference against MAME with the real MCUs
 
 * The reference's main CPU writes the latch that releases the 54XX 16.4 lines earlier than MAME's (frame 699, line
@@ -487,6 +499,21 @@ Musashi's `render_test.py` finds 0.
   addressed.
 
 ## Verification
+
+A recorded expert game (MARP, 2026-12-16; [docs/marp.md](../../docs/marp.md)): `bar_galaga_6169130_wolf183.zip`
+(WolfMAME 0.183, MAMEINP 3.5, 851,948 frames, 3 h 54 min; DSWA $F6, DSWB $C7: difficulty 2 (MAME's "Hardest"), 1 coin 1 credit, no
+bonus, 5 fighters).  `ref/marp_replay.py ref` runs `tools/machine.py`'s board (three engine/z80.py CPUs, the real
+51XX and 54XX) with the recording's ports mapped as the 0.184 driver hands them to the 51XX (IN0L fire and starts,
+IN0H coins, IN1L the joystick).  Two coins (frames 997 and 1010) and start 2 (1049) start a two-player game, in the
+reference and in MAME 0.286's playback alike; the player's first move is at 1503, the first shot at 3095.  It does
+**not follow the recording**: with the real 51XX the scores stay small; with `--hle` (the 51XX as MAME 0.183 had it:
+namco51.cpp's C simulation, the MB8843 not run; `machine.Namco51`) the first turn's player reaches 39,140 by frame
+11,000 and both games are over by about frame 16,000 (39,590 and 1,470 points); recording frame n + 1 driving frame n
+does worse (4,810 and 950).  MAME 0.286 (real 51XX) leaves it too: 3,010 and 1,750, both games over before frame
+20,000.  Again with MAME's (IX+d) T-states in engine/z80.py (2026-12-16, after the merge; [docs/marp.md](../../docs/marp.md)):
+the real 51XX gives MAME 0.286's 3,010 and 1,750; `--hle` 39,510 and 1,890 (20,000 frames each).  WolfMAME 0.169 does not start a game from it.  So the recording needs 0.183's simulated 51XX and 0.183's
+CPU interleave; the frame where the reference first parts from it is not located (no 0.183 build to compare).  No
+cut: the port has no lock-step driver of its translated CPUs against the reference (Missing, above).
 
 Hatari runs of the attract mode (9,000 VBLs), random keys with `-D RESETTRAP=1`, the name entry with a forced score;
 coverage seeds 1-7 (20,000-30,000 frames).  No recorded natural play and no full playthrough; no PPO profile.

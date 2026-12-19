@@ -37,7 +37,7 @@ IT_SIZE = 14
 ; The write hook of $FA00: the command in d0 to the queue.  Keeps every register.
 bb_snd_put:
 	move.l	a0,-(sp)
-	move.w	d1,-(sp)
+	move.l	d1,-(sp)		; (all of it: d1's high word is BC' since exx; the task switcher keeps it)
 	moveq	#0,d1
 	move.b	bb_qhead,d1
 	lea	bb_queue,a0
@@ -47,7 +47,7 @@ bb_snd_put:
 	cmp.b	bb_qtail,d1
 	beq.s	.full			; (16 waiting: the newest is dropped, as the driver's ring does)
 	move.b	d1,bb_qhead
-.full:	move.w	(sp)+,d1
+.full:	move.l	(sp)+,d1
 	move.l	(sp)+,a0
 	rts
 

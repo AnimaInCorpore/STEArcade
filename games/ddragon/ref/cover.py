@@ -7,7 +7,8 @@ ROM at $8000), the ROM bank at $4000-$7FFF in pages 8 + 2 * bank (slot 2) and 9 
 
 Seeds: 0 the attract mode only; 1-9 random play (coin, start, then the controls changing every few frames; a coin and
 start again after a game over); 10-19 the same with infinite lives (DSW1 bits 6-7 = 0) so that random play goes on;
-20-29 two players; -1, -2, -3 the recorded plays (tools/play_search.py: missions 2-4).  Records:
+20-29 two players; -1, -3 recorded plays into mission 2 and -2 into mission 3 (tools/play_search.py), -4 one helped
+to the ending (--helped).  Records:
   exec     Counter of (virtual pc, slot) executed
   acc      {(virtual pc, slot): set of (r|w, address slot, virtual page, odd word start?)} data accesses
   ioacc    {(virtual pc, slot): set of (r|w, address)} accesses to $2000-$27FF (shared RAM) and $3800-$380F (I/O)
@@ -42,33 +43,39 @@ def area(a):
     return None
 
 
-PALETTE_SEEDS = [11, -1, -2]              # (ref/palette_fit.py: the play it fits the colours to; -1 to mission 2, -2 to 4)
-CHEATS = {}                               # seed -> [(frame, address, value)]: RAM pokes (cheats(), the tests too)
+PALETTE_SEEDS = [11, -1, -2]              # (ref/palette_fit.py: the play it fits the colours to; -1 to mission 2, -2 to 3)
+HELPED = (-4,)                            # recordings made with play_search.helpers() (--helped): their replays poke too
 
 
 def cheats(m, seed, f):
-    """the seed's RAM pokes due at frame f (before it runs) -> [(address, value)] it made"""
-    out = []
-    for at, a, v in CHEATS.get(seed, ()):
-        if at == f or (at < 0 and f >= -at):
-            m.mem[a] = v
-            out.append((a, v))
+    """the seed's RAM pokes due at frame f (before it runs) -> [(address, value)] it made (the tests make them too)"""
+    if seed not in HELPED:
+        return []
+    import play_search
+    if f < play_search.Game.PLAY:
+        return []
+    out = play_search.helpers(m)
+    for a, v in out:
+        m.mem[a] = v
     return out
 
 
 # the recorded plays: seed -> (tools/play_search.py's seed, frames), recorded on first use
-RECORDINGS = {-1: (1, 40000), -2: (2, 90000), -3: (3, 40000)}
+RECORDINGS = {-1: (1, 40000), -2: (2, 90000), -3: (3, 40000), -4: (5, 66000)}
 
 
 def play_path(seed):
-    """the recording of seed -1, -2, -3 in build/ddragon, made here when it is missing"""
+    """the recording of seed -1 to -4 in build/ddragon, made here when it is missing"""
     path = build_dir("ddragon") / ("play_inputs.bin" if seed == -1 else "play_inputs_%d.bin" % -seed)
     if not path.exists():
         import playbot
         import play_search
         search, frames = RECORDINGS[seed]
         print("recording %s (%d frames) ..." % (path.name, frames), flush=True)
-        playbot.record(play_search.Game(), frames, search, path, log=lambda s: print(s, flush=True))
+        game, policy = play_search.Game(), None
+        if seed in HELPED:
+            game, policy = play_search.HelpedGame(), play_search.guided_segment
+        playbot.record(game, frames, search, path, log=lambda s: print(s, flush=True), policy=policy)
     return path
 
 
@@ -78,7 +85,7 @@ def play_length(seed):
 
 
 def play_schedule(seed):
-    """seeds -1, -2, -3: the recorded plays of tools/play_search.py (seed 1, 2, 3), as its adapter applies them"""
+    """seeds -1 to -4: the recorded plays of tools/play_search.py (RECORDINGS), as its adapter applies them"""
     import playbot
     import play_search
     ticks = playbot.load(play_path(seed))

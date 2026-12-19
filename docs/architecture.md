@@ -234,7 +234,11 @@ a2 = PB[7], each kept by the runtime when its slot changes.
 * **Control flow**: branches inside a page are 68000 branches; JSR pushes the 6809 return address and branches (into
   another slot after checking its page); RTS compares the popped address with its callers' return points (the page
   checked unless the slot is fixed), else the dispatcher (the slot's page table, 32 KB a code page).  `JSR [B,X]` after
-  `LDX #table` uses a 68000 table of the entries when they are code in a fixed slot or in the same page.
+  `LDX #table` uses a 68000 table of the entries when they are code in a fixed slot or in the same page.  Code that runs
+  on into the next slot loads the pc into d7 and goes through the dispatcher, which takes the CCR as the 6809's flags:
+  the load is wrapped in `move.w sr,d5` / `move.w d5,ccr` (2026-12-15; before, a compare's Z was lost there: Yie Ar).
+  So is a branch into another slot whose target the coverage never saw there (no page to compare: the pc load and
+  the dispatcher; Mikie 2, Track & Field 1, Double Dragon 2 sites).
 * **Natives** replace a pc with a hand-written routine; the translation stays under `<label>_t` (fallback, tests).
 
 **68030 forms** (`m6809x.CPU = 68030`, default the `STE_XCPU` environment variable: F030Arcade's Falcon ports): the
@@ -336,7 +340,7 @@ The rule above has grown into four forms; a new port picks the one its board fit
 
 | Schedule | How | Ports |
 |---|---|---|
-| VBL-locked | one round of the arcade's interrupts a VBL, then the drawing in the VBL handler (a nested VBL skips it): 50 of the arcade's 60 rounds, the game 5/6 slow | Donkey Kong, Donkey Kong Junior, Galaga (with its star throttle), Dig Dug (Galaga's), Bubble Bobble (three screens; `-D TICK60` two rounds at most) |
+| VBL-locked | one round of the arcade's interrupts a VBL, then the drawing in the VBL handler (a nested VBL skips it): 50 of the arcade's 60 rounds, the game 5/6 slow; with a second round about every fifth VBL the game runs at full speed | Galaga (with its star throttle), Bubble Bobble (three screens; `-D TICK60` two rounds at most); six rounds in five VBLs: Dig Dug (Galaga's; `round5`, the rounds back to back), Donkey Kong and Donkey Kong Junior (`ARCADE_FRAC`, the second NMI at the main loop's hook after its per-frame work; a skipped VBL owes its round, up to `MAX_OWED` 4) |
 | Idle hook, frames counted | the VBL only counts arcade frames (`vbl_phase`: six for five VBLs at 60 Hz; `ARCADE_FRAC` for other rates, Moon Patrol's 56.74 Hz); the idle hook of the arcade program (its wait loop, reached through a token return) runs the pending frames and draws; up to `MAX_PENDING` frames wait, at most `MAX_SKIP` in a row are not drawn; three buffers plus a clean screen | `MAX_PENDING` 3 / `MAX_SKIP` 3: Pac-Man, Pooyan, Mr. Do!, Time Pilot, Track & Field, Hyper Sports, Commando, Gun.Smoke, Moon Patrol, Yie Ar Kung-Fu, Super Basketball (Xevious `MAX_SKIP` 3, Juno First 6; the other newer ports: see their READMEs); `MAX_SKIP` 2: Gyruss, Kung-Fu Master, 1942 (its cooperative kernel's idle point); the game first, `MAX_SKIPS` 4-8: 1943, Black Tiger, Trojan (`MAX_PENDING` 5), Double Dragon |
 | Picture every n frames | one arcade frame a VBL, a picture every `PIC_EVERY` frames at most, the logic at most `MAX_BEHIND` frames behind; R-Type also starts a picture when `PIC_VBLS` VBLs passed (`pic_due`, Timer D) | `PIC_EVERY` 2 / `MAX_BEHIND` 3: Splatterhouse, Galaga '88, Dragon Spirit (8 / 12 measured as an option); 8 / 12: R-Type (with `PIC_VBLS` 3), Mr. HELI |
 | Two threads | the picture is the foreground; the game runs per arcade interrupt until its wait loops (TRAP), a sixth IRQ every fifth VBL for 60 Hz | Gauntlet (its 68010 program runs natively) |
@@ -400,6 +404,27 @@ right after its press.  `engine/ikbd_test.py` feeds it streams with lost bytes (
 byte arriving into a full buffer is lost).  In Hatari the handlers read every byte within 2 lines (an overrun needs
 ~20), so this is a guard, not a cure: a "sudden quit" is more likely a crash (below).
 
+Joystick port 0 is the mouse port, and the ports turn the mouse off (`$12`) to read a second joystick there.  A mouse
+still plugged in is then read as a joystick whose lines rest in some phase of their quadrature, so a direction is
+held for good (a tester's report, 2026-12-14: left from the start, in every game, no ladder in Donkey Kong; a Mega
+STE log shows port 0 at `$06` too), and every port ORs port 0 into the player's input.  `ikbd.s` filters port 0's
+data before the port's `.packet_byte` sees it (joystick 1 is not filtered): what port 0 held as the program started
+is ignored until it has been released, and opposite directions at once (a mouse in motion passes through left +
+right, up + down; no joystick gives them) make port 0 a mouse, read as released from then on.  What port 0 held at the
+start comes from the interrogation (`$16`, valid in event mode; its reply is `$FD`, joystick 0, joystick 1; the
+atarikbd document does not say whether entering event mode reports the current state, Hatari does).  `ikbd_interrogate`
+sends it in each port's setup after `$14` / `$12` and reads the reply there, with the ACIA's interrupt masked: the
+setups run for many frames with interrupts off (Donkey Kong: 20 in Hatari, traced with `--trace ikbd_cmds,ikbd_acia`),
+the ACIA holds one byte, and a reply left to the handler arrived as its header alone (the same cuts any startup packet,
+which the interrogation therefore replaces).  Should the reply come late (no answer within ~0.3 s), the handler takes
+it: it delivers joystick 0 as a packet, released (all of it is held), which also undoes an earlier packet of the same
+state.  A held fire counts the same way.  Diagnostics must see what the ports send, not what the filter leaves:
+`.packet_byte` gets each joystick byte as received in d2, and `ikbd_reply` keeps the reply's two bytes as received
+(what both ports held at the start, since the interrogation drops any packet before its reply); Gun.Smoke's Mega STE
+test and DLTEST log those.  `engine/ikbd_test.py` has the streams and the interrogation.  This does not catch a mouse
+bumped once during play (one line changes, no opposite directions: it reads as a push); it is not verified on a real
+STE with a mouse in port 0 (Hatari does not model the lines).
+
 A crash (an exception: `crash_stubs`; or `z80_badpc`, the vector 99) writes `CRASH.TXT` next to the program, gives the
 hardware back and then shows `crash_notice` (`engine/rt/rtlib.s`): the message waits for Return, after dropping what
 was typed, since a key still pressed from the game would take a "press a key" away at once (the ports quit
@@ -411,8 +436,12 @@ buttons, Option coin, Pause start, keypad 1 / 2 / 5 / 6 as the number keys, * + 
 key_table's byte order); `jagpad_poll` ORs them into `jp_in`, which the port merges where it merges the keyboard: the
 VBL's copy into the arcade's input bytes (`jp_merge`), Donkey Kong's and Galaga's input reads, Bubble Bobble's
 `compose_inputs` (also called from the VBL, at IPL 6 against the keyboard's).  `jagpad_init` probes $FF9202 (a bus
-error on a plain ST: the pads stay off); the SIM build does not call it.  `engine/jagpad_test.py` checks the reader
-against Hatari's model of the pads.
+error on a plain ST: the pads stay off); the SIM build does not call it.  A line that has never read released is no
+button (`jp_ok`, per pad: the buttons seen released since the start; a phantom low from the start, or a button held as
+the game starts, counts once it has been let go), so a pad port with a line stuck low cannot hold a direction, a coin
+or the * + # quit for good.  `tools/mstediag.s` decodes without the gate (`jp_ok` all set before each poll), so a line
+stuck low still shows there.  `engine/jagpad_test.py` checks the reader against Hatari's model of the pads (the gate
+and the ungated decoding included).
 
 An arcade program may reject a coin held too long: 1942 ignores one of 40 ticks (credits 3-20, the reference machine),
 so a test script taps the coin key (`tools/hatari.sh tap:5@20`), a long `hold:` is lost.
