@@ -1,0 +1,7 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\pacman\tools\build.py
+main: {'instructions': 5421, 'missing': [], 'tile_sites': 102, 'jumps': 170, 'coverage': 4973, 'discovered_only': 448} 0 unsupported
+
+warning 2028 in line 621 of "render.s": using signed operand as unsigned: 128 (valid: -128..127), -128 to fix
+	included from line 793 of "pacman.s"
+>	moveq	#FXSR,d6
+built C:\Arbeit\STEArcade\run\pacman\PACMAN.PRG, 682396 bytes

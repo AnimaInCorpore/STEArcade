@@ -1,0 +1,11 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\tools\prepare.py
+hyperspt.zip: 24 ROMs verified, 24 files in C:\Arbeit\STEArcade\assets\roms\extracted\hyperspt
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\tools\build.py
+transparency classes: 6 [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 3, 4, 5, 0, 0]; generated code: 0 routines (0 lines) for 0 shapes x 16 shifts x 3 clips (0.0% of the draws); stream blocks 0, 0 bytes
+colours [(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+mean error a channel (weighted by pixels): 0.0
+worst pens (max channel error, pen, rgb -> ste): []
+error: no coverage cover1.pkl cover2.pkl cover3.pkl cover4.pkl cover5.pkl cover6.pkl cover7.pkl cover8.pkl cover9.pkl cover10.pkl cover11.pkl cover12.pkl in C:\Arbeit\STEArcade\build\hyperspt: python port.py cover hyperspt
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\tools\build.py
+main: instructions 14881, unsupported 0 {'io write': 264, 'io write video inline': 218, 'tfr dp': 1, 'io read': 9, 'dynamic slot': 349, 'wrapped': 1126, 'jump table': 33, 'half carry': 29}
+error: no coverage cover_sound101.pkl in C:\Arbeit\STEArcade\build\hyperspt: python port.py cover hyperspt

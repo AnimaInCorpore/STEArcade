@@ -1,0 +1,16 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\mikie\tools\prepare.py
+mikie.zip: 14 ROMs verified, 14 files in C:\Arbeit\STEArcade\assets\roms\extracted\mikie
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\mikie\tools\build.py
+generated code: 0 routines (0 lines) for 0 shapes x 16 shifts x 3 clips (0.0% of the draws); stream blocks 0, 0 bytes
+colours [(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+mean error a channel (weighted by pixels): 0.0
+worst pens (max channel error, pen, rgb -> ste): []
+error: no coverage cover1.pkl cover2.pkl cover3.pkl cover4.pkl cover5.pkl cover6.pkl cover7.pkl cover8.pkl cover9.pkl in C:\Arbeit\STEArcade\build\mikie: python port.py cover mikie
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\mikie\tools\build.py
+main: instructions 8540, unsupported 1 {'tfr dp': 1, 'io write': 110, 'io write video inline': 100, 'io read': 15, 'half carry': 8, 'wrapped': 385, 'jump table': 4, 'dynamic slot': 412, 'cross-slot dispatch': 2, 'inline call': 3}
+sound: instructions 1049 unsupported 0 missing 0
+
+warning 2028 in line 825 of "render.s": using signed operand as unsigned: 128 (valid: -128..127), -128 to fix
+	included from line 1063 of "mikie.s"
+>	moveq	#FXSR,d6
+built C:\Arbeit\STEArcade\run\mikie\MIKIE.PRG, 716843 bytes

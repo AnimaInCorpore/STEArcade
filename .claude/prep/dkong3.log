@@ -1,0 +1,5 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\dkong3\tools\prepare.py
+dkong3.zip: 16 ROMs verified, 17 files in C:\Arbeit\STEArcade\assets\roms\extracted\dkong3
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\dkong3\tools\build.py
+main: {'instructions': 12490, 'missing_targets': []} 0 unsupported
+built C:\Arbeit\STEArcade\run\dkong3\DKONG3.PRG, 1898618 bytes

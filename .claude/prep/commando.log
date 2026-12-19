@@ -1,0 +1,13 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\commando\tools\build.py
+Verified 22 ROMs; extracted to C:\Arbeit\STEArcade\assets\roms\extracted\commando
+Prepared 7 regions in C:\Arbeit\STEArcade\build\commando
+Blitter routines/bytes, streams/bytes, checked pairs, plan bytes: (2416, 303308, 20352, 682156, 48064, 52710)
+Translated 11310 instructions; 7 explicit unsupported traps
+(12252, 'add a,b', 'P/V after add')
+(16241, 'dec h', 'P/V after dec')
+(16734, 'add a,e', 'P/V after add')
+(17758, 'out ($3E),a', 'mnemonic out')
+(17760, 'out ($3E),a', 'mnemonic out')
+(20397, 'adc a,c', 'P/V after adc')
+(20444, 'in a,($89)', 'mnemonic in')
+Built C:\Arbeit\STEArcade\run\commando\COMMANDO.PRG

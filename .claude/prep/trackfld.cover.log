@@ -1,0 +1,144 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 1 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 2 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 3 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 4 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 5 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 6 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 7 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 8 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 9 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 10 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 11 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\ref\cover.py 12 20000
+seed 10 frame 0: 203 pcs, event 0
+seed 12 frame 0: 240 pcs, event 0
+seed 11 frame 0: 203 pcs, event 0
+seed 2 frame 0: 203 pcs, event 0
+seed 8 frame 0: 203 pcs, event 0
+seed 7 frame 0: 203 pcs, event 0
+seed 1 frame 0: 203 pcs, event 0
+seed 9 frame 0: 203 pcs, event 0
+seed 6 frame 0: 203 pcs, event 0
+seed 3 frame 0: 203 pcs, event 0
+seed 4 frame 0: 203 pcs, event 0
+seed 5 frame 0: 203 pcs, event 0
+seed 1 frame 2000: 2242 pcs, event 0
+seed 2 frame 2000: 2634 pcs, event 0
+seed 3 frame 2000: 3272 pcs, event 0
+seed 4 frame 2000: 3200 pcs, event 0
+seed 8 frame 2000: 2921 pcs, event 4
+seed 7 frame 2000: 3691 pcs, event 3
+seed 12 frame 2000: 4149 pcs, event 0
+seed 10 frame 2000: 3790 pcs, event 0
+seed 11 frame 2000: 4247 pcs, event 0
+seed 9 frame 2000: 3358 pcs, event 5
+seed 5 frame 2000: 3778 pcs, event 1
+seed 6 frame 2000: 3385 pcs, event 2
+seed 2 frame 4000: 3425 pcs, event 0
+seed 3 frame 4000: 3722 pcs, event 0
+seed 4 frame 4000: 3716 pcs, event 1
+seed 8 frame 4000: 4703 pcs, event 5
+seed 11 frame 4000: 4615 pcs, event 0
+seed 10 frame 4000: 4835 pcs, event 0
+seed 9 frame 4000: 4943 pcs, event 5
+seed 1 frame 4000: 3740 pcs, event 0
+seed 6 frame 4000: 5627 pcs, event 3
+seed 10 frame 6000: 4956 pcs, event 0
+seed 12 frame 4000: 5113 pcs, event 0
+seed 5 frame 4000: 3804 pcs, event 1
+seed 3 frame 6000: 5298 pcs, event 1
+seed 2 frame 6000: 5612 pcs, event 0
+seed 8 frame 6000: 5728 pcs, event 4
+seed 4 frame 6000: 3741 pcs, event 1
+seed 6 frame 6000: 5939 pcs, event 3
+seed 9 frame 6000: 5339 pcs, event 5
+seed 11 frame 6000: 5220 pcs, event 0
+seed 3 frame 8000: 5308 pcs, event 0
+seed 8 frame 8000: 5755 pcs, event 5
+seed 7 frame 4000: 4724 pcs, event 3
+seed 6 frame 8000: 6855 pcs, event 5
+seed 1 frame 6000: 4567 pcs, event 0
+seed 9 frame 8000: 5341 pcs, event 5
+seed 5 frame 6000: 3804 pcs, event 1
+seed 2 frame 8000: 6274 pcs, event 0
+seed 3 frame 10000: 5310 pcs, event 1
+seed 4 frame 8000: 3743 pcs, event 1
+seed 8 frame 10000: 5768 pcs, event 4
+seed 10 frame 8000: 5802 pcs, event 0
+seed 6 frame 10000: 7259 pcs, event 2
+seed 12 frame 6000: 5390 pcs, event 0
+seed 1 frame 8000: 5151 pcs, event 0
+seed 3 frame 12000: 5645 pcs, event 3
+seed 9 frame 10000: 5341 pcs, event 5
+seed 11 frame 8000: 5465 pcs, event 0
+seed 5 frame 8000: 3806 pcs, event 1
+seed 8 frame 12000: 5784 pcs, event 5
+seed 3 frame 14000: 5649 pcs, event 0
+seed 6 frame 12000: 7261 pcs, event 3
+seed 10 frame 10000: 7049 pcs, event 0
+seed 4 frame 10000: 3743 pcs, event 1
+seed 1 frame 10000: 5151 pcs, event 0
+seed 2 frame 10000: 6747 pcs, event 0
+seed 7 frame 6000: 5014 pcs, event 3
+seed 9 frame 12000: 5346 pcs, event 5
+seed 12 frame 8000: 5392 pcs, event 0
+seed 8 frame 14000: 6104 pcs, event 4
+seed 3 frame 16000: 5649 pcs, event 1
+seed 10 frame 12000: 7064 pcs, event 0
+seed 1 frame 12000: 5151 pcs, event 0
+seed 11 frame 10000: 5465 pcs, event 0
+seed 9 frame 14000: 5346 pcs, event 5
+seed 5 frame 10000: 3806 pcs, event 1
+seed 2 frame 12000: 6788 pcs, event 1
+seed 6 frame 14000: 8234 pcs, event 3
+seed 8 frame 16000: 6106 pcs, event 4
+seed 4 frame 12000: 3991 pcs, event 1
+seed 10 frame 14000: 7070 pcs, event 0
+seed 3 frame 18000: 5725 pcs, event 3
+seed 2 frame 14000: 6795 pcs, event 0
+seed 7 frame 8000: 5026 pcs, event 3
+seed 9 frame 16000: 5630 pcs, event 5
+seed 12 frame 10000: 5392 pcs, event 0
+seed 1 frame 14000: 5197 pcs, event 0
+seed 10 frame 16000: 7070 pcs, event 0
+C:\Arbeit\STEArcade\build\trackfld\cover3.pkl 5725 pcs, events {0: 14113, 1: 2738, 255: 2387, 3: 762}
+seed 11 frame 12000: 5465 pcs, event 0
+seed 5 frame 12000: 3808 pcs, event 1
+seed 8 frame 18000: 6106 pcs, event 5
+seed 4 frame 14000: 3991 pcs, event 1
+seed 9 frame 18000: 5673 pcs, event 5
+C:\Arbeit\STEArcade\build\trackfld\cover8.pkl 6112 pcs, events {0: 6, 4: 11735, 1: 182, 5: 8077}
+seed 7 frame 10000: 5026 pcs, event 3
+seed 12 frame 12000: 5392 pcs, event 0
+seed 6 frame 16000: 8241 pcs, event 3
+seed 5 frame 14000: 3808 pcs, event 1
+seed 2 frame 16000: 6816 pcs, event 0
+seed 1 frame 16000: 5197 pcs, event 0
+seed 11 frame 14000: 5465 pcs, event 0
+seed 10 frame 18000: 7094 pcs, event 0
+C:\Arbeit\STEArcade\build\trackfld\cover9.pkl 5673 pcs, events {0: 9, 5: 19325, 1: 494, 255: 172}
+seed 4 frame 16000: 3991 pcs, event 1
+seed 1 frame 18000: 5197 pcs, event 0
+seed 2 frame 18000: 6816 pcs, event 0
+C:\Arbeit\STEArcade\build\trackfld\cover10.pkl 7094 pcs, events {0: 17790, 1: 1406, 255: 804}
+seed 7 frame 12000: 5043 pcs, event 3
+seed 12 frame 14000: 5393 pcs, event 0
+seed 5 frame 16000: 3808 pcs, event 1
+C:\Arbeit\STEArcade\build\trackfld\cover1.pkl 5198 pcs, events {0: 19040, 1: 4, 255: 956}
+C:\Arbeit\STEArcade\build\trackfld\cover2.pkl 6816 pcs, events {0: 16318, 1: 1774, 255: 1908}
+seed 11 frame 16000: 5467 pcs, event 0
+seed 4 frame 18000: 3991 pcs, event 1
+seed 6 frame 18000: 8424 pcs, event 3
+seed 7 frame 14000: 6574 pcs, event 4
+seed 5 frame 18000: 3808 pcs, event 1
+seed 12 frame 16000: 5393 pcs, event 0
+seed 7 frame 16000: 7511 pcs, event 5
+C:\Arbeit\STEArcade\build\trackfld\cover4.pkl 3999 pcs, events {0: 3694, 1: 16306}
+seed 11 frame 18000: 5467 pcs, event 0
+C:\Arbeit\STEArcade\build\trackfld\cover6.pkl 8424 pcs, events {0: 3, 2: 5289, 1: 494, 255: 399, 3: 10462, 4: 1541, 5: 1812}
+seed 7 frame 18000: 7638 pcs, event 3
+C:\Arbeit\STEArcade\build\trackfld\cover5.pkl 3811 pcs, events {0: 2, 1: 19499, 255: 499}
+C:\Arbeit\STEArcade\build\trackfld\cover7.pkl 7776 pcs, events {0: 3, 3: 15062, 1: 381, 4: 2975, 5: 1579}
+seed 12 frame 18000: 5393 pcs, event 0
+C:\Arbeit\STEArcade\build\trackfld\cover11.pkl 5467 pcs, events {0: 19356, 1: 494, 255: 150}
+C:\Arbeit\STEArcade\build\trackfld\cover12.pkl 5393 pcs, events {0: 19311, 1: 494, 255: 195}

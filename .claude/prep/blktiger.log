@@ -1,0 +1,7 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\blktiger\tools\build.py
+Verified 20 ROMs; extracted to C:\Arbeit\STEArcade\assets\roms\extracted\blktiger
+Prepared 7 regions in C:\Arbeit\STEArcade\build\blktiger
+renderer assets: C:\Arbeit\STEArcade\build\blktiger
+bt_sound.s: 91169 bytes
+translation: {'cycles': False, 'instructions': 24628, 'unsupported': [], 'window_sites': 2577, 'indirect': 6630, 'banks': [0, 1, 2, 3, 4, 6, 7]}
+built C:\Arbeit\STEArcade\run\blktiger\BLKTIGER.PRG, 2479372 bytes

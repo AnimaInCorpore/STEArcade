@@ -1,0 +1,5 @@
+Disk rule from the user (2026-11-08): the SSD has no DRAM cache, so avoid writing to it in many small chunks.
+- No AVI recording for long Hatari runs (hatari.ps1 -Avi 0 or the equivalent); if you need pictures, take a few stills or one screenshot at the end of a short run.
+- No per-frame or per-line log files; keep traces in memory and write one file at the end (or only on failure). Hatari: no --trace, no debugger logging to files for long runs.
+- Coverage and test scripts: write their pickles/reports once at the end, not incrementally; do not poll or rewrite progress files in loops.
+- Delete large temporary outputs you no longer need (old run/<tag> directories with AVIs).

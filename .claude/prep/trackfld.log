@@ -1,0 +1,5 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\tools\build.py
+error: no coverage cover1.pkl cover2.pkl cover3.pkl cover4.pkl cover5.pkl cover6.pkl cover7.pkl cover8.pkl cover9.pkl cover10.pkl cover11.pkl cover12.pkl in C:\Arbeit\STEArcade\build\trackfld: python port.py cover trackfld
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\tools\build.py
+main: instructions 12645, unsupported 4 {'io write': 344, 'io write video inline': 246, 'tfr dp': 1, 'io read': 7, 'wrapped': 1088, 'jump table': 19, 'dynamic slot': 359, 'half carry': 28, 'cross-slot dispatch': 1}
+error: no coverage cover_sound101.pkl in C:\Arbeit\STEArcade\build\trackfld: python port.py cover trackfld

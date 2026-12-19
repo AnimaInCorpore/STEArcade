@@ -1,0 +1,33 @@
+trackfld 5 exit 0
+trackfld 4 exit 0
+trackfld 3 exit 0
+trackfld 7 exit 0
+trackfld 1 exit 0
+trackfld 2 exit 0
+trackfld 8 exit 0
+trackfld 6 exit 0
+trackfld 9 exit 0
+trackfld 101 exit 0
+trackfld 11 exit 0
+trackfld 103 exit 0
+trackfld 102 exit 0
+trackfld 12 exit 0
+trackfld 10 exit 0
+hyperspt 4 exit 0
+hyperspt 5 exit 0
+hyperspt 1 exit 0
+hyperspt 6 exit 0
+hyperspt 7 exit 0
+hyperspt 8 exit 0
+hyperspt 102 exit 0
+hyperspt 101 exit 0
+hyperspt 2 exit 0
+hyperspt 3 exit 0
+hyperspt 103 exit 0
+hyperspt 12 exit 0
+hyperspt 11 exit 0
+hyperspt 10 exit 0
+hyperspt 9 exit 0
+trackfld: build ok after sound cover
+hyperspt: build ok after sound cover
+SOUND DONE

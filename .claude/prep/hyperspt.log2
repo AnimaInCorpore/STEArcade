@@ -1,0 +1,4 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\tools\build.py
+main: instructions 14881, unsupported 0 {'io write': 264, 'io write video inline': 218, 'tfr dp': 1, 'io read': 9, 'dynamic slot': 349, 'wrapped': 1126, 'jump table': 33, 'half carry': 29}
+sound: instructions 3110 unsupported 0 missing 0 pin sites ['0412', '0490', '049B', '04B1', '04BC', '04D6', '04EE', '04F9', '0504'] samples 1343876
+built C:\Arbeit\STEArcade\run\hyperspt\HYPERSPT.PRG, 2217147 bytes

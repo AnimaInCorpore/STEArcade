@@ -1,0 +1,19 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\rtype\tools\build.py
+scene 0: 180 frames, bounded checker palette 000 077 088 19A 0AA F0E 89F C9C 1DD BBF DBD DDF EDE EEF BFF FFF
+scene 2: 251 frames, bounded checker palette 000 006 02D 08D 08F 18F 3FF AFF FFF 000 000 000 000 000 000 000
+scene 1: 169 frames, bounded checker palette 000 720 04A 464 A20 676 D40 48D 987 6A5 F70 6C6 BBB 3DE FC6 EFE
+scene 3: 158 frames, bounded checker palette 000 232 600 443 655 467 B20 284 874 897 E65 99F BA7 5C8 EC8 EFD
+scene 4: 160 frames, bounded checker palette 000 231 441 921 04C 654 774 D41 788 6AE AA7 F84 BCB EC2 FE3 EFD
+scene 5: 171 frames, bounded checker palette 000 600 341 00E 556 841 C10 488 A74 999 59F F75 1D0 4DE DC9 EFD
+scene 9: 31 frames, bounded checker palette 000 332 01D A00 751 366 66F 688 D52 88F 9A9 F85 2DE FC1 CDB FFD
+scene 6: 156 frames, bounded checker palette 000 431 03B 665 B31 A73 789 E84 AA9 2DE EC8 EFD 000 000 000 000
+scene 7: 180 frames, bounded checker palette 000 431 04A 921 654 575 D40 48D 987 6A5 F84 6C6 CBA 3DE ED4 EFE
+scene 8: 150 frames, bounded checker palette 000 300 600 442 810 654 B21 961 686 47E B84 8A9 F88 7DB FC7 EFE
+scene 10: 167 frames, bounded checker palette 000 232 813 554 872 47F 788 E30 9A8 F69 BA3 ACB FAE DD8 FF6 FFF
+scene 12: 150 frames, bounded checker palette 000 510 243 920 259 365 C31 975 48C 598 E60 F97 EB3 7DD FF5 EFF
+scene 11: 150 frames, bounded checker palette 000 121 342 710 049 465 B31 961 687 48D D70 9A6 9CB DC3 FE4 DFE
+pre-coloured: 2589 (definition, colouring) pairs, 803 KB; 1506 colourings; 0 colourings not in a scene
+6598 contours
+941 definitions (6 stars, 905 in blocks), the tallest 64 rows; 26041 pieces in 4477 units (5.8 a unit); 1382 routines (249712 lines), stream 1794976 bytes
+main: 21904 instructions, 3419 entries, 1 unsupported, 4 missing targets, {'constant segment': 112, 'wrapped': 457, 'odd word site': 338, 'inlined call': 546, 'store mark': 1666, 'aux': 4, 'leaf call': 705, 'std': 1, 'parity': 10, 'parity branch': 10}
+built C:\Arbeit\STEArcade\run\rtype\RTYPE.PRG, 5576412 bytes

@@ -1,0 +1,15 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\bublbobl\tools\build.py
+bb_sound.s: 269985 bytes
+CPU1: 23569 instructions, unsupported 10
+   10A1 dec c                    P/V after dec
+   111C adc a,b                  P/V after adc
+   1B37F add hl,bc                H after add16
+   1B3B4 add hl,bc                H after add16
+   1B409 sub a,b                  P/V after sub
+   1B40E sub a,l                  P/V after sub
+   1B464 dec b                    P/V after dec
+   1B5BF inc b                    P/V after inc
+   1B5DE dec b                    P/V after dec
+   1B5EA inc c                    P/V after inc
+CPU2: 1437 instructions, unsupported 0
+built C:\Arbeit\STEArcade\run\bublbobl\BUBBLE.PRG 1351521 bytes

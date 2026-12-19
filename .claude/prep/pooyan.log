@@ -1,0 +1,11 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\pooyan\tools\build.py
+generated code: 1398 routines (89086 lines) for 84 shapes x 16 shifts x 3 clips; stream blocks 3067, 132430 bytes
+transparency classes: [[0], [0, 15], [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 12, 14, 15], [0, 6, 7, 10, 11, 14, 15], [0, 7, 12, 15], [0, 8, 10, 11, 12, 13, 14, 15], [0, 7, 13, 14, 15]] colours -> [0, 0, 1, 2, 0, 0, 3, 4, 5, 0, 0, 6, 0, 7, 0, 0]
+palette (as shown): [(0, 0, 0), (102, 0, 0), (0, 0, 170), (0, 0, 255), (187, 34, 0), (51, 85, 255), (0, 153, 0), (255, 0, 0), (255, 0, 255), (221, 153, 17), (153, 221, 0), (0, 221, 255), (255, 187, 17), (0, 255, 0), (255, 255, 0), (221, 255, 255)]
+mean error a channel (weighted by pixels): 0.61
+worst seen pens (max channel error, pen, rgb -> ste): [(85, 327, (104, 0, 251), (51, 85, 255)), (85, 323, (104, 0, 251), (51, 85, 255)), (85, 297, (104, 0, 251), (51, 85, 255)), (51, 345, (0, 104, 251), (51, 85, 255)), (51, 254, (0, 104, 251), (51, 85, 255))]
+error: no coverage cover13.pkl in C:\Arbeit\STEArcade\build\pooyan: python port.py cover pooyan
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\pooyan\tools\build.py
+main: {'instructions': 15103, 'missing': ['AF76', 'C076', 'C4C7', 'D7D5', 'DE7C', 'E27D', 'F27A'], 'tile_sites': 106, 'jumps': 139, 'coverage': 10012, 'io_in': {'A000': 'B100', 'A080': 'B101', 'A0A0': 'B102', 'A0C0': 'B103', 'A0E0': 'B104'}} 12 unsupported
+sound: instructions 1349 unsupported 0 missing 0
+built C:\Arbeit\STEArcade\run\pooyan\POOYAN.PRG, 1391493 bytes

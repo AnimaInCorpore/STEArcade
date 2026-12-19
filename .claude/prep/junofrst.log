@@ -1,0 +1,7 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\junofrst\tools\prepare.py
+junofrst.zip: 14 ROMs verified, 14 files in C:\Arbeit\STEArcade\assets\roms\extracted\junofrst
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\junofrst\tools\build.py
+assets: 256 palette bytes, blitter ROM 24576 bytes, 169 prepared blit images (865280 bytes)
+main: instructions 13708, unsupported 0 {'io write': 5810, 'wrapped': 5193, 'jump table': 7, 'tfr dp': 1, 'io read': 39, 'half carry': 12, 'dynamic slot': 24, 'cross-slot dispatch': 248}
+sound: instructions 1853 unsupported 0 missing 0
+built C:\Arbeit\STEArcade\run\junofrst\JUNOFRST.PRG, 2037165 bytes

@@ -1,0 +1,10 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\rocnrope\tools\prepare.py
+rocnrope.zip: 16 ROMs verified, 16 files in C:\Arbeit\STEArcade\assets\roms\extracted\rocnrope
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\rocnrope\tools\build.py
+main: instructions 7474, unsupported 0 {'wrapped': 655, 'io write': 86, 'io write video inline': 64, 'jump table': 7, 'tfr dp': 2, 'io read': 6, 'dynamic slot': 290, 'half carry': 8}
+sound: instructions 1424 unsupported 0 missing 0 helpers {'0008': 'select', '0028': 'table'}
+
+warning 2028 in line 720 of "render.s": using signed operand as unsigned: 128 (valid: -128..127), -128 to fix
+	included from line 953 of "rocnrope.s"
+>	moveq	#FXSR,d6
+built C:\Arbeit\STEArcade\run\rocnrope\ROCNROPE.PRG, 1468387 bytes

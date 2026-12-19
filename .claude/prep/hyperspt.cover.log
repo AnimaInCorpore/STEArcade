@@ -1,0 +1,144 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 1 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 2 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 3 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 4 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 5 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 6 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 7 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 8 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 9 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 10 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 11 20000
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\hyperspt\ref\cover.py 12 20000
+seed 4 frame 0: 331 pcs, event 0
+seed 11 frame 0: 331 pcs, event 0
+seed 6 frame 0: 331 pcs, event 0
+seed 10 frame 0: 331 pcs, event 0
+seed 12 frame 0: 373 pcs, event 0
+seed 7 frame 0: 331 pcs, event 0
+seed 3 frame 0: 331 pcs, event 0
+seed 5 frame 0: 331 pcs, event 0
+seed 8 frame 0: 331 pcs, event 0
+seed 2 frame 0: 331 pcs, event 0
+seed 9 frame 0: 331 pcs, event 0
+seed 1 frame 0: 331 pcs, event 0
+seed 4 frame 2000: 2876 pcs, event 0
+seed 1 frame 2000: 2890 pcs, event 0
+seed 3 frame 2000: 2891 pcs, event 0
+seed 2 frame 2000: 3315 pcs, event 0
+seed 7 frame 2000: 3392 pcs, event 3
+seed 8 frame 2000: 3030 pcs, event 4
+seed 11 frame 2000: 3819 pcs, event 0
+seed 9 frame 2000: 3542 pcs, event 5
+seed 6 frame 2000: 3605 pcs, event 2
+seed 10 frame 2000: 3597 pcs, event 6
+seed 12 frame 2000: 3583 pcs, event 0
+seed 5 frame 2000: 3588 pcs, event 1
+seed 4 frame 4000: 2878 pcs, event 0
+seed 1 frame 4000: 4625 pcs, event 0
+seed 11 frame 4000: 4229 pcs, event 0
+seed 12 frame 4000: 4734 pcs, event 0
+seed 7 frame 4000: 4172 pcs, event 3
+seed 8 frame 4000: 4343 pcs, event 4
+seed 6 frame 4000: 4997 pcs, event 2
+seed 5 frame 4000: 4865 pcs, event 1
+seed 10 frame 4000: 5848 pcs, event 6
+seed 3 frame 4000: 4236 pcs, event 0
+seed 9 frame 4000: 4198 pcs, event 5
+seed 2 frame 4000: 4237 pcs, event 0
+seed 1 frame 6000: 6816 pcs, event 0
+seed 8 frame 6000: 4359 pcs, event 4
+seed 7 frame 6000: 4185 pcs, event 3
+seed 4 frame 6000: 4206 pcs, event 0
+seed 6 frame 6000: 5584 pcs, event 2
+seed 3 frame 6000: 5213 pcs, event 0
+seed 2 frame 6000: 6145 pcs, event 0
+seed 11 frame 6000: 5441 pcs, event 0
+seed 12 frame 6000: 5439 pcs, event 0
+seed 4 frame 8000: 5187 pcs, event 0
+seed 8 frame 8000: 4360 pcs, event 4
+seed 10 frame 6000: 5849 pcs, event 6
+seed 2 frame 8000: 6205 pcs, event 0
+seed 11 frame 8000: 6453 pcs, event 0
+seed 6 frame 8000: 5609 pcs, event 2
+seed 7 frame 8000: 4185 pcs, event 3
+seed 5 frame 6000: 5201 pcs, event 1
+seed 12 frame 8000: 6407 pcs, event 0
+seed 1 frame 8000: 7918 pcs, event 0
+seed 4 frame 10000: 5187 pcs, event 0
+seed 9 frame 6000: 4205 pcs, event 5
+seed 11 frame 10000: 6453 pcs, event 0
+seed 12 frame 10000: 6407 pcs, event 0
+seed 3 frame 8000: 5213 pcs, event 0
+seed 4 frame 12000: 5187 pcs, event 0
+seed 8 frame 10000: 4369 pcs, event 4
+seed 6 frame 10000: 5609 pcs, event 2
+seed 7 frame 10000: 4186 pcs, event 3
+seed 1 frame 10000: 8344 pcs, event 0
+seed 2 frame 10000: 7123 pcs, event 0
+seed 10 frame 8000: 5849 pcs, event 6
+seed 11 frame 12000: 6453 pcs, event 0
+seed 12 frame 12000: 6407 pcs, event 0
+seed 5 frame 8000: 5210 pcs, event 1
+seed 4 frame 14000: 5223 pcs, event 0
+seed 3 frame 10000: 5213 pcs, event 0
+seed 8 frame 12000: 4369 pcs, event 4
+seed 6 frame 12000: 5630 pcs, event 2
+seed 9 frame 8000: 4205 pcs, event 5
+seed 2 frame 12000: 8376 pcs, event 0
+seed 1 frame 12000: 8344 pcs, event 0
+seed 7 frame 12000: 4186 pcs, event 3
+seed 4 frame 16000: 5223 pcs, event 0
+seed 12 frame 14000: 6407 pcs, event 0
+seed 11 frame 14000: 6454 pcs, event 0
+seed 2 frame 14000: 8376 pcs, event 0
+seed 10 frame 10000: 5849 pcs, event 6
+seed 4 frame 18000: 5223 pcs, event 0
+seed 12 frame 16000: 6407 pcs, event 0
+seed 1 frame 14000: 8361 pcs, event 0
+seed 6 frame 14000: 5910 pcs, event 2
+seed 8 frame 14000: 4369 pcs, event 4
+seed 3 frame 12000: 7064 pcs, event 0
+seed 5 frame 10000: 5215 pcs, event 1
+seed 7 frame 14000: 4190 pcs, event 3
+C:\Arbeit\STEArcade\build\hyperspt\cover4.pkl 5223 pcs, events {0: 20000}
+seed 12 frame 18000: 6407 pcs, event 0
+seed 3 frame 14000: 7124 pcs, event 0
+seed 9 frame 10000: 4209 pcs, event 5
+seed 2 frame 16000: 8376 pcs, event 0
+seed 6 frame 16000: 5910 pcs, event 2
+seed 8 frame 16000: 4370 pcs, event 4
+seed 1 frame 16000: 8361 pcs, event 0
+C:\Arbeit\STEArcade\build\hyperspt\cover12.pkl 6407 pcs, events {0: 20000}
+seed 11 frame 16000: 6483 pcs, event 0
+seed 10 frame 12000: 5849 pcs, event 6
+seed 7 frame 16000: 4190 pcs, event 3
+seed 2 frame 18000: 8376 pcs, event 0
+seed 5 frame 12000: 5215 pcs, event 1
+seed 11 frame 18000: 6491 pcs, event 0
+seed 6 frame 18000: 5910 pcs, event 2
+seed 3 frame 16000: 7124 pcs, event 0
+seed 1 frame 18000: 8361 pcs, event 0
+seed 8 frame 18000: 4370 pcs, event 4
+seed 9 frame 12000: 4213 pcs, event 5
+C:\Arbeit\STEArcade\build\hyperspt\cover2.pkl 8380 pcs, events {0: 20000}
+seed 7 frame 18000: 4191 pcs, event 3
+C:\Arbeit\STEArcade\build\hyperspt\cover1.pkl 8361 pcs, events {0: 20000}
+C:\Arbeit\STEArcade\build\hyperspt\cover11.pkl 6497 pcs, events {0: 20000}
+seed 10 frame 14000: 5849 pcs, event 6
+seed 3 frame 18000: 8375 pcs, event 0
+C:\Arbeit\STEArcade\build\hyperspt\cover6.pkl 5910 pcs, events {0: 3, 2: 19997}
+C:\Arbeit\STEArcade\build\hyperspt\cover8.pkl 4370 pcs, events {0: 2, 4: 19998}
+C:\Arbeit\STEArcade\build\hyperspt\cover3.pkl 8375 pcs, events {0: 20000}
+seed 5 frame 14000: 5215 pcs, event 1
+C:\Arbeit\STEArcade\build\hyperspt\cover7.pkl 4191 pcs, events {0: 3, 3: 19997}
+seed 10 frame 16000: 5854 pcs, event 6
+seed 9 frame 14000: 4213 pcs, event 5
+seed 5 frame 16000: 5215 pcs, event 1
+seed 10 frame 18000: 5854 pcs, event 6
+seed 9 frame 16000: 4213 pcs, event 5
+seed 5 frame 18000: 5215 pcs, event 1
+seed 9 frame 18000: 4213 pcs, event 5
+C:\Arbeit\STEArcade\build\hyperspt\cover9.pkl 4213 pcs, events {0: 3, 5: 19997}
+C:\Arbeit\STEArcade\build\hyperspt\cover5.pkl 5215 pcs, events {0: 3, 1: 19997}
+C:\Arbeit\STEArcade\build\hyperspt\cover10.pkl 5854 pcs, events {0: 3, 6: 19997}

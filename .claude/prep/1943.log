@@ -1,0 +1,5 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\1943\tools\build.py
+cs_data.s: 122263 bytes
+palette 000 777 03c 718 ddd 3c9 888 922 6e1 332 7c9 0a4 400 2cd eee cc4; back tiles 396, front tiles 583 (403730 bytes); sprite routines/bytes, streams/bytes, checked, plan bytes (3000, 347402, 24752, 769200, 30832, 73282)
+translation: {'instructions': 15248, 'unsupported': [], 'window_sites': 883, 'text_writers': 55, 'unguarded': 2865, 'banks': [0, 1, 4, 6]}
+built C:\Arbeit\STEArcade\run\1943\1943.PRG, 2929305 bytes

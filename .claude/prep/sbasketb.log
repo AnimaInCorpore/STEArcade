@@ -1,0 +1,82 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\sbasketb\tools\prepare.py
+sbasketb.zip: 14 ROMs verified, 14 files in C:\Arbeit\STEArcade\assets\roms\extracted\sbasketb
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\sbasketb\tools\build.py
+generated code: 0 routines (0 lines) for 0 shapes x 16 shifts x 3 clips; stream blocks 0, 0 bytes
+colours [(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+mean error a channel (weighted by pixels): 0.0
+worst pens (max channel error, pen, rgb -> ste): []
+pens used: 0 of 4352
+error: no coverage cover1.pkl cover2.pkl cover3.pkl cover4.pkl cover5.pkl cover6.pkl cover7.pkl cover8.pkl cover9.pkl cover10.pkl cover11.pkl cover12.pkl cover13.pkl cover14.pkl cover15.pkl cover16.pkl cover17.pkl cover18.pkl cover19.pkl cover20.pkl cover21.pkl in C:\Arbeit\STEArcade\build\sbasketb: python port.py cover sbasketb
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\sbasketb\tools\build.py
+main: instructions 12797, unsupported 0 {'io write': 205, 'io write video inline': 161, 'tfr dp': 5, 'io read': 20, 'dynamic slot': 540, 'wrapped': 604, 'half carry': 15, 'jump table': 13}
+base           peak 0.40  sound 0.00-40.00
+cmd_01         peak 0.53  sound 0.00-20.00
+cmd_03         peak 0.65  sound 0.00-20.00
+cmd_08         peak 0.53  sound 0.00-20.00
+cmd_09         peak 0.65  sound 0.00-20.00
+cmd_0a         peak 0.40  sound 0.00-20.00
+cmd_0b         peak 0.60  sound 0.00-20.00
+cmd_0c         peak 0.53  sound 0.00-20.00
+cmd_0d         peak 0.53  sound 0.00-20.00
+cmd_0e         peak 0.65  sound 0.00-20.00
+cmd_12         peak 0.46  sound 0.00-20.00
+cmd_18         peak 0.80  sound 0.00-20.00
+cmd_1a         peak 0.60  sound 0.00-20.00
+cmd_1f         peak 0.40  sound 0.00-20.00
+cmd_20         peak 0.62  sound 0.00-20.00
+cmd_23         peak 0.60  sound 0.00-20.00
+cmd_29         peak 0.62  sound 0.00-20.00
+cmd_40         peak 0.40  sound 0.00-20.00
+say_80         peak 0.48  sound 0.00-12.00
+say_81         peak 0.61  sound 0.00-12.00
+say_82         peak 0.52  sound 0.00-12.00
+say_83         peak 0.62  sound 0.00-12.00
+say_84         peak 0.59  sound 0.00-12.00
+say_85         peak 0.54  sound 0.00-12.00
+say_86         peak 0.55  sound 0.00-12.00
+say_87         peak 0.63  sound 0.00-12.00
+say_88         peak 0.70  sound 0.00-12.00
+say_89         peak 0.65  sound 0.00-12.00
+say_8a         peak 0.55  sound 0.00-12.00
+say_8b         peak 0.51  sound 0.00-12.00
+say_8c         peak 0.64  sound 0.00-12.00
+say_8d         peak 0.62  sound 0.00-12.00
+say_8e         peak 0.56  sound 0.00-12.00
+say_8f         peak 0.51  sound 0.00-12.00
+say_90         peak 0.57  sound 0.00-12.00
+say_91         peak 0.60  sound 0.00-12.00
+say_92         peak 0.60  sound 0.00-12.00
+say_93         peak 0.54  sound 0.00-12.00
+say_94         peak 0.67  sound 0.00-12.00
+say_95         peak 0.55  sound 0.00-12.00
+say_96         peak 0.60  sound 0.00-12.00
+say_97         peak 0.40  sound 0.00-12.00
+say_98         peak 0.48  sound 0.00-12.00
+say_99         peak 0.58  sound 0.00-12.00
+say_9a         peak 0.45  sound 0.00-12.00
+say_9b         peak 0.44  sound 0.00-12.00
+say_9c         peak 0.47  sound 0.00-12.00
+say_9d         peak 0.40  sound 0.00-12.00
+say_9e         peak 0.40  sound 0.00-12.00
+say_9f         peak 0.58  sound 0.00-12.00
+say_a0         peak 0.59  sound 0.00-12.00
+say_a1         peak 0.57  sound 0.00-12.00
+say_a2         peak 0.57  sound 0.00-12.00
+say_a3         peak 0.56  sound 0.00-12.00
+say_a4         peak 0.56  sound 0.00-12.00
+say_a5         peak 0.65  sound 0.00-12.00
+say_a6         peak 0.56  sound 0.00-12.00
+say_a7         peak 0.42  sound 0.00-12.00
+say_a8         peak 0.49  sound 0.00-12.00
+say_a9         peak 0.55  sound 0.00-12.00
+say_aa         peak 0.42  sound 0.00-12.00
+say_ab         peak 0.48  sound 0.00-12.00
+say_ac         peak 0.66  sound 0.00-12.00
+say_ad         peak 0.55  sound 0.00-12.00
+say_ae         peak 0.40  sound 0.00-12.00
+say_noprefix   peak 0.48  sound 0.00-12.00
+cmd_ff         peak 0.40  sound 0.00-6.00
+cmd_fe         peak 0.40  sound 0.00-6.00
+cmd_00         peak 0.65  sound 0.00-8.00
+58 clips, total 579412 bytes (46.3 s); scale 256.1 (peak 0.496)
+built C:\Arbeit\STEArcade\run\sbasketb\SBASKETB.PRG, 908173 bytes

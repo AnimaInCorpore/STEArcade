@@ -1,0 +1,12 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\gyruss\tools\build.py
+generated code: 4510 routines (163379 lines) for 1381 shapes x 16 shifts x 3 clips; stream blocks 36229, 841886 bytes
+colours [(0, 0, 0), (102, 0, 0), (85, 68, 68), (0, 68, 170), (153, 34, 0), (102, 102, 68), (170, 85, 17), (0, 102, 255), (238, 68, 17), (153, 153, 170), (0, 187, 255), (204, 170, 34), (0, 255, 0), (0, 255, 238), (255, 238, 0), (238, 238, 255)]
+mean error a channel (weighted by pixels): 0.4
+main: {'instructions': 7912, 'missing': ['6000', '6F4F', '9ABD', 'D24F', 'DBC0'], 'tile_sites': 62, 'jumps': 74} 4 unsupported
+sub: instructions 831 unsupported 0 missing 0
+sound: instructions 1419 unsupported 0 missing 0
+
+warning 2028 in line 825 of "render.s": using signed operand as unsigned: 128 (valid: -128..127), -128 to fix
+	included from line 783 of "gyruss.s"
+>	moveq	#FXSR,d6
+built C:\Arbeit\STEArcade\run\gyruss\GYRUSS.PRG, 3201483 bytes

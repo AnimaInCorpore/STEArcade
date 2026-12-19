@@ -1,0 +1,11 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\mrdo\tools\build.py
+generated code: 2964 routines (196876 lines) for 203 shapes x 16 shifts x 3 clips; stream blocks 7065, 331556 bytes
+colours [(0, 0, 0), (85, 0, 0), (0, 17, 238), (85, 85, 85), (0, 85, 187), (187, 0, 187), (187, 85, 0), (255, 51, 0), (0, 187, 17), (68, 187, 170), (204, 187, 34), (0, 255, 0), (85, 255, 187), (187, 255, 0), (255, 255, 34), (255, 255, 255)]
+mean error a channel (weighted by pixels): 3.2
+worst pens (max channel error, pen, rgb -> ste): [(88, 70, (88, 255, 0), (0, 255, 0)), (88, 47, (88, 88, 255), (0, 85, 187)), (85, 205, (0, 255, 180), (85, 255, 187)), (85, 86, (88, 88, 0), (85, 85, 85)), (58, 207, (0, 0, 180), (0, 17, 238)), (54, 59, (255, 255, 88), (255, 255, 34))]
+main: {'instructions': 10980, 'missing': [], 'tile_sites': 36, 'prot_sites': ['0494'], 'sound_bc': ['5C3A', '5C3E', '5C45'], 'jumps': 28, 'coverage': 8824, 'discovered_only': 2156} 0 unsupported
+
+warning 2028 in line 1028 of "render.s": using signed operand as unsigned: 128 (valid: -128..127), -128 to fix
+	included from line 779 of "mrdo.s"
+>	moveq	#FXSR,d6
+built C:\Arbeit\STEArcade\run\mrdo\MRDO.PRG, 1491725 bytes

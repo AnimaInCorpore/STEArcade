@@ -1,0 +1,6 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\gauntlet\tools\build.py
+26705 instructions (13779 executed), 1992 relocations in the code, 72 data pointers, 14 sites, 1 problems
+  problem: 000C66 lea     $906d00.l, A2: $906D00 has no STE address
+renderer assets: C:\Arbeit\STEArcade\build\gauntlet
+sound: streams 42741 bytes, tables 30296, speech 428478 (ADPCM: 136.9 s at 6258 Hz), the phrase buffer 14616 (bss)
+built C:\Arbeit\STEArcade\run\gauntlet\GAUNTLET.PRG, 1722274 bytes; the runtime $050000-$1F4732

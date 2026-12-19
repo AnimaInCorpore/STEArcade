@@ -1,0 +1,7 @@
+main: {'instructions': 10450, 'missing_targets': []} 0 unsupported
+
+warning 2048 in line 402 of "render.s": lea-displacement out of range, changed into move/add
+	included from line 676 of "mario.s"
+>	lea	256*PF_LB(a1),a1	; row 0 again below the map
+built C:/Arbeit/STEArcade/run/mario_long/MARIO.PRG, 1362950 bytes
+VBLs 30001, arcade frames 35869 (59,8 a second), pictures 18196 (30,3 a second); border fallbacks 2, late top/on/low/off 0/0/0/0

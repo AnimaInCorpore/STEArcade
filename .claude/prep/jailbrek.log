@@ -1,0 +1,12 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\jailbrek\tools\prepare.py
+jailbrek.zip: 13 ROMs verified, 13 files in C:\Arbeit\STEArcade\assets\roms\extracted\jailbrek
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\jailbrek\tools\build.py
+speech: 24 phrases, 262128 bytes of samples
+transparency classes: 4 [0, 0, 0, 0, 0, 0, 1, 2, 3, 2, 3, 3, 0, 0, 0, 0]; generated code: 0 routines (0 lines) for 0 shapes x 16 shifts x 3 clips (0.0% of the draws); stream blocks 0, 0 bytes
+colours [(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+mean error a channel (weighted by pixels): 0.0
+worst pens (max channel error, pen, rgb -> ste): []
+error: no coverage cover1.pkl cover2.pkl cover3.pkl cover4.pkl cover5.pkl cover6.pkl cover7.pkl cover8.pkl cover9.pkl cover10.pkl cover11.pkl cover12.pkl in C:\Arbeit\STEArcade\build\jailbrek: python port.py cover jailbrek
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\jailbrek\tools\build.py
+main: instructions 6052, unsupported 0 {'io write': 142, 'io write video inline': 70, 'dynamic slot': 109, 'wrapped': 311, 'io read': 10, 'tfr dp': 3, 'half carry': 30, 'jump table': 8, 'inline call': 5}
+built C:\Arbeit\STEArcade\run\jailbrek\JAILBREK.PRG, 571388 bytes

@@ -1,0 +1,16 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\ddragon\tools\build.py
+renderer assets: C:\Arbeit\STEArcade\build\ddragon (13609 sprite streams)
+ADPCM: 196871 bytes of decoded samples
+music_data.s: 35898 bytes of streams
+translation: 18208 instructions, 0 unsupported, 0 missing, {'static write': 48, 'io write': 30, 'tfr dp': 9, 'wrapped': 2101, 'cross-slot dispatch': 221, 'inline call': 201, 'io read': 22, 'half carry': 53, 'dynamic slot': 657, 'jump table': 5, 'wrapping index': 1}
+
+warning 2048 in line 237 of "mcu.s": lea-displacement out of range, changed into move/add
+	included from line 586 of "core.s"
+	included from line 378 of "ddragon.s"
+>	lea $C27F(a2),a3
+
+warning 2048 in line 239 of "mcu.s": lea-displacement out of range, changed into move/add
+	included from line 586 of "core.s"
+	included from line 378 of "ddragon.s"
+>	lea $C2EB(a2),a4
+built C:\Arbeit\STEArcade\run\ddragon\DDRAGON.PRG, 3086195 bytes

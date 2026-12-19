@@ -1,0 +1,14 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\yiear\tools\build.py
+generated code: 6814 routines (453163 lines) for 488 shapes x 16 shifts x 3 clips (99.0% of the draws); stream blocks 17468, 641864 bytes
+colours [(0, 0, 0), (34, 34, 85), (0, 0, 170), (221, 0, 0), (0, 153, 170), (204, 102, 85), (0, 170, 17), (85, 153, 255), (221, 153, 85), (204, 170, 170), (68, 221, 85), (221, 187, 17), (187, 221, 255), (255, 221, 170), (238, 255, 17), (238, 255, 255)]
+mean error a channel (weighted by pixels): 2.4
+worst pens (max channel error, pen, rgb -> ste): [(85, 2, (0, 151, 255), (85, 153, 255)), (82, 10, (255, 255, 173), (238, 255, 255)), (68, 21, (0, 222, 82), (68, 221, 85)), (54, 12, (184, 255, 0), (238, 255, 17)), (54, 3, (184, 255, 255), (238, 255, 255)), (51, 5, (255, 151, 173), (204, 170, 170)), (33, 24, (33, 184, 0), (0, 170, 17)), (20, 30, (184, 184, 173), (204, 170, 170))]
+static I/O sites the coverage did not take: 8A47
+flags kept at 2 page-crossing dispatches
+main: instructions 8656, unsupported 0 {'io write': 18, 'io read': 13, 'static write': 9, 'wrapped': 355, 'jump table': 11, 'half carry': 12, 'tfr dp': 2, 'dynamic slot': 71}
+phrases 14, 65996 bytes of samples; data bytes [0, 2, 4, 6, 8, 10, 14, 16, 18, 42, 44, 46, 48, 50]
+
+warning 2048 in line 411 of "render.s": lea-displacement out of range, changed into move/add
+	included from line 1047 of "yiear.s"
+>	lea	256*PF_LB(a1),a1	; row 0 again below the map
+built C:\Arbeit\STEArcade\run\yiear\YIEAR.PRG, 2336817 bytes

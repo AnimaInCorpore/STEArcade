@@ -1,0 +1,7 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\gunsmoke\tools\build.py
+Verified 32 ROMs; extracted to C:\Arbeit\STEArcade\assets\roms\extracted\gunsmoke
+Prepared 7 regions in C:\Arbeit\STEArcade\build\gunsmoke
+sprites: 1074 of 1818 shapes generated (96.5% of the draws); routines/bytes, streams/bytes, checked pairs, plan bytes: (1794, 225218, 13136, 424064, 17184, 45220)
+cs_data.s: 87093 bytes
+translation: {'instructions': 8341, 'banks': [0, 2], 'text_sites': 33, 'window_sites': 229, 'indirect': 1479, 'missing': [], 'jumps': 502} 1 unsupported
+built C:\Arbeit\STEArcade\run\gunsmoke\GUNSMOKE.PRG, 1823654 bytes

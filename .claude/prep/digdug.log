@@ -1,0 +1,9 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\digdug\tools\prepare.py
+digdug.zip: 21 ROMs verified, 21 files in C:\Arbeit\STEArcade\assets\roms\extracted\digdug
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\digdug\tools\build.py
+error: no coverage digdug_cover_1.pkl digdug_cover_2.pkl digdug_cover_3.pkl digdug_cover_4.pkl digdug_cover_5.pkl digdug_cover_6.pkl digdug_cover_7.pkl digdug_cover_9.pkl digdug_cover_10.pkl digdug_cover_11.pkl digdug_cover_12.pkl digdug_cover_13.pkl digdug_cover_14.pkl digdug_cover_15.pkl digdug_cover_16.pkl in C:\Arbeit\STEArcade\build\digdug: python port.py cover digdug
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\digdug\tools\build.py
+CPU1: 7027 instructions, unsupported 0
+CPU2: 3010 instructions, unsupported 0
+CPU3: 709 instructions, unsupported 0
+built C:\Arbeit\STEArcade\run\digdug\DIGDUG.PRG 2799652 bytes

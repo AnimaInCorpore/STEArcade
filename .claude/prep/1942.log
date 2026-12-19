@@ -1,0 +1,7 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\1942\tools\build.py
+translated: 15469 instructions, unsupported 4, window sites 97
+   7880 dec b                    P/V after dec
+   7FAC inc b                    P/V after inc
+   7FB6 inc c                    P/V after inc
+   7FF8 add a,d                  P/V after add
+built C:\Arbeit\STEArcade\run\1942\1942.PRG 1398580 bytes

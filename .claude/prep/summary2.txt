@@ -1,0 +1,8 @@
+mrdo pens 7 exit 0
+mrdo pens 10 exit 0
+mrdo pens 11 exit 0
+mrdo pens 12 exit 0
+yiear cover exit 0
+mrdo: build ok
+yiear: build ok
+PREP2 DONE

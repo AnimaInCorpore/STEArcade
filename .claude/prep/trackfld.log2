@@ -1,0 +1,4 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\trackfld\tools\build.py
+main: instructions 12645, unsupported 4 {'io write': 344, 'io write video inline': 246, 'tfr dp': 1, 'io read': 7, 'wrapped': 1088, 'jump table': 19, 'dynamic slot': 359, 'half carry': 28, 'cross-slot dispatch': 1}
+sound: instructions 1734 unsupported 0 missing 0 pin sites ['036E', '0379', '038F', '039A', '03B4', '03CC', '03D7', '03E2'] samples 451196
+built C:\Arbeit\STEArcade\run\trackfld\TRACKFLD.PRG, 1234526 bytes

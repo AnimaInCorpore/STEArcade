@@ -1,0 +1,11 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\xevious\tools\prepare.py
+sxevious.zip: 26 ROMs verified, 26 files in C:\Arbeit\STEArcade\assets\roms\extracted\xevious
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\xevious\tools\build.py
+CPU1: 7187 instructions, unsupported 0
+CPU2: 762 instructions, unsupported 0
+CPU3: 555 instructions, unsupported 0
+
+warning 2048 in line 386 of "render.s": lea-displacement out of range, changed into move/add
+	included from line 1622 of "xevious.s"
+>	lea	512*RING_STRIDE-8*RING_STRIDE(a2),a2
+built C:\Arbeit\STEArcade\run\xevious\XEVIOUS.PRG 542594 bytes

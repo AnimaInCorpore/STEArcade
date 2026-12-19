@@ -1,0 +1,12 @@
+Goal (user, 2026-11-08): get your port properly playable.
+
+First: your branch is behind master (your port is merged there, release 0.7 is out, docs were cleaned up). Run `git merge master` on your branch and resolve conflicts (keep master's docs/README structure; your port's README is in the common layout on master now: keep it). If your worktree's build/<game> lacks coverage pickles, copy them from C:\Arbeit\STEArcade\build\<game> (regenerated today) instead of re-running `port.py cover`.
+
+"Playable" means, measured in the pinned Hatari (STE, 4 MB, TOS 2.06), in real play (not only attract):
+1. Logic at least ~90% of the arcade's rate and at least ~20 pictures a second in typical play (25 as the target); busy stretches reported separately. Follow docs/speed.md ("Where a picture's time goes", the techniques list) and your profile; if a costly visual effect stands in the way, describe it and the gain and ask me (the user) before dropping it; gameplay must stay.
+2. No crash or bad-pc over a long run (at least 20,000 VBLs) of scripted / recorded play that reaches the later stages or rounds (cheats, Go-Explore per docs/go-explore.md, or PPO per docs/ppo.md); extend the coverage so the translation covers what those stages run, and keep the lock-step tests passing.
+3. Controls: every game input (both players, coins, start, all buttons) reaches the game; the README's Controls section matches.
+4. Sound: present and checked as far as possible (Hatari's audio capture against MAME's output: levels, timing, which effects play); say plainly that nobody listened.
+5. Picture exact (render_test, sprite_test) after every change.
+
+Work in steps, commit on your branch after each working step (no push), update your README's State / Speed / Verification honestly (dated figures), and report: Hatari arcade frames a second (%), pictures a second in play and in busy stretches, how far into the game the long run got, what is still missing.

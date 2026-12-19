@@ -1,0 +1,47 @@
+dkong: build ok
+1942: build ok
+galaga: build ok
+blktiger: build ok
+commando: build ok
+gunsmoke: build ok
+gauntlet: build ok
+kungfum: build ok
+trojan: build ok
+gyruss: build ok
+1943: build ok
+bublbobl: build ok
+rtype: build ok
+ddragon: build ok
+timeplt: build ok
+dkongjr: build ok
+pacman: build ok
+trackfld: coverage missing, running cover
+trackfld: cover exit 0
+trackfld: BUILD FAILED after cover
+hyperspt: coverage missing, running cover
+hyperspt: cover exit 0
+hyperspt: BUILD FAILED after cover
+pooyan: coverage missing, running cover
+pooyan: cover exit 0
+pooyan: build ok after cover
+mrdo: BUILD FAILED (not coverage)
+mpatrol: build ok
+mario: build ok
+mikie: coverage missing, running cover
+mikie: cover exit 0
+mikie: build ok after cover
+yiear: BUILD FAILED (not coverage)
+sbasketb: coverage missing, running cover
+sbasketb: cover exit 0
+sbasketb: build ok after cover
+jailbrek: coverage missing, running cover
+jailbrek: cover exit 0
+jailbrek: build ok after cover
+digdug: coverage missing, running cover
+digdug: cover exit 0
+digdug: build ok after cover
+dkong3: build ok
+junofrst: build ok
+xevious: build ok
+rocnrope: build ok
+ALL DONE

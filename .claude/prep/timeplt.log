@@ -1,0 +1,12 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\timeplt\tools\build.py
+generated code: 4085 routines (222149 lines) for 358 shapes x 16 shifts x 3 clips; stream blocks 11518, 404378 bytes
+sprite shapes with generated code: 358, streams 404378 bytes
+colours [(0, 0, 0), (0, 0, 102), (85, 0, 85), (119, 17, 0), (0, 102, 102), (0, 68, 255), (85, 136, 17), (119, 136, 136), (221, 0, 221), (255, 68, 0), (153, 170, 0), (170, 170, 170), (34, 187, 255), (187, 187, 187), (221, 238, 238), (238, 255, 17)]
+mean error a channel (weighted by pixels): 2.0
+worst pens (max channel error, pen, rgb -> ste): [(238, 87, (0, 255, 0), (238, 255, 17)), (153, 346, (0, 177, 0), (153, 170, 0)), (68, 373, (255, 0, 0), (255, 68, 0)), (68, 369, (255, 0, 0), (255, 68, 0)), (68, 347, (255, 0, 0), (255, 68, 0)), (68, 342, (255, 0, 0), (255, 68, 0)), (68, 338, (255, 0, 0), (255, 68, 0)), (68, 191, (255, 0, 0), (255, 68, 0))]
+main: {'instructions': 9267, 'missing': ['6000', '6002', 'B9DC', 'BC00', 'BDFF', 'BFD7', 'C000', 'C200', 'C400', 'C600', 'C700', 'C7FF', 'C800', 'C900', 'CA00', 'CAFF', 'CC00', 'CD00', 'CEFF', 'D0FF', 'D100', 'D700', 'D8AF', 'D900', 'D9FF', 'DE00', 'DF00', 'E100', 'E218', 'E500', 'E700', 'ED00', 'EE00', 'F1EB', 'F1F1', 'F2FF', 'F400', 'F700', 'FB00', 'FD00', 'FDC4'], 'tile_sites': 129, 'jumps': 59, 'coverage': 7635, 'f030_only': 138} 6 unsupported
+
+warning 2028 in line 838 of "render.s": using signed operand as unsigned: 128 (valid: -128..127), -128 to fix
+	included from line 978 of "timeplt.s"
+>	moveq	#FXSR,d6
+built C:\Arbeit\STEArcade\run\timeplt\TIMEPLT.PRG, 1725428 bytes

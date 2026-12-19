@@ -1,0 +1,4 @@
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\yiear\tools\prepare.py
+yiear.zip: 10 ROMs verified, 10 files in C:\Arbeit\STEArcade\assets\roms\extracted\yiear
++ C:\Users\sasch\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\python.exe C:\Arbeit\STEArcade\games\yiear\tools\build.py
+no cover*.pkl in C:\Arbeit\STEArcade\build\yiear: python port.py cover yiear
